@@ -44,9 +44,10 @@ export function clinicalActionDescriptor(kind,id,{caseData,content,patient,clock
    text:'Abre «'+CLINICAL_CONTROLS.closureTitle+'» y selecciona «'+label+'».'};
  }
  if(kind==='wait'){
+  const running=(patient?.administrationLog||[]).find(r=>r.patientUid===patient.uid&&r.status==='administering');
   const text={receiver:'Espera la respuesta del servicio receptor.',study:'Espera el resultado del estudio solicitado.',
-   observation:'Completa el tiempo de observación clínica.',recovery:'Vigila y reevalúa la recuperación fisiológica antes del alta.',rescue:'Reevalúa la respuesta a la adrenalina antes del traslado.',execution:'Espera la confirmación pendiente de Enfermería.'}[id];
-  return {...base,id:id||'execution',label:'En curso',text:text||'Espera la confirmación pendiente.'};
+   observation:'Completa el tiempo de observación clínica.',recovery:'Vigila y reevalúa la recuperación fisiológica antes del alta.',rescue:'Reevalúa la respuesta a la adrenalina antes del traslado.',execution:'Enfermería continúa automáticamente las órdenes pendientes. Revisá su estado en Tratamiento o en el monitor; no hace falta repetirlas.'}[id];
+  return {...base,id:id||'execution',label:'En curso',text:id==='execution'&&running?running.label+': infusión en curso. Vigilá al paciente; se administra automáticamente, no repitas la dosis.':text||'Espera la confirmación pendiente.'};
  }
  if(kind!=='treatment')return null;
  const item=caseData.interventions.find(x=>x.id===id)||content.therapies.find(x=>x.id===id),definition=nativeTreatmentDefinition(id,caseData);

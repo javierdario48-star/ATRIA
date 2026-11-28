@@ -288,7 +288,7 @@ export function createIVAdministration(p,{doses,labels=()=>null,proof,rejected,c
     previousSourceEventId:active?.sourceEventId??null,...(stop?{previousDose:copy(active.dose)}:{})}:{}),
    readyAtRealSecond:clock.clinicalMinute+(stop?medicine.stopSeconds??1.8:medicine.seconds??1.5),commands:[copy(cmd)]};
   tasks.set(cmd.eventId,task);
-  p.pendingTreatments.push({id,sourceEventId:task.sourceEventId,patientUid:p.uid,
+  p.pendingTreatments.push({id,label:task.label,sourceEventId:task.sourceEventId,patientUid:p.uid,status:'preparing',
    ...(task.phase?{dose:copy(dose)}:{}),
    readyAtRealSecond:task.readyAtRealSecond});
   return {status:'pending',eventId:cmd.eventId,patientUid:p.uid};

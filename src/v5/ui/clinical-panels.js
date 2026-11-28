@@ -47,6 +47,7 @@ export function monitorHTML(patient){
 }
 export function examHTML(patient){return Object.entries(patient.exam||{}).map(([id,data])=>
  '<section class="clinical-section"><b>'+esc(examNames[id])+'</b>'+data.rows.map(row=>'<p><strong>'+esc(row.organ)+':</strong> '+esc(visibleExamFinding(row.text))+'</p>').join('')+'</section>').join('')||'<p>Elegí una técnica para explorar al paciente.</p>';}
+import {deliveryText} from './monitor-order-ledger.js';
 export function therapyHTML(patient,caseDef=null){
  const fluid=patient.uid&&patient.caseId?
   confirmedFluidFeedback(patient,caseDef||{id:patient.caseId,vitals:patient.baselineVitals}):null;
@@ -54,7 +55,11 @@ export function therapyHTML(patient,caseDef=null){
   '"><b>Ringer acumulado, realmente administrado</b><small>'+
   esc(fluidFeedbackLabel(fluid))+'</small></div>':'';
  const confirmed=(patient.treatments||[]).map(t=>'<div class="clinical-section"><b>'+esc(t.label)+'</b><small>Ejecutado'+(t.dose?' · '+esc(t.dose.display)+(t.dose.defaultApplied?' · dosis predeterminada':''):'')+'</small></div>');
- const pending=(patient.pendingTreatments||[]).map(t=>'<div class="clinical-section"><b>'+esc(t.label||t.id)+'</b><small>Indicado · en preparación · aún no administrado</small></div>');
+ const pending=(patient.pendingTreatments||[]).map(t=>{
+  const delivery=patient.administrationLog?.find(x=>x.sourceEventId===t.sourceEventId&&x.patientUid===patient.uid&&x.status==='administering');
+  const label=t.label||delivery?.label||caseDef?.interventions?.find(x=>x.id===t.id)?.label||t.id;
+  return '<div class="clinical-section"><b>'+esc(label)+'</b><small>'+esc(delivery?deliveryText(delivery):'En preparación · Enfermería ejecuta automáticamente')+'</small></div>';
+ });
  const venous=patient.venousAccessCount?'<div class="clinical-section"><b>Vías venosas confirmadas</b><small>'+patient.venousAccessCount+'</small></div>':'';
  const consults=(patient.consults||[]).map(c=>'<div class="clinical-section" data-consult-status="'+esc(c.status)+'"><b>'+(c.id==='uti'?'UTI':'Cirugía')+' · '+
   (c.accepted?'Aceptada':'Rechazada')+'</b><small>'+esc(c.advice||'')+'</small></div>');

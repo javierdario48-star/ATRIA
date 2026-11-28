@@ -31,11 +31,19 @@ export function monitorOrderLedger(room,patient){
  return [...entries.values()];
 }
 /** Medication history comes from native administration, not a chat receipt. */
+export function deliveryText(t){
+ if(t?.status==='administering'){
+  const pct=Math.round(Math.max(0,Math.min(1,t.deliveryFraction||0))*100);
+  return 'Infusión en curso · '+pct+' % administrado'+(t.prescribedDose?.amount!=null?' · '+Number((t.dose?.amount||0).toFixed(3))+' / '+t.prescribedDose.amount+' '+t.prescribedDose.unit:'');
+ }
+ return t?.action==='stop'?'Suspendido y confirmado':t?.action==='setRate'?'Flujo ajustado y confirmado':'Administrado y confirmado';
+}
 export function administeredTreatmentHistory(patient){
  return (patient?.administrationLog||[]).map(t=>({
   eventId:t.sourceEventId,id:t.id,label:t.label||t.id,action:t.action||'administer',
   dose:t.dose?.display||null,time:t.administeredAtRealSecond??null,
-  patientUid:t.patientUid
+  patientUid:t.patientUid,status:t.status||'completed',deliveryFraction:t.deliveryFraction??1,
+  prescribedDose:copy(t.prescribedDose||null),deliveryLabel:deliveryText(t)
  }));
 }
 export function latestMonitorOrderState(ledger,commandId){

@@ -101,7 +101,7 @@ export function physicalExamRows(caseId,p,technique,regionId=null,atNativeMinute
   const scores=[n.eye,n.verbal,n.motor],total=scores.every(Number.isFinite)?scores.reduce((a,b)=>a+b,0):null;
   rows=[row('neurological','Hallazgos neurológicos de referencia',f.neuro),
    row('neurological','Consciencia actual','Glasgow E'+(n.eye??'no evaluable')+' V'+(n.verbal??'no evaluable')+
-    ' M'+(n.motor??'no evaluable')+(total==null?'; total no calculable.':' = '+total+'.'))];
+    ' M'+(n.motor??'no evaluable')+(total==null?'; total no calculable. '+(n.reason||''):' = '+total+'.'))];
   const labels={pupils:'Pupilas',language:'Lenguaje',strength:'Fuerza',sensation:'Sensibilidad',gait:'Marcha',
    gaze:'Mirada',neglect:'Atención espacial',reflexes:'Reflejos',bulbar:'Función bulbar',ocular:'Función ocular',
    memory:'Memoria',meningism:'Signos meníngeos',meningeal:'Signos meníngeos'};

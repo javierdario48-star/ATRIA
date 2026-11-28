@@ -9,7 +9,7 @@ import {caseDebriefHTML} from './case-debrief.js';
 import {createEcgSweep} from './ecg-sweep.js';
 import {monitorOrderExamples,distinctOrderSuggestions} from './monitor-order-suggestions.js';
 import {clinicalCompletions,spellingSuggestions,studySearchChoices} from './clinical-autocomplete.js';
-import {monitorOrderLedger,administeredTreatmentHistory,latestMonitorOrderState} from './monitor-order-ledger.js';
+import {monitorOrderLedger,administeredTreatmentHistory,latestMonitorOrderState,deliveryText} from './monitor-order-ledger.js';
 import {diagnosisEditorHTML,diagnosisSuggestionsHTML,destinationButtonsHTML} from './diagnostic-impression.js';
 
 /** UI state only. Every clinical action keeps its explicit UID and uses send().
@@ -304,8 +304,8 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
   const confirmed=ui('monitorMedicationHistory');
   if(confirmed)setHTML(confirmed,'<h3>Intervenciones registradas · '+medicines.length+'</h3>'+
    (medicines.length?medicines.slice().reverse().map(t=>
-    '<div class="monitor-order-record" data-status="executed"><b>'+esc(t.label)+
-    '</b><small>'+(t.action==='stop'?'Suspendido y confirmado':t.action==='setRate'?'Flujo ajustado y confirmado':'Administrado y confirmado')+(t.dose?' · '+esc(t.dose):'')+'</small></div>').join(''):
+    '<div class="monitor-order-record" data-status="'+(t.status==='administering'?'pending':'executed')+'"><b>'+esc(t.label)+
+    '</b><small>'+esc(t.deliveryLabel)+(t.status!=='administering'&&t.dose?' · '+esc(t.dose):'')+'</small></div>').join(''):
     '<p class="monitor-order-empty">Todavía no se registraron intervenciones.</p>'));
   const history=ui('monitorOrderHistory');
   if(history)setHTML(history,'<h3>Órdenes y procedimientos recientes</h3>'+
@@ -315,9 +315,9 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
      ({iv:'Acceso venoso',monitor:'Monitor',connect:'Conexión de monitor',disconnect:'Desconexión de monitor',
       fluid:'Ringer / cristaloides',ceftriaxone:'Ceftriaxona',metronidazole:'Metronidazol',
       paracentesis_ter:'Paracentesis terapéutica',espironolactona:'Espironolactona'}[item.id]||item.id);
-    const stage=item.status==='executed'?'Confirmado':item.status==='pending'?'Pendiente':
+    const stage=medicine?.status==='administering'?'Infusión activa':item.status==='executed'?'Confirmado':item.status==='pending'?'Pendiente':
      item.status==='rejected'?'No ejecutado':'Sin confirmar';
-    const note=item.status==='executed'&&item.receipt?.message?item.receipt.message:
+    const note=medicine?.status==='administering'?deliveryText(medicine):item.status==='executed'&&item.receipt?.message?item.receipt.message:
      item.status==='rejected'?(item.receipt?.message||item.reason||'Orden rechazada'):
      item.status==='pending'?'Enfermería o preparación en curso':'Consultar el chat';
     return '<div class="monitor-order-record" data-status="'+esc(item.status)+'"><b>'+esc(label)+

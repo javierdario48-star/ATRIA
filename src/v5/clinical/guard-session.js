@@ -118,7 +118,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  }
  const studies=createStudyService(content.cases,checkpoint?.studies),studyOrdering=studyOrderVocabulary(studies.catalog(),caseData.studies);
  const orderedStudies=studyOrdering.catalog;
- const labels=new Map(orderedStudies.map(s=>[s.id,s.label])),pendingStudyRequests=new Map(),pendingNurseJobs=new Map(),waitingForAccess=new Map();
+ const labels=new Map([...content.therapies,...caseData.interventions,...orderedStudies].map(s=>[s.id,s.label])),pendingStudyRequests=new Map(),pendingNurseJobs=new Map(),waitingForAccess=new Map();
  if(checkpoint){
   for(const [k,v] of checkpoint.pendingStudyRequests)pendingStudyRequests.set(k,new Set(v));
   for(const [k,v] of checkpoint.pendingNurseJobs)pendingNurseJobs.set(k,copy(v));
@@ -702,6 +702,13 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
    hideUnreportedStudyResults(subject.orders);
    const caseReward=subject.closure?rewardFor(subject.closure,doctorId):null;
    const displayMessages=messages(room),options=eligibleDestinations();
+   // A started infusion is an authentic native receipt, not a second order
+   // or a terminal confirmation. Surface it even when chat was truncated.
+   for(const row of subject.administrationLog||[])if(row.status==='administering'&&row.patientUid===subject.uid&&row.sourceEventId){
+    const message={id:'infusion-start:'+row.sourceEventId,name:'Enfermera',role:'nurse',
+     actorId:row.actorId,text:row.label+': administración iniciada. Continúa la infusión automáticamente; no repitas la indicación para confirmarla.'};
+    displayMessages.push(message);
+   }
    const checklist=includeChecklist&&currentChecklist();
    // Ready to request includes checks performed as part of the handoff. The
    // existing eligibleDestinations still reports destinations accepted now.

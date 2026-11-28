@@ -3,6 +3,7 @@
 import {defineClinicalCase} from '../clinical-case-definition.js';
 import {withPatientVariation} from '../legacy-patient-variation.js';
 import {validateClinicalGraph} from '../../clinical/clinical-graph-observer.js';
+import {assertConcreteV2Care} from './v2-concrete-care.js';
 const destinations=['alta','observacion','sala','uti','procedimiento','quirofano'];
 const nodes=[['encounter','Ingreso'],['triage','Triaje'],['history','Anamnesis'],['exam','Exploración'],
  ['hypothesis','Hipótesis'],['studies','Estudios pendientes'],['results','Resultados'],['nursing','Enfermería pendiente'],
@@ -50,6 +51,7 @@ export function createV2Revision(original,{source,packId,graph,historyAliases={}
  }
  candidate.clinicalGraph=typeof graph==='function'?graph(candidate):structuredClone(graph);
  const c=defineClinicalCase(candidate),errors=validateClinicalGraph(c.clinicalGraph,c);
+ assertConcreteV2Care(c);
  if(errors.length)throw Error(errors.join('; '));
  return Object.freeze({schemaVersion:1,packId,version:'2.0.0-candidate.1',cases:[Object.freeze(c)]});
 }

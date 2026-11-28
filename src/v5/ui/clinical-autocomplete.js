@@ -1,4 +1,5 @@
 import {monitorOrderExamples,normalizeOrderQuery} from './monitor-order-suggestions.js';
+import {abstractCareIds} from '../content/packs/v2-concrete-care.js';
 import {isPhysicianExamStudy} from '../clinical/exam-contract.js';
 import {normalizeStudyOrder,studyOrderLabel,studyOrderVocabulary} from '../clinical/study-order-vocabulary.js';
 import {spanishWordSuggestions,spanishAutoReplace,spanishCorrectCase,
@@ -117,7 +118,7 @@ export function clinicalVocabulary({caseId,cases=[],therapies=[],studies=[],stud
  const current=cases.find(c=>c.id===caseId),ordering=studyOrdering||studyOrderVocabulary(studies,current?.studies);
  const studyList=ordering.searchCatalog??ordering.catalog;
  const items=[],seen=new Set();
- const add=item=>{if(!seen.has(item.kind+':'+item.id)){seen.add(item.kind+':'+item.id);items.push(item);}};
+ const add=item=>{const key=item.kind==='study'?item.id:item.id.replace(/^(?:therapy|intervention|procedure):/,'treatment:');if(!seen.has(key)){seen.add(key);items.push(item);}};
  // Reuse the established dose-specific monitor vocabulary when available.
  for(const value of monitorOrderExamples(caseId,'',{hint:true,limit:12}))
   add(option('known:'+value.id,'order',value.label,value.command));
@@ -131,6 +132,7 @@ export function clinicalVocabulary({caseId,cases=[],therapies=[],studies=[],stud
    [item.id,...(item.aliases||[])]));
  }
  for(const item of therapies){
+  if(current?.clinicalRevision==='v2-candidate'&&abstractCareIds.includes(item.id))continue;
   // Do not duplicate an already certified native dose phrase with a
   // weaker undosed alias on the same monitor suggestion row.
   const alias=normalizeClinicalQuery(item.aliases?.[0]||item.label);

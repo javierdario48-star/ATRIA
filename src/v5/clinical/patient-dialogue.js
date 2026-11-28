@@ -88,6 +88,28 @@ function knownAllergyAnswer(p){
  * The authority records one global utterance/reply; this function only acquires
  * history and subjective observations. It never measures, treats or reassesses.
  */
+// Indirect history must not pass the witness off as the patient. Convert
+// authored common first-person phrases, preserve unrecognized quotations.
+export function companionWording(value){
+ let t=String(value||'').replace(/^Familiar:\s*/i,'');
+ const rules=[
+ [/\bHace cinco años tuve un esguince/gi,'Hace cinco años tuvo un esguince'],
+ [/\bme recuperé por completo y no tenía/gi,'se recuperó por completo y no tenía'],
+ [/\bMe operaron una catarata/gi,'Le operaron una catarata'],
+ [/\bTuve reacciones a medicamentos/gi,'Tuvo reacciones a medicamentos'],
+ [/\btuve una reacción grave/gi,'tuvo una reacción grave'],
+ [/\btuve ronchas/gi,'tuvo ronchas'],[/\bme indicaron evitarla/gi,'le indicaron evitarla'],
+ [/\bme cayó mal/gi,'le cayó mal'],[/\bNo tengo alergias/gi,'No tiene alergias conocidas'],
+ [/\bNo tomo\b/gi,'No toma'],[/\bNo conozco alergias medicamentosas/gi,'No conozco alergias medicamentosas del paciente']
+ ];
+ for(const [re,to] of rules)t=t.replace(re,to);
+ // Do not invent gender, identity, or a verb conjugation. Explicitly quote
+ // any remaining first-person patient history instead of misattributing it.
+ if(/\b(?:me operaron|me recuperé|tuve|tomo|mi medicación|me duele|me cuesta|me siento)\b/i.test(t))
+  return 'Lo que sé por el paciente es: «'+t+'»';
+ return t;
+}
+
 export function executePatientDialogue(p,c,cmd,clock){
  if(cmd.intent.kind!=='history.ask')return null;
  const profile=PATIENT_PROFILES[c.id]??authoredProfile(c);if(!profile)return null;
@@ -183,11 +205,11 @@ export function executePatientDialogue(p,c,cmd,clock){
    // the patient answered a symptom question ("con calma" is not analgesia).
    if(/^(?:le escucho|te escucho|le explico|te explico|estas preguntas ayudan|tomese su tiempo|tomate tu tiempo|necesito precisar|conteste rapido|no tengo tiempo|por favor sea breve)\b/.test(clause))continue;
    const openQuestion=openHistoryIntent(clause);
-   if(openQuestion==='reason'&&!companion){
+   if(openQuestion==='reason'){
     disclose('chiefComplaint','interview:symptoms',profile.symptoms,'native.patient-profile.symptoms');continue;
    }
-   if(openQuestion==='status'&&!companion){remember('status');answers.push(subjective());continue;}
-   if(openQuestion==='onset'&&!companion){
+   if(openQuestion==='status'){remember('status');answers.push(companion?'Lo veo con los síntomas que motivaron la consulta; no puedo decir cómo se siente por dentro.':subjective());continue;}
+   if(openQuestion==='onset'){
     disclose('chiefComplaint','onset',profile.onset,'case.history.onset');continue;
    }
    if(!companion&&/como (?:estas|esta|te (?:sientes|sentis)|se siente)\b|(?:te|se) (?:sientes|sentis|siente) (?:mejor|peor)\b|estas (?:mejor|peor)\b|como (?:sigues|sigue|vas)\b|\b(?:mejoraste|mejoro)\b/.test(clause)){
@@ -367,7 +389,7 @@ export function executePatientDialogue(p,c,cmd,clock){
  }
  if(answer&&!dialogue){
   const realized=facts.map(({domain,history,firstClauses,...fact})=>({...fact,...(directSpeech?speakPatientHistory(fact.canonical,{domain,history,firstClauses,source:fact.source}):
-   {spoken:fact.canonical,rules:[]})}));
+   {spoken:companion?companionWording(fact.canonical):fact.canonical,rules:[]})}));
   const lead=proxyHistory?informant.label+' (anamnesis indirecta): ':
    (canStyle&&!p.behavior&&prefix?prefix:'')+(greeting&&verbal>=4?'Hola, doctor. ':'');
   answer=lead+realized.map(f=>f.spoken).join(' ');
