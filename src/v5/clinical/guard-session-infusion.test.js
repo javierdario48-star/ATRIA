@@ -4,17 +4,18 @@ import fs from 'node:fs';
 import {createWorld} from '../app/world.js';
 import {createClinicalContent} from '../content/clinical-content.js';
 import {respiratoryPack} from '../content/packs/respiratory-pack.js';
+import {neur01V2Candidate} from '../content/packs/neur01-v2-candidate.js';
 import {createGuardSession} from './guard-session.js';
 import {confirmedClinicalTreatment,isDeliveredClinicalAdministration} from './receipts.js';
 
 const load=name=>JSON.parse(fs.readFileSync(new URL('../content/'+name+'.json',import.meta.url)));
 const content=createClinicalContent({map:load('hospital'),beds:load('beds'),cases:load('cases'),
  therapies:load('therapies'),defaultDoses:load('default-doses')},
- {additionalCases:respiratoryPack.cases.filter(c=>c.id==='RESP-01')});
+ {additionalCases:[...respiratoryPack.cases.filter(c=>c.id==='RESP-01'),neur01V2Candidate]});
 const wire=value=>JSON.parse(JSON.stringify(value));
-function fixture(saved){
+function fixture(saved,caseId='RESP-01'){
  const world=createWorld(content,{id:'doctor',name:'Doctor',scrubColor:'navy'},saved?.world);
- if(!saved)world.enterGuard({mode:'solo',caseId:'RESP-01',patientUid:'infusion-patient'});
+ if(!saved)world.enterGuard({mode:'solo',caseId,patientUid:'infusion-patient'});
  const patient=world.snapshot().patients[0];
  const session=createGuardSession({roomId:'infusion-room',mode:'solo',actorId:'doctor',actorName:'Doctor',patient,content,
   resolveContext:()=>({patientUid:patient.uid}),checkpoint:saved?.session,
@@ -101,4 +102,34 @@ test('an explicit magnesium dose and IV route requests medication through the nu
  assert.deepEqual(result.clinical.map(x=>[x.kind,x.id,x.status]),
   [['procedure.request','iv','pending'],['therapy.request','magnesium','pending']]);
  assert.equal(f.session.read().patient.orders.length,0);
+});
+
+test('one natural stroke thrombolysis order reaches the real nurse, starts automatically and completes exactly once',async t=>{
+ const f=fixture(undefined,'NEUR-01');t.after(()=>{f.session.dispose();f.world.enterLobby();});
+ for(const [id,text] of [['onset','¿Cómo iniciaron los síntomas?'],['meds','¿Qué medicación toma habitualmente?'],['risk','¿Factores de riesgo?'],['allergy','¿Alergias?'],
+  ['glucose','/estudio g_neur01_glucose'],['ct','/estudio g_neur01_ct']])await f.session.post({id,text});
+ f.session.advance(15);await f.session.flush();
+ const order={id:'natural-lysis',text:'Enfermera, alteplasa'};
+ const ack=await f.session.post(order);
+ assert(ack.clinical.some(x=>x.id==='alteplase_stroke'&&x.status==='pending'),JSON.stringify(ack));
+ assert.equal(f.session.read().patient.administrationLog.length,0);
+ await walkUntil(f,()=>f.session.read().patient.administrationLog.some(x=>x.id==='alteplase_stroke'));
+ const initial=f.session.read(),row=initial.patient.administrationLog.find(x=>x.id==='alteplase_stroke');
+ assert.equal(row.status,'administering');assert.equal(row.prescribedDose.amount,.9);
+ assert.equal(initial.patient.treatments.some(x=>x.id==='alteplase_stroke'),false);
+ assert(initial.messages.some(m=>m.id==='infusion-start:'+row.sourceEventId&&/automáticamente/.test(m.text)));
+ assert(f.world.nurseJourneySnapshot().filter(j=>j.kind==='alteplase_stroke').every(j=>j.stage==='confirmed'));
+ const saved=wire({world:f.world.checkpoint(),session:await f.session.checkpoint()});
+ const recovered=fixture(saved,'NEUR-01');t.after(()=>{recovered.session.dispose();recovered.world.enterLobby();});
+ sameState(f,recovered);
+ // No monitor click, no extra order and no manual confirmation.
+ for(const x of [f,recovered]){x.session.advance(100,{typing:true});await x.session.flush();}
+ sameState(f,recovered);
+ assert(f.session.read().patient.administrationLog.find(x=>x.id==='alteplase_stroke').deliveryFraction>0);
+ for(const x of [f,recovered]){x.session.advance(530);await x.session.flush();}
+ sameState(f,recovered);
+ const final=recovered.session.read(),rows=final.patient.administrationLog.filter(x=>x.id==='alteplase_stroke');
+ assert.equal(rows.length,1);assert.equal(rows[0].status,'completed');assert.equal(rows[0].dose.amount,.9);
+ assert.equal(final.patient.pendingTreatments.filter(x=>x.id==='alteplase_stroke').length,0);
+ assert.equal(final.room.events.filter(e=>e.type==='clinical.completed'&&e.eventId===row.sourceEventId).length,1);
 });

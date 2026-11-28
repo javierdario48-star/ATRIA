@@ -6,6 +6,7 @@ import {clinicalCompletions,clinicalVocabulary,activeClinicalClause,
  correctEverydayBeforeSpace} from './clinical-autocomplete.js';
 import {routeWardSpeech} from '../core/speech-router.js';
 import {CLINICAL_TREATMENTS} from '../content/clinical-treatment-definitions.js';
+import {neur01V2Candidate} from '../content/packs/neur01-v2-candidate.js';
 const cases=JSON.parse(fs.readFileSync(new URL('../content/cases.json',import.meta.url)));
 const therapies=JSON.parse(fs.readFileSync(new URL('../content/therapies.json',import.meta.url)));
 const context=id=>({caseId:id,cases,therapies});
@@ -120,4 +121,12 @@ test('same canonical medication produces one selectable command across independe
  const doses=rows.filter(x=>x.replacement==='espironolactona 100 mg oral');
  assert.equal(doses.length,1,'canonical spironolactone prescription never duplicates');
  assert(rows.every((x,i)=>rows.findIndex(y=>y.command.toLowerCase()===x.command.toLowerCase())===i));
+});
+
+test('stroke V2 shows a single canonical alteplase suggestion and does not suggest an abstract prevention plan',()=>{
+ const ctx={caseId:'NEUR-01',cases:[neur01V2Candidate],therapies:[...therapies,...Object.values(CLINICAL_TREATMENTS)]};
+ const list=clinicalVocabulary(ctx);
+ assert.equal(list.filter(x=>x.id.endsWith(':alteplase_stroke')).length,1);
+ assert(!list.some(x=>x.id.endsWith(':stroke_prevention')));
+ assert(!clinicalCompletions('prevencion secundaria acv',ctx).some(x=>x.id.endsWith(':stroke_prevention')));
 });

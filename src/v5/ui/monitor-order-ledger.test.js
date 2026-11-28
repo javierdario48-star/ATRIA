@@ -59,3 +59,13 @@ test('native oxygen start, rate change and stop remain distinct historical event
   ['start','4 L/min','one'],['setRate','2 L/min','two'],['stop','0 L/min','three']
  ]);
 });
+
+test('partial timed drug delivery is never labelled complete or displayed with uncontrolled decimal precision',()=>{
+ const p={uid:'P',administrationLog:[{id:'alteplase_stroke',patientUid:'P',sourceEventId:'lysis',label:'Alteplasa',
+  status:'administering',deliveryFraction:.10185052,dose:{amount:.091665468,unit:'mg/kg',display:'0.091665468 mg/kg'},
+  prescribedDose:{amount:.9,unit:'mg/kg'}}]};
+ const [row]=administeredTreatmentHistory(p);
+ assert.equal(row.status,'administering');assert.match(row.deliveryLabel,/Infusión en curso · 10 %/);
+ assert.match(row.deliveryLabel,/0.092 \/ 0.9 mg\/kg/);assert.doesNotMatch(row.deliveryLabel,/confirmado/);
+ p.administrationLog[0].status='completed';assert.equal(administeredTreatmentHistory(p)[0].deliveryLabel,'Administrado y confirmado');
+});

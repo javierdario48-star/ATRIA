@@ -10,6 +10,7 @@ import {clinicalContent as serverContent} from '../server/content.js';
 import {respiratoryPack} from '../content/packs/respiratory-pack.js';
 import {cardiologyPack} from '../content/packs/cardiology-pack.js';
 import {neurologyPack} from '../content/packs/neurology-pack.js';
+import {neur01V2Candidate} from '../content/packs/neur01-v2-candidate.js';
 const read=n=>JSON.parse(fs.readFileSync(new URL('../content/'+n+'.json',import.meta.url)));
 const content={cases:read('cases'),therapies:read('therapies'),defaultDoses:read('default-doses')};
 function setup(caseId='APP-001',uid='P1',clinicalContent=content){
@@ -791,4 +792,25 @@ test('shuffled interview keeps onset independent of background and distinguishes
     'required medication history must derive from an actually disclosed fact');
   }finally{f.s.dispose();}
  }
+});
+
+test('stroke aphasia uses the witness for natural questions, preserves facts, and never fabricates a Glasgow verbal score',async()=>{
+ const f=setup('NEUR-01','aphasic-witness-v2',createClinicalContent(content,{additionalCases:[neur01V2Candidate]}));
+ try{
+  const onset=await f.send('¿Cómo iniciaron los síntomas?');
+  assert.match(answer(onset),/80 minutos/);
+  assert.equal(onset.clinical[0].receipt.responseSource.kind,'companion');
+  assert.equal(f.s.read().messages.at(-1).name,'Familiar acompañante');
+  const meds=await f.send('¿Qué medicamentos toma habitualmente?');
+  assert.match(answer(meds),/losart[aá]n/i);assert.equal(meds.clinical[0].receipt.responseSource.kind,'companion');
+  await f.send('¿Antecedentes?');
+  const fact=f.s.read().patient.intentHistory.find(x=>x.id==='pmh');
+  assert.equal(fact.historySource.kind,'companion');
+  const response=f.s.read().messages.at(-1).text;
+  assert.doesNotMatch(response,/\b(?:tuve un esguince|me operaron una catarata|me recuperé)\b/i);
+  await f.send('/glasgow eye');await f.send('/glasgow verbal');await f.send('/glasgow motor');
+  const g=f.s.read().patient.glasgow;
+  assert.equal(g.eye.score,4);assert.equal(g.motor.score,6);assert.equal(g.verbal.score,null);
+  assert.equal(g.total,null);assert.match(g.verbal.text,/afasia/i);
+ }finally{f.s.dispose();}
 });

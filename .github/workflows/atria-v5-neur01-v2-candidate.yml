@@ -25,7 +25,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Human-reported stroke dialogue, automatic nursing and actual delivery states
+        if: matrix.mode == 'solo'
+        run: node --test src/v5/clinical/guard-session-infusion.test.js src/v5/clinical/patient-dialogue.test.js src/v5/ui/monitor-order-ledger.test.js src/v5/ui/clinical-autocomplete.test.js src/v5/content/packs/v2-concrete-care.test.js
       - name: Actual native stroke trajectories and independent boundary fixtures
+        if: always()
         env:
           NEUR01_QA_MODE: ${{ matrix.mode }}
         run: node qa/v5/neur01-v2-admission.mjs
