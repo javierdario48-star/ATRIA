@@ -99,7 +99,7 @@ const unknownDetail={
  amount:'No sé la cantidad.',
  when:'No recuerdo bien cuándo empezó.',
  lastDose:'No recuerdo cuándo tomé la última dosis.',
- previous:'No me acuerdo.',
+ previous:'No recuerdo qué pasaba antes.',
  course:'No sé cómo siguió.',
  why:'No sé por qué.'
 };

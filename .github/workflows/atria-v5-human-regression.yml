@@ -1,0 +1,32 @@
+name: ATRIA 5 Human Gameplay Regression 59 Revisions
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - 'qa/v5/human-gameplay-regression.mjs'
+      - '.github/workflows/atria-v5-human-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3,4,5,6,7]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/human-gameplay-regression.mjs "${{ matrix.shard }}" 8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: human-regression-${{ matrix.shard }}
+          path: qa/v5-human-regressions/
+          if-no-files-found: error
+          retention-days: 45

@@ -469,6 +469,11 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
    if(perturb.shuffleStudies)plan.studyIds=shuffle(plan.studyIds);
    row.qaPerturbation=copy(perturb);
   }
+  // Deliberate omission is a QA player strategy, never a clinical rule.
+  const omittedStudyIds=perturb.omitStudyIds||[],unsafeIndications=perturb.allowUnsafeIndications||[];
+  if(!Array.isArray(omittedStudyIds)||omittedStudyIds.some(id=>!plan.studyIds.includes(id))||
+   !Array.isArray(unsafeIndications)||unsafeIndications.some(id=>!plan.treatmentIds.includes(id)))throw Error('unknown QA omission/indication');
+  plan.studyIds=plan.studyIds.filter(id=>!omittedStudyIds.includes(id));
   row.plan=copy(plan);
   // The authored receiving surgical pathway is a handoff, not an operation
   // performed at the bedside. Keep the native complication active until an
@@ -619,8 +624,10 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
     for(const id of plan.treatmentIds){
      if(requested.has(id)||id==='iv')continue;
      const eligibility=c.clinicalPolicy.eligibility?.[id];
-     if((eligibility?.requiredStudies||[]).some(x=>!done.has(x)))continue;
-     if(clinicalInterventionEligibility(p,c,id,s.clock,{omitHistory}))continue;
+     const deliberatelyUnsafe=unsafeIndications.includes(id);
+     if((eligibility?.requiredStudies||[]).some(x=>!done.has(x)&&!(deliberatelyUnsafe&&omittedStudyIds.includes(x))))continue;
+     const issue=clinicalInterventionEligibility(p,c,id,s.clock,{omitHistory});
+     if(issue&&!(deliberatelyUnsafe&&issue.reason==='clinical-evidence-required'))continue;
      if(eligibility?.requiresSafeSwallowOrEnteralTube&&!actualTreatment(p,'swallow_screen',s.clock.nativeMinute))continue;
      if(id==='lung_protective_ventilation'&&!actualTreatment(p,'intubation',s.clock.nativeMinute))continue;
      const ordered=await action(treatmentCommand(c,content,id));requested.add(id);firstOrder??=ordered;
