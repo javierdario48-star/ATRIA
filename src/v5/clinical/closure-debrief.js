@@ -63,7 +63,7 @@ const labels={diagnosis:'Impresión diagnóstica',history:'Anamnesis',
  treatment:'Tratamiento y destino',efficiency:'Uso eficiente de recursos'};
 // Identify the very studies counted by the native score. Names are taken
 // from real orders (including generic catalogue orders), not a new diagnosis.
-export function extraStudyFeedback(p,c,q,evidence){
+export function extraStudyFeedback(p,c,q,evidence,receipts=[]){
  const ids=evidence?.extraStudyIds;
  if(!Array.isArray(ids)||ids.length!==q.extraStudies)return (q.extraStudies||0)>0?[q.extraStudies+' estudios fuera de la indicación principal (detalle no disponible en este recibo)']:[];
  const orders=(p.orders||[]).filter(o=>o.patientUid===p.uid&&o.sourceEventId),used=new Set(),counts=new Map();
@@ -74,6 +74,7 @@ export function extraStudyFeedback(p,c,q,evidence){
   used.add(index);
   const o=orders[index],label=o.label||c.studies?.find(s=>s.id===o.id)?.label;
   if(!label){unidentified++;continue;}
+  receipts.push({id:o.id,label,sourceEventId:o.sourceEventId});
   counts.set(label,(counts.get(label)||0)+1);
  }
  return [...[...counts].map(([label,n])=>'Estudio fuera de la indicación del caso: '+label+(n>1?' (×'+n+')':'')+'.'),
@@ -97,14 +98,15 @@ export function createClosureDebrief(p,c,q,evidence=null){
   ...(iatrogenicDeduction?[{label:'Efectos adversos confirmados',points:-iatrogenicDeduction}]:[])];
  const missing=conciseMissing(p,c,q,evidence);
  const adverse=confirmedClinicalMissteps(p,c);
+ const unnecessaryStudies=[];
  const unnecessary=[
-  ...extraStudyFeedback(p,c,q,evidence),
+  ...extraStudyFeedback(p,c,q,evidence,unnecessaryStudies),
   ...adverse.flags];
  const computed=earned.reduce((sum,x)=>sum+x.points,0)+
   deductions.reduce((sum,x)=>sum+x.points,0);
  if(computed!==q.score)throw Error('debrief cannot disagree with native closure score');
  return {schema:'atria.v5.closure-debrief.v1',score:q.score,
-  earned,deductions,missing,unnecessary,continuity:[...new Set(evidence?.continuing||[])].map(id=>{
+  earned,deductions,missing,unnecessary,unnecessaryStudies,continuity:[...new Set(evidence?.continuing||[])].map(id=>{
    const label=CLINICAL_TREATMENTS[id]?.label||c.interventions?.find(x=>x.id===id)?.label||'Infusión';
    return label+': administración iniciada; el servicio receptor continúa el tratamiento. No se computa como dosis completa.';
   })};

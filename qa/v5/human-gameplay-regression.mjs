@@ -54,7 +54,8 @@ for(let i=shard;i<plan.length;i+=shards){
    else{
     if(d.earned.reduce((n,x)=>n+x.points,0)+d.deductions.reduce((n,x)=>n+x.points,0)!==d.score)flags.add('score reconciliation');
     if(close.handoff?.continuingAdministrations?.some(x=>d.missing.some(m=>m.includes(x.id))))flags.add('ongoing treatment presented as missing');
-    if(close.quality?.extraStudies>0&&!d.unnecessary.length)flags.add('missing unnecessary study feedback');
+    if((close.quality?.extraStudies||0)!==(d.unnecessaryStudies||[]).length)flags.add('penalized study receipt count mismatch');
+    for(const item of d.unnecessaryStudies||[])if(!item.label||!run.studies.some(s=>s.sourceEventId===item.sourceEventId&&s.id===item.id))flags.add('extra study not attributable to native order');
     for(const text of d.missing){
      if((c.intents||[]).some(x=>typeof x.reveal==='string'&&x.reveal.length>15&&text.includes(x.reveal)))flags.add('debrief leaks history answer');
      if((c.studies||[]).some(x=>typeof x.result==='string'&&x.result.length>15&&text.includes(x.result)))flags.add('debrief leaks study result');

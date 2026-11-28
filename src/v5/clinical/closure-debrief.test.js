@@ -87,6 +87,7 @@ test('missing history names questions, not the authored answers, and completed a
 test('extra study names are exactly the scored orders, repetitions grouped and other patients excluded',()=>{
  const p={uid:'P',administrationLog:[],orders:[{id:'cbc',label:'Hemograma',patientUid:'P',sourceEventId:'1'},{id:'cbc',label:'Hemograma',patientUid:'P',sourceEventId:'2'},{id:'renal',label:'Función renal',patientUid:'P',sourceEventId:'3'},{id:'other',label:'No pertenece al paciente',patientUid:'Q',sourceEventId:'4'}]};
  const d=createClosureDebrief(p,cirr,quality(3),{extraStudyIds:['cbc','cbc','renal']});
+ assert.deepEqual(d.unnecessaryStudies.map(x=>x.sourceEventId),['1','2','3']);
  assert.equal(d.unnecessary.length,2);assert.match(d.unnecessary[0],/Hemograma.*×2/);assert.match(d.unnecessary[1],/Función renal/);assert.equal(d.score,95);
 });
 test('a documented ongoing infusion is not a missing order or a completed dose',()=>{

@@ -46,7 +46,7 @@ export function createCirrCare(p,c,{mode,defaultDoses,progress,cases,publicRecei
  function finalize(cmd,evaluation){
   const xp=nativeCaseXP({score:evaluation.quality.score,mode});
   const receipt={kind:'clinical.closure',eventId:cmd.eventId,patientUid:p.uid,actorId:cmd.actorId,caseId:c.id,
-   destination:cmd.intent.id,quality:copy(evaluation.quality),debrief:createClosureDebrief(p,c,evaluation.quality),xp,closed:true};
+   destination:cmd.intent.id,quality:copy(evaluation.quality),debrief:createClosureDebrief(p,c,evaluation.quality,evaluation.scoringEvidence),xp,closed:true};
   progress.award(receipt);p.caseEnded=true;p.closure=copy(receipt);
   return executed(cmd,{closure:copy(receipt),message:'Caso cerrado: '+cmd.intent.id+' · '+evaluation.quality.score+'/100 · +'+xp+' XP.'});
  }

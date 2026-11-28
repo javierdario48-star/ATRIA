@@ -56,7 +56,7 @@ test('policy closure reads real patient evidence and delegates its score to the 
  const quality = csClosureQuality487({diagnosis: p.diagnosis, acceptedDiagnoses: c.dx,
   historyAnswered: c.requiredHistory, historyRelevant: c.requiredHistory, vitalsKnown: true, examDone: true,
   reassessments: 1, disposition: 'alta', keyStudies: [...c.keyStudies, ...examinations],
-  keyInterventions: c.keyInterventions, extraStudies: c.studies.filter(s => !c.keyStudies.includes(s.id)).map(s => s.id),
+  keyInterventions: c.keyInterventions, extraStudies: c.studies.filter(s => ![...c.keyStudies,...(c.clinicalPolicy.closure.requiredStudies||[]),...(c.clinicalPolicy.closure.study||[]).flat(),...(c.clinicalPolicy.closure.relevantStudies||[])].includes(s.id)).map(s => s.id),
   adverseCount: 0}, c.clinicalPolicy.closure, new Set(['amoxicillin']), new Set([...c.studies.map(s => s.id), ...examinations]));
  assert.deepEqual(result.quality, quality);
  assert.equal(result.procedurePerformed, false);
