@@ -65,6 +65,6 @@ export function partialDisposition(p,c,destination,assessment,{cases,receiverAcc
  const partialScorePenalty=Math.max(0,Math.round(sumBeforeCap-raw));
  const quality={...original,score,diagnosticFactor:factor,scoreBeforeDiagnosticFactor:raw,
   diagnosticPenalty:raw-score,partialScorePenalty};
- return {ready:true,action:destination,choices:[destination],missing:[],quality,
+ return {ready:true,action:destination,choices:[destination],missing:[],quality,scoringEvidence:assessment.scoringEvidence,
   partial:!assessment?.ready||factor!==1};
 }

@@ -94,7 +94,7 @@ test('the standing companion speaks beside its own bed using the existing canvas
  renderer.draw(s,100);assert(textCalls.some(x=>x[0]==='Lo vi caer.'));s.patients[0].departed=true;textCalls.length=0;renderer.draw(s,200);assert(!textCalls.some(x=>x[0]==='Lo vi caer.'));
 });
 
-test('stationary witness uses an existing hospital character sprite instead of geometric placeholder',async()=>{
+test('stationary witness uses dedicated civilian art, not the medical wardrobe',async()=>{
  const {renderer,drawCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348,historyCompanion:'Familiar acompañante'}];
- renderer.draw(s,100);assert(drawCalls.some(([img])=>img.src==='player-gray.webp'));
+ renderer.draw(s,100);assert(drawCalls.some(([img])=>img.src?.startsWith('data:image/svg+xml')&&decodeURIComponent(img.src).includes('id="jeans"')));
 });

@@ -74,6 +74,7 @@ function validateClosure(c) {
   else for (const [i, group] of groups.entries()) actionList(group, 'closure.treatmentByDestination.' + destination + '[' + i + ']', errors);
  }
  studyReferences(rule.requiredStudies, c, 'closure.requiredStudies', errors);
+ if(rule.relevantStudies!==undefined)studyReferences(rule.relevantStudies,c,'closure.relevantStudies',errors);
  if (!Array.isArray(rule.study)) errors.push('closure study alternatives required');
  else for (const [i, group] of rule.study.entries()) studyReferences(group, c, 'closure.study[' + i + ']', errors, false);
  errors.push(...validateExaminations(c));

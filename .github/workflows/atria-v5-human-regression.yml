@@ -4,6 +4,11 @@ on:
     branches: [atria-5.0-core-rebuild-experimental]
     paths:
       - 'qa/v5/human-gameplay-regression.mjs'
+      - 'src/v5/clinical/closure-debrief.js'
+      - 'src/v5/clinical/clinical-policy-closure.js'
+      - 'src/v5/clinical/partial-closure.js'
+      - 'src/v5/ui/clinical-controller.js'
+      - 'src/v5/render/civilian-sprite.js'
       - '.github/workflows/atria-v5-human-regression.yml'
   workflow_dispatch:
 permissions:
@@ -22,6 +27,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Shared debrief, civilian renderer and closure interface regressions
+        if: matrix.shard == 0
+        run: node --test src/v5/clinical/closure-debrief.test.js src/v5/clinical/clinical-policy-closure.test.js src/v5/render/hospital.test.js src/v5/ui/clinical-bedside-ux.test.js src/v5/ui/case-debrief.test.js
       - run: node qa/v5/human-gameplay-regression.mjs "${{ matrix.shard }}" 8
       - uses: actions/upload-artifact@v4
         if: always()

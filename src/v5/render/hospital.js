@@ -1,3 +1,4 @@
+import {civilianSpriteUrl} from './civilian-sprite.js';
 import {placeBedsideCard} from '../ui/patient-overlay-layout.js';
 import {playerSpriteKey} from '../app/avatar-appearance.js';
 import {createNavyAvatar} from './avatar-palette.js';
@@ -5,7 +6,7 @@ import {progressCaption} from '../clinical/treatment-progress.js';
 /** Canvas presentation consumes snapshots. It never executes clinical actions. */
 export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('El navegador no admite Canvas 2D.');
- const images=Object.fromEntries(await Promise.all(Object.entries(content.assetUrls).map(async([key,url])=>{
+ const images=Object.fromEntries(await Promise.all(Object.entries({...content.assetUrls,'civilian-companion':civilianSpriteUrl}).map(async([key,url])=>{
   const image=new window.Image();image.src=url;await image.decode();
   if(signal?.aborted)throw new DOMException('disposed','AbortError');return [key,image];
  })));
@@ -94,12 +95,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  function companionActor(p){
   return {x:p.x+(p.approach?.[0]<p.x?36:-36),y:p.y+13,speechBubble:p.companionSpeech};
  }
- function drawCompanion(a){
-  // Use the original art pipeline, proportions, lighting and shadow. Until
-  // dedicated civilian artwork is authored, the grey avatar is a neutral
-  // stand-in; never mix a flat geometric figure into the hospital scene.
-  sprite(images['player-gray']?'player-gray':'player-navy',{...a,dir:'S',moving:false},64);
- }
+ function drawCompanion(a){sprite('civilian-companion',{...a,dir:'S',moving:false},64);}
  function speechBubble(a,now){
   const bubble=a.speechBubble;if(!bubble||bubble.until<=now)return;
   const [x,y]=screen(a.x,a.y),font=Math.max(9,10*scale),max=188*scale;

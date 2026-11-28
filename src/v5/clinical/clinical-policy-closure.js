@@ -151,7 +151,7 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
   // itself evidence that a clinical adverse event occurred.
   missing.push('Revisar los recibos nativos de administración inconsistentes antes del cierre.');
  }
- const acceptedTreatmentGroup=requiredTreatmentGroups?.find(group=>group.length&&group.every(id=>done.has(id))),
+ const acceptedTreatmentGroup=requiredTreatmentGroups?.find(group=>group.length&&group.every(id=>transferred.has(id))),
   // Destination alternatives replace the original reference care for scoring
   // as well as readiness. Receiver-owned drainage must not remain an omitted
   // bedside intervention after an authored handoff alternative was completed.
@@ -159,11 +159,14 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
   qualityInterventions=acceptedTreatmentGroup?[...new Set([
    ...(caseData.keyInterventions||[]).filter(id=>!referenceTreatmentGroup.includes(id)),...acceptedTreatmentGroup
   ])]:caseData.keyInterventions||[];
+ // A declared alternative, equivalent, or relevant optional study is not waste.
+ const relevantStudyIds=new Set([...keyStudies,...requiredStudies,...(rule.study||[]).flat(),...(rule.relevantStudies||[])].map(id=>studyEvidenceId(caseData,id)));
+ const extraStudyIds=rows.filter(row=>!relevantStudyIds.has(studyEvidenceId(caseData,row.id))).map(row=>row.id);
  const qualityInput = {caseId, diagnosis: patient.diagnosis, acceptedDiagnoses: caseData.dx,
   historyAnswered, historyRelevant: caseData.requiredHistory || [], vitalsKnown: !!vitalsKnown, examDone: !!examDone,
   reassessments: reassessed ? patient.reassessments : 0, disposition: target,
   keyStudies: [...keyStudies, ...examinationEvidence], keyInterventions: qualityInterventions,
-  extraStudies: rows.filter(row => !keyStudies.includes(row.id)&&!requiredSeries.includes(studyEvidenceId(caseData,row.id))).map(row => row.id),
+  extraStudies: extraStudyIds,
   consultsDone, adverseCount};
  const qualityEvidence = new Set([...studies, ...requiredExams.filter(id => examined.has(id)).map(id => 'exam:' + id)]);
  const definitiveIds = rule.definitiveTreatmentIds || caseData.clinicalPolicy.definitiveInterventions ||
@@ -172,7 +175,7 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
  return {caseId, ready, action: ready ? target : null, destination: rule.destinations[0],
   choices: ready ? [...rule.destinations] : [], missing, requirements, fulfilledTreatmentIds:[...transferred], diagnostic: matched, objectiveReceiverIndication, historyCount: relevant.length,
   studiesSatisfied: evidence, procedurePerformed: definitiveIds.some(id => confirmed.some(row => row.id === id && row.kind === 'procedure.performed')),
-  scoringEvidence:{historyAnswered,historyRelevant:qualityInput.historyRelevant,keyStudies:qualityInput.keyStudies,
+  scoringEvidence:{extraStudyIds,historyAnswered,historyRelevant:qualityInput.historyRelevant,keyStudies:qualityInput.keyStudies,
    keyInterventions:qualityInterventions,studies:[...qualityEvidence],treatments:[...done],
    deferredStudies:continuation.deferredStudyIds,continuing:continuation.continuingAdministrations.map(row=>row.id),
    deferredTreatments:continuation.deferredTreatmentIds,withheld:(continuation.withheldPreparations||[]).map(row=>row.id),

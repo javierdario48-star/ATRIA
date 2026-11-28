@@ -83,3 +83,16 @@ test('missing history names questions, not the authored answers, and completed a
  assert(d.missing.some(x=>/Pedir o revisar Glucemia capilar/.test(x)));
  assert(!d.missing.some(x=>/ALERGIA OCULTA|RESULTADO OCULTO|Preguntar por medicación/.test(x)));
 });
+
+test('extra study names are exactly the scored orders, repetitions grouped and other patients excluded',()=>{
+ const p={uid:'P',administrationLog:[],orders:[{id:'cbc',label:'Hemograma',patientUid:'P',sourceEventId:'1'},{id:'cbc',label:'Hemograma',patientUid:'P',sourceEventId:'2'},{id:'renal',label:'Función renal',patientUid:'P',sourceEventId:'3'},{id:'other',label:'No pertenece al paciente',patientUid:'Q',sourceEventId:'4'}]};
+ const d=createClosureDebrief(p,cirr,quality(3),{extraStudyIds:['cbc','cbc','renal']});
+ assert.equal(d.unnecessary.length,2);assert.match(d.unnecessary[0],/Hemograma.*×2/);assert.match(d.unnecessary[1],/Función renal/);assert.equal(d.score,95);
+});
+test('a documented ongoing infusion is not a missing order or a completed dose',()=>{
+ const c={...cirr,keyInterventions:['alteplase_stroke']};
+ const d=createClosureDebrief({uid:'P',administrationLog:[]},c,{...quality(),treatment:0,score:75},
+  {extraStudyIds:[],keyInterventions:['alteplase_stroke'],treatments:[],continuing:['alteplase_stroke']});
+ assert(!d.missing.some(x=>/alteplasa/i.test(x)));assert(d.continuity.some(x=>/alteplasa.*continúa/i.test(x)));assert.equal(d.score,75);
+ assert.match(caseDebriefHTML({destination:'sala',xp:100,quality:{score:75},debrief:d}),/Tratamientos en continuidad/);
+});

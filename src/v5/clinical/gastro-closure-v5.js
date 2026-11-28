@@ -9,17 +9,22 @@ const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 
 // Probe disposition eligibility with the legacy interview gate satisfied.
 // Patient knowledge, receipts and quality still use the actual observations.
+function legacyScoringEvidence(snapshot){
+ return {extraStudyIds:snapshot.extraStudies||[],historyAnswered:snapshot.historyAnswered||[],historyRelevant:snapshot.historyRelevant||[],
+  keyStudies:snapshot.keyStudies||[],keyInterventions:snapshot.keyInterventions||[],studies:snapshot.studiesDone||[],treatments:snapshot.delivered||[],
+  vitalsKnown:!!snapshot.vitalsKnown,examDone:!!snapshot.examDone,reassessed:snapshot.reassessments>0};
+}
 export function evaluateHistoricalGastroDisposition(snapshot){
  if(PERITONITIS_IDS_V487.includes(snapshot.caseId)){
-  const actual=csPeritonitisEvaluate487(snapshot);
+  const actual={...csPeritonitisEvaluate487(snapshot),scoringEvidence:legacyScoringEvidence(snapshot)};
   if(actual.ready||snapshot.historyCount>0||snapshot.caseEnded||snapshot.patientDied)return actual;
   const disposition=csPeritonitisEvaluate487({...snapshot,historyCount:1});
-  return {...disposition,historyDeferredForEmergency:actual.historyDeferredForEmergency};
+  return {...disposition,historyDeferredForEmergency:actual.historyDeferredForEmergency,scoringEvidence:actual.scoringEvidence};
  }
- const actual=csEvaluateClosure487(snapshot);
+ const native=csEvaluateClosure487(snapshot),actual=native?{...native,scoringEvidence:legacyScoringEvidence(snapshot)}:native;
  if(!actual||actual.ready||actual.historyCount!==0)return actual;
  const disposition=csEvaluateClosure487({...snapshot,historyAnswered:[...(snapshot.historyAnswered||[]),'anamnesis:reason']});
- return {...disposition,historyCount:actual.historyCount,quality:actual.quality};
+ return {...disposition,historyCount:actual.historyCount,quality:actual.quality,scoringEvidence:actual.scoringEvidence};
 }
 
 export function evaluateGastroDisposition(a={}){
@@ -76,5 +81,6 @@ export function evaluateGastroDisposition(a={}){
  return {caseId:a.caseId,ready,action:ready?target:null,destination:rule.destinations[0],
   choices:ready?[...rule.destinations]:[],missing,requirements,fulfilledTreatmentIds:[...done],diagnostic:matched,
   historyCount:history.length,studiesSatisfied:evidence,procedurePerformed:false,
+  scoringEvidence:{...legacyScoringEvidence(qualityInput),studies:[...qualityEvidence],treatments:[...done]},
   quality:csClosureQuality487(qualityInput,rule,done,qualityEvidence)};
 }

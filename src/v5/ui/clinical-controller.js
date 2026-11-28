@@ -2,7 +2,7 @@ import {patientHTML,vitalsHTML,therapyHTML,monitorHTML,historyHTML,esc} from './
 import {examinationHTML,renderExamination} from './examination-panel.js';
 import {EXAM_REGIONS,isExaminationKind,examinationRegionCommands} from '../clinical/exam-contract.js';
 import {clinicalWorkflow} from './clinical-workflow.js';
-import {closureDecisionHTML,unsafeDispositionVegaHTML} from './clinical-closure-panel.js';
+import {closureDecisionHTML} from './clinical-closure-panel.js';
 import {setHTML} from './render-content.js';
 import {ecgPresentation} from '../clinical/ecg-morphology.js';
 import {caseDebriefHTML} from './case-debrief.js';
@@ -141,18 +141,20 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
    s.patient.caseEnded||s.patient.patientDied)return;
   if(!['observacion','sala','alta','quirofano','uti','procedimiento'].includes(id))return;
   patientUid=patient.uid;
-  notify('Enviando solicitud de destino. Aguardando evaluación del equipo clínico.');
+  const uid=patient.uid;
+  close(); // Selection is an attempt, not a successful disposition.
+  notify('Solicitud de destino enviada. Aguardando evaluación del equipo clínico.');
   try{
    // One authoritative command owns consultation, acceptance and closure.
    // Reconnection or closing this panel cannot interrupt a browser-side chain.
-   const reply=await post('/disposicion '+id);
+   const reply=await send('/disposicion '+id,{patientUid:uid});
    const rebuke=reply?.clinical?.find(row=>
     ['clinical.unsafe-discharge','clinical.unsafe-observation'].includes(row.receipt?.disposition?.kind));
    if(rebuke){
     // The authority already rejected the decision, debited XP, and kept the
     // patient alive in the same encounter. This is only a visual Dr Vega card.
-    open(unsafeDispositionVegaHTML(rebuke.receipt),'vega-reprimand');
-    ui('modalContent').dataset.patientUid=patientUid;
+    const loss=rebuke.receipt.disposition.penaltyLoss||0;
+    notify((rebuke.receipt.message||'Dr. Vega: destino inseguro.')+(loss?' · −'+loss+' XP':'')+' El paciente continúa en atención.');
     return;
    }
    const refusal=reply?.clinical?.find(row=>['rejected','unconfirmed'].includes(row.status));
@@ -460,8 +462,9 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
    case 'observe-patient':{
     const s=state();
     if(!s||s.canEdit===false||s.patient.caseEnded||s.patient.patientDied)return true;
+    const uid=s.patient.uid;close();
     try{
-     const reply=await post('/observacion');
+     const reply=await send('/observacion',{patientUid:uid});
      if(reply?.clinical?.[0]?.status==='executed')notify(reply.clinical[0].receipt.message);
      else notify('No se confirmó la observación. Revisá la respuesta clínica.');
     }catch{notify('No se confirmó la observación. Revisá la conexión y reintentá.');}

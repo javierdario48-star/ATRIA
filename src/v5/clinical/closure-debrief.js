@@ -47,9 +47,9 @@ function conciseMissing(p,c,q,e){
   gaps.push('Estudios: '+(name?'Pedir o revisar '+name:'Completar estudio indicado')+'.');
  }
  if((q.treatment||0)<25)for(const id of e?.keyInterventions||c.keyInterventions||[]){
-  if(performed.has(id)||deferred.has(id)||['source_control','surgery'].includes(id))continue;
+  if(performed.has(id)||deferred.has(id)||continuing.has(id)||['source_control','surgery'].includes(id))continue;
   const name=CLINICAL_TREATMENTS[id]?.label||c.interventions?.find(x=>x.id===id)?.label;
-  gaps.push('Tratamiento: '+(continuing.has(id)?'Completar '+(name||'la infusión')+' en el servicio receptor':treatmentAction(c,id))+'.');
+  gaps.push('Tratamiento: '+treatmentAction(c,id)+'.');
  }
  if((q.safety||0)<25){
   if(!(e?.vitalsKnown??!!p.lastVitalsKnown))gaps.push('Evaluación: registrar signos vitales.');
@@ -61,6 +61,24 @@ function conciseMissing(p,c,q,e){
 const labels={diagnosis:'Impresión diagnóstica',history:'Anamnesis',
  safety:'Evaluación y reevaluación',studies:'Estudios relevantes',
  treatment:'Tratamiento y destino',efficiency:'Uso eficiente de recursos'};
+// Identify the very studies counted by the native score. Names are taken
+// from real orders (including generic catalogue orders), not a new diagnosis.
+export function extraStudyFeedback(p,c,q,evidence){
+ const ids=evidence?.extraStudyIds;
+ if(!Array.isArray(ids)||ids.length!==q.extraStudies)return (q.extraStudies||0)>0?[q.extraStudies+' estudios fuera de la indicación principal (detalle no disponible en este recibo)']:[];
+ const orders=(p.orders||[]).filter(o=>o.patientUid===p.uid&&o.sourceEventId),used=new Set(),counts=new Map();
+ let unidentified=0;
+ for(const id of ids){
+  const index=orders.findIndex((o,i)=>!used.has(i)&&(o.id===id||studyEvidenceId(c,o.id)===id));
+  if(index<0){unidentified++;continue;}
+  used.add(index);
+  const o=orders[index],label=o.label||c.studies?.find(s=>s.id===o.id)?.label;
+  if(!label){unidentified++;continue;}
+  counts.set(label,(counts.get(label)||0)+1);
+ }
+ return [...[...counts].map(([label,n])=>'Estudio fuera de la indicación del caso: '+label+(n>1?' (×'+n+')':'')+'.'),
+  ...(unidentified?[unidentified+' estudios sin nombre disponible en el recibo.']:[])];
+}
 export function createClosureDebrief(p,c,q,evidence=null){
  if(!q||!Number.isFinite(q.score))throw Error('confirmed quality required for debrief');
  const earned=['diagnosis','history','safety','studies','treatment']
@@ -80,11 +98,14 @@ export function createClosureDebrief(p,c,q,evidence=null){
  const missing=conciseMissing(p,c,q,evidence);
  const adverse=confirmedClinicalMissteps(p,c);
  const unnecessary=[
-  ...((q.extraStudies||0)>0?[q.extraStudies+' estudios ajenos a la indicación principal']:[]),
+  ...extraStudyFeedback(p,c,q,evidence),
   ...adverse.flags];
  const computed=earned.reduce((sum,x)=>sum+x.points,0)+
   deductions.reduce((sum,x)=>sum+x.points,0);
  if(computed!==q.score)throw Error('debrief cannot disagree with native closure score');
  return {schema:'atria.v5.closure-debrief.v1',score:q.score,
-  earned,deductions,missing,unnecessary};
+  earned,deductions,missing,unnecessary,continuity:[...new Set(evidence?.continuing||[])].map(id=>{
+   const label=CLINICAL_TREATMENTS[id]?.label||c.interventions?.find(x=>x.id===id)?.label||'Infusión';
+   return label+': administración iniciada; el servicio receptor continúa el tratamiento. No se computa como dosis completa.';
+  })};
 }

@@ -44,5 +44,5 @@ export function caseDebriefHTML(closure,{penalties=[]}={}){
    section('Sumaste puntos',b.earned.filter(x=>x.points>0),true)+
    section('Te descontaron',b.deductions,true)+
    section('Te faltó',b.missing)+
-   section('No debías hacer',b.unnecessary)+'</div>':'')+'</div>';
+   section('No debías hacer',b.unnecessary)+'</div>'+(b.continuity?.length?section('Tratamientos en continuidad',b.continuity):''):'')+'</div>';
 }

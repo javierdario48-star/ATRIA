@@ -13,7 +13,9 @@ assert.equal(originals.length,55);assert.equal(variants.length,4);
 const catalog=[...originals.map(c=>({c,revision:'v1'})),...variants.map(c=>({c,revision:'v2'}))];
 const plan=catalog.flatMap(({c,revision},i)=>['competent','no-allergy-question'].map((profile,j)=>({c,revision,profile,mode:modes[(i+j)%4],label:profile})));
 for(const mode of modes)plan.push({c:variants.find(c=>c.id==='NEUR-01'),revision:'v2',profile:'competent',mode,label:'deliberate-omit-glucose'});
-assert.equal(plan.length,122);
+// Exercise every V2 in every mode; the original 122 rows keep their seeds.
+for(const c of variants)for(const mode of modes)if(!plan.some(x=>x.c.id===c.id&&x.revision==='v2'&&x.mode===mode&&x.label==='competent'))plan.push({c,revision:'v2',profile:'competent',mode,label:'competent'});
+assert.equal(plan.length,134);
 const shard=Number(process.argv[2]||0),shards=Number(process.argv[3]||8);
 assert(Number.isInteger(shard)&&shard>=0&&shard<shards);
 const out='qa/v5-human-regressions/shard-'+shard;await mkdir(out,{recursive:true});await writeFile(out+'/rows.jsonl','');
@@ -51,6 +53,8 @@ for(let i=shard;i<plan.length;i+=shards){
    if(!d||d.score!==close.quality?.score||!Array.isArray(d.missing))flags.add('missing native debrief');
    else{
     if(d.earned.reduce((n,x)=>n+x.points,0)+d.deductions.reduce((n,x)=>n+x.points,0)!==d.score)flags.add('score reconciliation');
+    if(close.handoff?.continuingAdministrations?.some(x=>d.missing.some(m=>m.includes(x.id))))flags.add('ongoing treatment presented as missing');
+    if(close.quality?.extraStudies>0&&!d.unnecessary.length)flags.add('missing unnecessary study feedback');
     for(const text of d.missing){
      if((c.intents||[]).some(x=>typeof x.reveal==='string'&&x.reveal.length>15&&text.includes(x.reveal)))flags.add('debrief leaks history answer');
      if((c.studies||[]).some(x=>typeof x.result==='string'&&x.result.length>15&&text.includes(x.result)))flags.add('debrief leaks study result');
