@@ -1,5 +1,6 @@
 import {playerSpriteKey} from '../app/avatar-appearance.js';
 import {createNavyAvatar} from './avatar-palette.js';
+import {progressCaption} from '../clinical/treatment-progress.js';
 /** Canvas presentation consumes snapshots. It never executes clinical actions. */
 export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('El navegador no admite Canvas 2D.');
@@ -120,7 +121,35 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   [[-11,0],[-6,0],[-3,-4],[0,5],[3,-6],[5,0],[11,0]].forEach(([a,b],i)=>i?ctx.lineTo(x+a*s,y+b*s):ctx.moveTo(x+a*s,y+b*s));ctx.stroke();
   ctx.fillStyle='#97d8e4';ctx.fillRect(x+8*s,y-8*s,3*s,2*s);ctx.restore();
  }
- function paint(world,now){
+ function treatmentBars(p,rows){
+  if(!rows?.length)return;
+  const [x,y]=screen(p.x,p.y),w=Math.min(190,Math.max(136,width*.45)),h=43,gap=4;
+  if(x<0||x>width||y<0||y>height)return;
+  const count=Math.min(2,rows.length),total=count*h+(count-1)*gap+(rows.length>count?13:0);
+  const topBound=playBounds?.top??0,bottomBound=playBounds?.bottom??height;
+  const left=Math.max(5,Math.min(width-w-5,x-w/2));
+  let top=y-34*scale-total;
+  if(top<topBound+4)top=y+25*scale;
+  if(top+total>bottomBound-4)return;
+  ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
+  for(let i=0;i<count;i++){
+   const row=rows[i],yy=top+i*(h+gap),active=row.phase==='administering';
+   ctx.fillStyle='rgba(5,28,38,.96)';ctx.strokeStyle=active?'#74dec8':'#dfb66a';ctx.lineWidth=1;
+   ctx.beginPath();ctx.roundRect(left,yy,w,h,7);ctx.fill();ctx.stroke();
+   const trim=(s,max)=>{s=String(s||'');while(s.length>1&&ctx.measureText(s).width>max)s=s.slice(0,-2)+'…';return s;};
+   ctx.font='700 10px system-ui';ctx.fillStyle=active?'#a8f3dc':'#ffdc96';
+   const name=String(row.label||'Intervención').replace(/ IV para .*/i,' IV');
+   ctx.fillText(trim(name+' · '+row.status,w-12),left+6,yy+9);
+   ctx.fillStyle='#28464b';ctx.beginPath();ctx.roundRect(left+6,yy+18,w-12,6,3);ctx.fill();
+   if(Number.isFinite(row.fraction)&&row.fraction>0){
+    ctx.fillStyle=active?'#64dec6':'#e4b863';ctx.beginPath();ctx.roundRect(left+6,yy+18,(w-12)*Math.min(.99,row.fraction),6,3);ctx.fill();
+   }
+   ctx.font='500 9px system-ui';ctx.fillStyle='#d1e5e6';ctx.fillText(trim(progressCaption(row),w-12),left+6,yy+34);
+  }
+  if(rows.length>count){ctx.font='700 9px system-ui';ctx.fillStyle='#e2f2f2';ctx.fillText('+'+(rows.length-count)+' intervenciones en curso',left+6,top+total-5);}
+  ctx.restore();
+ }
+ function paint(world,now,progress){
   const valid=playBounds&&playBounds.bottom>playBounds.top+100;
   const desiredY=valid?playBounds.top+(playBounds.bottom-playBounds.top)*.55:height/2;
   const dt=lastAnchorTime===null?.1:Math.max(0,Math.min(.12,(now-lastAnchorTime)/1000));
@@ -174,6 +203,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   for(const a of world.others||[])label(a,a.name,a.level);
   if(world.phase==='lobby'||world.phase==='guard')for(const a of [world.player,...world.others])speechBubble(a,now);
   if(world.phase==='guard')for(const a of [...world.patients.filter(p=>!p.departed),...world.nurses,...(world.expert?[world.expert]:[])])speechBubble(a,now);
+  if(world.phase==='guard'&&progress)for(const p of world.patients)if(!p.departed)treatmentBars(p,progress.get(p.uid));
   if(world.expert)label(world.expert,'Dr. Vega');
   if(world.player.target){const [x,y]=screen(...world.player.target);ctx.strokeStyle='#ffd25f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9*scale,0,Math.PI*2);ctx.stroke();}
  }
@@ -186,7 +216,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  // Canvas2D restores by default. Unlike WebGL, preventDefault() here would
  // disable browser restoration and leave a permanently empty hospital.
  canvas.addEventListener('contextlost',lost);canvas.addEventListener('contextrestored',restored);
- function draw(world,now=window.performance.now()){
+ function draw(world,now=window.performance.now(),progress=null){
   if(disposed)return false;
   if(ctx.isContextLost?.())lost();
   if(contextLost)return false;
@@ -196,7 +226,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
    if(!resize(resetNeeded))return false;
    if(wardrobeDirty){rebuildWardrobe();wardrobeDirty=false;}
    if(resetNeeded){resetNeeded=false;recoveries++;}
-   paint(world,now);draws++;lastDrawAt=now;return true;
+   paint(world,now,progress);draws++;lastDrawAt=now;return true;
   }catch(error){
    // A partially painted frame may also have an unmatched save/transform.
    // Recreate only the bitmap/context state; keep camera, assets and world.

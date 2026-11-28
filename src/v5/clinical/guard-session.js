@@ -17,6 +17,7 @@ import {createPancCare,createAdditionalCaseCare,ADDITIONAL_CASE_DISPOSITIONS} fr
 import {createProgressionLedger} from './progression.js';
 import {assertMatchingClinicalReceipt} from './receipts.js';
 import {createGuardClock} from './guard-clock.js';
+import {treatmentProgress} from './treatment-progress.js';
 import {refreshMonitoring,parseNasalOxygenFlow} from './observations.js';
 import {vegaGuidance} from './vega-guidance.js';
 import {NATIVE_MEDICINES,isNativeMedicine,nativeMedicineDefinition,preflightNativeMedicine} from './native-medications.js';
@@ -686,6 +687,10 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   },
   // Minimal read-only projection for 30Hz ECG paint; never clone room events or
   // recalculate closure from the presentation loop. Authority owns all writes.
+  treatmentProgressRead(uid){
+   if(disposed||uid!==nativePatient.uid)return [];
+   return treatmentProgress(nativePatient,clock,{queued:[...pendingNurseJobs.values(),...waitingForAccess.values()],labelFor:id=>labels.get(id)||id});
+  },
   monitorRead(uid){
    if(disposed||uid!==nativePatient.uid)return null;
    return {uid:nativePatient.uid,caseEnded:!!nativePatient.caseEnded,

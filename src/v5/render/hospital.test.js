@@ -6,9 +6,9 @@ import {createHospitalRenderer} from './hospital.js';
 // backing-store policy; the browser regression checks its actual pixels.
 async function fixture({wardrobe=false}={}){
  let rect={left:0,top:0,width:393,height:851},width=300,height=150;
- const writes={width:0,height:0},events=new EventTarget(),drawCalls=[];
+ const writes={width:0,height:0},events=new EventTarget(),drawCalls=[],textCalls=[];
  const context=new Proxy({drawImage:(image,...args)=>{assert(image,'decoded image required');drawCalls.push([image,...args]);},
-  measureText:text=>({width:String(text).length*5}),
+  measureText:text=>({width:String(text).length*5}),fillText:(...args)=>textCalls.push(args),
   createRadialGradient:()=>({addColorStop(){}})},
   {get:(target,key)=>key in target?target[key]:()=>{}});
  const sources=[];
@@ -27,7 +27,7 @@ async function fixture({wardrobe=false}={}){
  const assetUrls=Object.fromEntries(['hospital','pavement','garden','patient','player-navy','nurse','vega'].map(key=>[key,key+'.webp']));
  if(wardrobe)assetUrls.wardrobe='wardrobe.avif';
  const renderer=await createHospitalRenderer(canvas,{assetUrls,map:{source_size_px:[1024,1536]}},{window});
- return {canvas,renderer,writes,drawCalls,sources,setRect:value=>{rect={...rect,...value};}};
+ return {canvas,renderer,writes,drawCalls,textCalls,sources,setRect:value=>{rect={...rect,...value};}};
 }
 const world=()=>({phase:'guard',mode:'solo',generation:1,player:{id:'self',name:'Médica',x:496,y:1348,
  sex:'male',color:'navy',moving:false,dir:'S'},patients:[],nurses:[],others:[],entities:[],expert:null});
@@ -80,4 +80,11 @@ test('an independently restored avatar bitmap cannot leave only the remote docto
  assert.deepEqual(snapshot,before,'bitmap restoration cannot change presence or movement');
  renderer.destroy();source.getContext('2d').reset();source.dispatchEvent(new Event('contextrestored'));
  assert.equal(source.painted,false,'disposed renderers must release the cached source listeners');
+});
+
+test('bedside progress paints only the matching present patient and never mutates the world',async()=>{
+ const {renderer,textCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348}];
+ const before=structuredClone(s),progress=new Map([['P',[{label:'Alteplasa',phase:'administering',status:'Administrando',fraction:.35,remaining:39,unit:'clinical-min'}]],['OTHER',[{label:'Otro paciente',phase:'preparing',status:'Preparando',fraction:.2,remaining:4,unit:'real-sec'}]]]);
+ renderer.draw(s,100,progress);assert(textCalls.some(x=>x[0].includes('Administrando')));assert(textCalls.some(x=>x[0].includes('35 %')));assert(!textCalls.some(x=>x[0].includes('Otro paciente')));assert.deepEqual(s,before);
+ textCalls.length=0;s.patients[0].departed=true;renderer.draw(s,200,progress);assert(!textCalls.some(x=>x[0].includes('Alteplasa')));
 });

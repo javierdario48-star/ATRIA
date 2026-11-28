@@ -159,7 +159,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
       sourceEventId:cmd.eventId,patientUid:p.uid,actorId:cmd.actorId,
       readyAtRealSecond:clock.clinicalMinute+(definition.seconds??1),commands:[copy(cmd)]};
      pendingConducts.set(cmd.eventId,task);
-     p.pendingTreatments.push({id,patientUid:p.uid,sourceEventId:cmd.eventId,readyAtRealSecond:task.readyAtRealSecond});
+     p.pendingTreatments.push({id,label:task.label,patientUid:p.uid,sourceEventId:cmd.eventId,status:'preparing',startedAtRealSecond:clock.clinicalMinute,readyAtRealSecond:task.readyAtRealSecond});
      return {status:'pending',eventId:cmd.eventId,patientUid:p.uid};
     }
     if(!Object.hasOwn(conductSeconds,id))return rejected(cmd,'unmodeled-conduct');
@@ -185,7 +185,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
        route:recipe.route}:{}),
      readyAtRealSecond:clock.clinicalMinute+conductSeconds[id],commands:[copy(cmd)]};
     pendingConducts.set(cmd.eventId,task);
-    p.pendingTreatments.push({id,patientUid:p.uid,sourceEventId:cmd.eventId,readyAtRealSecond:task.readyAtRealSecond});
+    p.pendingTreatments.push({id,label:task.label,patientUid:p.uid,sourceEventId:cmd.eventId,status:'preparing',startedAtRealSecond:clock.clinicalMinute,readyAtRealSecond:task.readyAtRealSecond});
     return {status:'pending',eventId:cmd.eventId,patientUid:p.uid};
    }
    if(intent.kind==='patient.reassess'){
@@ -232,7 +232,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
       Object.assign(task,{phase:'executing',startedAtNativeMinute:nativeMinute,readyAtNativeMinute:nativeMinute+task.executionMinutes,
        readyAtRealSecond:at+task.executionMinutes/.12});
       const pending=p.pendingTreatments.find(x=>x.sourceEventId===task.sourceEventId);
-      if(pending)Object.assign(pending,{status:'executing',readyAtNativeMinute:task.readyAtNativeMinute});
+      if(pending)Object.assign(pending,{status:'executing',startedAtNativeMinute:nativeMinute,readyAtNativeMinute:task.readyAtNativeMinute});
       continue;
      }
      pendingConducts.delete(task.sourceEventId);

@@ -290,7 +290,7 @@ export function createIVAdministration(p,{doses,labels=()=>null,proof,rejected,c
   tasks.set(cmd.eventId,task);
   p.pendingTreatments.push({id,label:task.label,sourceEventId:task.sourceEventId,patientUid:p.uid,status:'preparing',
    ...(task.phase?{dose:copy(dose)}:{}),
-   readyAtRealSecond:task.readyAtRealSecond});
+   startedAtRealSecond:clock.clinicalMinute,readyAtRealSecond:task.readyAtRealSecond});
   return {status:'pending',eventId:cmd.eventId,patientUid:p.uid};
  }
  function due(before,after){
@@ -349,7 +349,7 @@ export function createIVAdministration(p,{doses,labels=()=>null,proof,rejected,c
    p.administrationLog.push({...t,dose:{...copy(task.dose),amount:0,display:'0 '+task.dose.unit},
     prescribedDose:copy(task.dose),deliveryFraction:0,status:'administering',completionStatus:'pending'});
    const pending=p.pendingTreatments.find(x=>x.sourceEventId===task.sourceEventId);
-   if(pending)Object.assign(pending,{status:'administering',readyAtNativeMinute:task.readyAtNativeMinute,readyAtRealSecond:task.readyAtRealSecond});
+   if(pending)Object.assign(pending,{status:'administering',startedAtNativeMinute:nativeMinute,readyAtNativeMinute:task.readyAtNativeMinute,readyAtRealSecond:task.readyAtRealSecond});
    return [];
   }
   if(medicine.continuous)p.procedures[task.id]={patientUid:p.uid,moleculeId:molecule(task.id),route:medicine.route,

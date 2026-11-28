@@ -1,3 +1,4 @@
+import {treatmentProgress} from '../clinical/treatment-progress.js';
 // A network view of the sole host clinical session. Never instantiates a case
 // executor, advances clinical time or creates a medication/XP receipt.
 export function createCooperativeReplica({roomId,hostId,send,storage,onSnapshot=()=>{}}){
@@ -22,6 +23,7 @@ export function createCooperativeReplica({roomId,hostId,send,storage,onSnapshot=
   maintain(now){if(disposed||now-lastSend<1500)return;lastSend=now;for(const p of pending.values())send(hostId,{kind:'command',envelope:p.envelope});for(const h of pendingHints.values())send(hostId,{kind:'hint.request',request:h.request});},
   read:()=>current?structuredClone(current.clinical):null,
   catalog:()=>structuredClone(current?.catalog||[]),
+  treatmentProgressRead(uid){const s=current?.clinical;return s?.patient?.uid===uid?treatmentProgress(s.patient,s.clock):[];},
   monitorRead(uid){const p=current?.clinical.patient;return p?.uid===uid?{uid,caseEnded:p.caseEnded,ecg:structuredClone(p.ecg),procedures:structuredClone(p.procedures),lastVitalsKnown:structuredClone(p.lastVitalsKnown)}:null;},
   advance(){},finishNurseArrivals(){return [];},flush:()=>Promise.resolve(),
   dispose(){disposed=true;pending.clear();for(const h of pendingHints.values())h.resolve({status:'rejected',reason:'replica-disposed'});pendingHints.clear();}

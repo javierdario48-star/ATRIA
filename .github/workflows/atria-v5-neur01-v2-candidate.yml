@@ -27,7 +27,7 @@ jobs:
           node-version: '22'
       - name: Human-reported stroke dialogue, automatic nursing and actual delivery states
         if: matrix.mode == 'solo'
-        run: node --test src/v5/clinical/guard-session-infusion.test.js src/v5/clinical/patient-dialogue.test.js src/v5/ui/monitor-order-ledger.test.js src/v5/ui/clinical-autocomplete.test.js src/v5/content/packs/v2-concrete-care.test.js
+        run: node --test src/v5/clinical/guard-session-infusion.test.js src/v5/clinical/patient-dialogue.test.js src/v5/ui/monitor-order-ledger.test.js src/v5/ui/clinical-autocomplete.test.js src/v5/content/packs/v2-concrete-care.test.js src/v5/clinical/treatment-progress.test.js src/v5/render/hospital.test.js
       - name: Actual native stroke trajectories and independent boundary fixtures
         if: always()
         env:

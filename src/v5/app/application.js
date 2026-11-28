@@ -199,7 +199,17 @@ export async function createApplication({document,window,content,signal,offline=
     bottom:ui('chatDock').getBoundingClientRect().top-origin-5});
   }else renderer.setPlayableBounds(null);
   const worldSnapshot=world.snapshot();
-  renderer.draw(world.presentNurses(presentation.sample(worldSnapshot,alpha)),now);
+  const scene=world.presentNurses(presentation.sample(worldSnapshot,alpha));
+  // Draw read-only projections for the actual patients, without cloning room
+  // history, advancing a clock, opening the monitor or installing another RAF.
+  const progress=new Map();
+  if(worldSnapshot.phase==='guard')for(const p of worldSnapshot.patients){
+   if(p.departed)continue;
+   const session=localSessions.get(p.uid)||guardSession;
+   const rows=session?.treatmentProgressRead?.(p.uid)||[];
+   if(rows.length)progress.set(p.uid,rows);
+  }
+  renderer.draw(scene,now,progress);
   const hudBottom=ui('hud').getBoundingClientRect().bottom,dockTop=ui('chatDock').getBoundingClientRect().top;
   patientWheel.position(renderer,hudBottom,dockTop);
   vegaHintCard.position(hudBottom);

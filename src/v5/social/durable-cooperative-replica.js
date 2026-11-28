@@ -1,3 +1,4 @@
+import {treatmentProgress} from '../clinical/treatment-progress.js';
 import {awaitAbortable} from '../core/abortable-operation.js';
 
 export const CLINICAL_REQUEST_TIMEOUT_MS=12000;
@@ -307,6 +308,7 @@ export function createDurableCooperativeReplica({
    return Number.isSafeInteger(ack)&&ack>0?ack:null;
   },
   catalog:presentedCatalog,
+  treatmentProgressRead(uid){const s=presented();return s?.patient?.uid===uid?treatmentProgress(s.patient,s.clock):[];},
   monitorRead(uid){const p=presented()?.patient;
    return p?.uid===uid?{uid,caseEnded:p.caseEnded,ecg:clone(p.ecg),
     procedures:clone(p.procedures),lastVitalsKnown:clone(p.lastVitalsKnown)}:null;},
