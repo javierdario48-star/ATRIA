@@ -51,20 +51,20 @@ test('an unconscious patient retains impaired speech while an authored companion
   patient:{uid,caseId:c.id},content:extended,resolveContext:()=>({patientUid:uid})});
  try{
   const reply=await s.post({id:'witness-onset',text:'¿Desde cuándo?'});
-  assert.match(answer(reply),/Familiar acompañante/);assert.match(answer(reply),/12 minutos/);
+  assert.doesNotMatch(answer(reply),/Familiar acompañante/);assert.match(answer(reply),/12 minutos/);
   const row=s.read().messages.at(-1);
   assert.equal(row.name,'Familiar acompañante');
-  assert.equal(row.role,'system');
+  assert.equal(row.role,'patient');assert.equal(row.speakerKind,'companion');
   assert.equal(row.actorId,'doctor');
   assert.match(row.text,/12 minutos/);
   assert.equal(s.read().patient.neurology.verbal,1);
   const fact=s.read().patient.intentHistory.find(x=>x.id==='onset');
   assert.equal(fact.historySource.kind,'companion');assert.equal(fact.patientUid,uid);
   const meds=await s.post({id:'witness-meds',text:'¿Medicación?'});
-  assert.match(answer(meds),/^Familiar acompañante \(anamnesis indirecta\): Levetiracetam domiciliario suspendido por tres días por falta de medicación\. No benzodiacepinas administradas antes de llegar\.$/);
+  assert.match(answer(meds),/^Levetiracetam domiciliario suspendido por tres días por falta de medicación\. No benzodiacepinas administradas antes de llegar\.$/);
   assert.equal(s.read().patient.intentHistory.find(x=>x.id==='meds').historySource.kind,'companion');
   const orientation=await s.post({id:'witness-orientation',text:'Acompañante, ¿Sabe dónde está?'});
-  assert.match(answer(orientation),/No puedo precisar ese dato/);
+  assert.match(answer(orientation),/^No sé\.$/);
   assert.doesNotMatch(answer(orientation),/Estoy en la guardia/);
  }finally{s.dispose();}
 });
@@ -78,14 +78,14 @@ test('a named companion responds only with authored indirect facts even when the
   assert.deepEqual(reply.clinical[0]?.receipt?.responseSource,historySource);
   assert.match(answer(reply),/losart[aá]n y metformina/i);
   assert.equal(s.read().messages.at(-1).name,historySource.label);
-  assert.equal(s.read().messages.at(-1).role,'system');
+  assert.equal(s.read().messages.at(-1).role,'patient');assert.equal(s.read().messages.at(-1).speakerKind,'companion');
   assert.equal((await s.post({id:'patient-history',text:'¿Qué antecedentes personales tiene?'})).clinical[0].receipt.responseSource.kind,'patient');
   restored=voiceSession(caseData,JSON.parse(JSON.stringify(await s.checkpoint())));
   assert.deepEqual(await restored.post(request),reply);
   const follow=await restored.post({id:'companion-which',text:'Acompañante, ¿Cuáles?'});
   assert.match(answer(follow),/losart[aá]n y metformina/i);
   const unknown=await restored.post({id:'companion-dose',text:'Acompañante, ¿Qué dosis?'});
-  assert.match(answer(unknown),/No puedo precisar ese dato/);
+  assert.match(answer(unknown),/^No sé\.$/);
   assert.doesNotMatch(answer(unknown),/\b(?:tomo|tomé|mg)\b/i);
   assert.equal(restored.read().patient.intentHistory.filter(row=>row.id==='meds').length,1);
  }finally{s.dispose();restored?.dispose();}
@@ -124,7 +124,7 @@ test('cooperative physicians share indirect findings without sharing the witness
  try{
   await s.post({id:'first',text:'Acompañante, ¿Qué medicamentos toma?'});
   const other=await s.post({id:'which',text:'Acompañante, ¿Cuáles?'},otherToken);
-  assert.match(answer(other),/No puedo precisar ese dato/);
+  assert.match(answer(other),/^No sé\.$/);
   assert.doesNotMatch(answer(other),/Levetiracetam/);
   assert.match(answer(await s.post({id:'which',text:'Acompañante, ¿Cuáles?'})),/Levetiracetam/);
   assert.equal(s.read().patient.intentHistory.filter(row=>row.id==='meds').length,1);
@@ -171,7 +171,7 @@ test('medication history speaks in first person through the guard and after chec
   restored=voiceSession(c,JSON.parse(JSON.stringify(await s.checkpoint())));
   assert.deepEqual(restored.read().patient.behavior,s.read().patient.behavior);
   assert.match(answer(await restored.post({id:'voice-which',text:'¿Cuáles?'})),spoken);
-  assert.match(answer(await restored.post({id:'voice-unknown-dose',text:'¿Qué dosis?'})),/No puedo precisar la dosis que tomo/);
+  assert.match(answer(await restored.post({id:'voice-unknown-dose',text:'¿Qué dosis?'})),/No sé la dosis/);
   assert.equal(restored.read().patient.intentHistory.filter(x=>x.id==='meds').length,1);
   assert.deepEqual(restored.read().patient.administrationLog,[]);
  }finally{s.dispose();restored?.dispose();}
@@ -801,6 +801,9 @@ test('stroke aphasia uses the witness for natural questions, preserves facts, an
   assert.match(answer(onset),/80 minutos/);
   assert.equal(onset.clinical[0].receipt.responseSource.kind,'companion');
   assert.equal(f.s.read().messages.at(-1).name,'Familiar acompañante');
+  assert.doesNotMatch(f.s.read().messages.at(-1).text,/Familiar|anamnesis indirecta/i);
+  const risks=await f.send('¿Factores de riesgo?');assert.match(answer(risks),/sangrado activo/i);
+  assert(f.s.read().patient.intentHistory.some(x=>x.id==='risk'&&x.historySource?.kind==='companion'));
   const meds=await f.send('¿Qué medicamentos toma habitualmente?');
   assert.match(answer(meds),/losart[aá]n/i);assert.equal(meds.clinical[0].receipt.responseSource.kind,'companion');
   await f.send('¿Antecedentes?');

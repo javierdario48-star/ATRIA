@@ -108,6 +108,7 @@ export function createWorld(content,profile,checkpoint=null){
    Object.assign(expert,{x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase});
   }
   for(const actor of [player,...others,...nurses,...patients,...(expert?[expert]:[])])if(actor.speechBubble&&actor.speechBubble.until<=now)delete actor.speechBubble;
+   for(const p of patients)if(p.companionSpeech?.until<=now)delete p.companionSpeech;
   if(!authoritative)return;
   if(phase==='guard')for(const other of others)navigation.move(other,dt);
   nursing?.advance(dt);
@@ -201,9 +202,14 @@ export function createWorld(content,profile,checkpoint=null){
    return true;
   },
   showNpcMessage(role,text,now=Date.now(),patientUid=null){
-   if(phase!=='guard'||!['patient','nurse','mentor'].includes(role))return false;
+   if(phase!=='guard'||!['patient','nurse','mentor','companion'].includes(role))return false;
    // One consistent speaking nurse across the entire guard, never a
    // fabricated NPC. All messages remain presentation-only.
+   if(role==='companion'){
+    const p=patients.find(p=>!p.departed&&p.uid===patientUid&&p.historyCompanion);
+    if(!p)return false;
+    p.companionSpeech={text:String(text).slice(0,150),until:now+5000,role:'patient'};return true;
+   }
    const speaker=role==='patient'?patients.find(p=>!p.departed&&(!patientUid||p.uid===patientUid)):role==='mentor'?expert:nurses[0];
    if(!speaker)return false;
    speaker.speechBubble={text:String(text).slice(0,150),until:now+5000,role};

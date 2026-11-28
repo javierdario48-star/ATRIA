@@ -42,8 +42,8 @@ export const unknownMedicationHistory=Object.freeze({
  recent:'No recuerdo qué medicamentos tomé recientemente.',
  stopped:'No recuerdo si suspendí algún medicamento.',
  selfMedication:'No recuerdo si tomé algo por mi cuenta.',
- adherence:'No puedo precisar si tomé todas las dosis como me indicaron.',
- overdose:'No puedo precisar si tomé medicamentos en exceso.'
+ adherence:'No recuerdo si tomé todas las dosis.',
+ overdose:'No recuerdo si tomé de más.'
 });
 
 // These tags describe only the statements actually authored in medication
@@ -96,21 +96,21 @@ const details={
  why:/\b(?:porque|debido a|para (?:la|el|las|los|controlar)|por (?:una? |la |el )?(?:infeccion|reaccion|accidente|dolor))\b/
 };
 const unknownDetail={
- amount:'No puedo precisar esa cantidad.',
+ amount:'No sé la cantidad.',
  when:'No recuerdo bien cuándo empezó.',
  lastDose:'No recuerdo cuándo tomé la última dosis.',
- previous:'No puedo precisar qué pasaba antes.',
- course:'No puedo precisar cómo siguió.',
- why:'No sé precisar el motivo.'
+ previous:'No me acuerdo.',
+ course:'No sé cómo siguió.',
+ why:'No sé por qué.'
 };
 export function followUpDetail(entry,kind,topic){
  const text=entry?.answer;
  if(kind==='which'){
   if(topic==='meds'&&text&&/^(?:tomo|tengo) (?:algo|alguna\w* cosa\w*|medicacion) (?:habitual )?para\b/.test(normalizePatientQuestion(text)))
    return {answer:'No recuerdo el nombre del medicamento.'};
-  return entry||{answer:topic==='meds'?'No recuerdo qué medicamentos tomo.':'No lo recuerdo con más detalle.'};
+  return entry||{answer:topic==='meds'?'No recuerdo qué medicamentos tomo.':'No me acuerdo.'};
  }
- const unavailable=kind==='amount'&&topic==='meds'?'No puedo precisar la dosis que tomo.':unknownDetail[kind];
+ const unavailable=kind==='amount'&&topic==='meds'?'No sé la dosis.':unknownDetail[kind];
  if(!text)return {answer:unavailable};
  const sentences=text.split(/(?<=[.!?;])\s+/);
  const matcher=details[kind];

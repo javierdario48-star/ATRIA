@@ -417,3 +417,11 @@ test('ward appearance keeps authorized sex/color after any clinical snapshot',as
  w.enterLobby();
  assert.equal(w.snapshot().others.length,0);
 });
+
+test('a witness speaks beside its own patient through the existing conversation',async()=>{
+ const {createWorld}=await import('./world.js'),{neurologyPack}=await import('../content/packs/neurology-pack.js');
+ const c=neurologyPack.cases.find(x=>x.id==='NEUR-06'),world=createWorld({map:read('hospital.json'),beds:read('beds.json'),cases:[c,...read('cases.json')]},{id:'A',name:'Ana'});
+ world.enterGuard({mode:'solo',caseId:c.id,patientUid:'P'});assert(world.showNpcMessage('companion','Lo vi convulsionar.',100,'P'));
+ const p=world.snapshot().patients[0];assert.equal(p.companionSpeech.text,'Lo vi convulsionar.');assert.equal(p.speechBubble,undefined);
+ assert.equal(world.showNpcMessage('companion','Otro paciente',100,'X'),false);world.departPatient('P');assert.equal(world.showNpcMessage('companion','Ya se fue',100,'P'),false);
+});

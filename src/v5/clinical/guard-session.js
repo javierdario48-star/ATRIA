@@ -411,11 +411,12 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  }
  function historySpeaker(receipt){
   const source=receipt?.responseSource,dialogue=receipt?.dialogue;
-  if(source?.kind==='companion'||source?.kind==='clinical-record')return {name:source.label,role:'system'};
+  if(source?.kind==='companion')return {name:source.label,role:'patient',speakerKind:'companion'};
+  if(source?.kind==='clinical-record')return {name:source.label,role:'system'};
   // Saved transcripts from earlier builds have dialogue evidence without a source field.
   const informant=caseData.clinicalPolicy?.historySource;
   if(!source&&informant?.label&&dialogue?.prefix===informant.label+' (anamnesis indirecta): ')
-   return {name:informant.label,role:'system'};
+   return informant.kind==='companion'?{name:informant.label,role:'patient',speakerKind:'companion'}:{name:informant.label,role:'system'};
   if(source?.kind==='observation'||!source&&dialogue?.facts?.some(fact=>fact.source==='native.impaired-speech'))
    return {name:'ATRIA',role:'system'};
   return {name:'Paciente',role:'patient'};
@@ -455,7 +456,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
      const speaker=['clinical.unsafe-discharge','clinical.unsafe-observation'].includes(item.receipt?.disposition?.kind)?{name:'Dr. Vega',role:'mentor'}:
       item.kind==='history.ask'?historySpeaker(item.receipt):
       isExaminationKind(item.kind)?{name:'ATRIA',role:'system'}:{name:'Enfermera',role:'nurse'};
-     rows.push({id:'ack:'+message.id+':'+i,...speaker,actorId:message.actorId,text:feedback});
+     rows.push({id:'ack:'+message.id+':'+i,...speaker,actorId:message.actorId,text:speaker.speakerKind==='companion'?feedback.replace(/^(?:Familiar(?: acompañante)?|Acompañante)(?: \(anamnesis indirecta\))?:\s*/i,''):feedback});
     }
     if(event.npcReply?.role==='mentor')
      rows.push({id:'npc:'+message.id,name:event.npcReply.name,role:'mentor',actorId:message.actorId,text:event.npcReply.text});

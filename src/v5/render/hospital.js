@@ -88,6 +88,23 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   if(level){ctx.font='800 '+sub+'px system-ui';ctx.fillStyle='#8edcf5';ctx.fillText('Nv.'+level,x,top+4*scale);}
   ctx.restore();
  }
+ // Stationary civilian attached to bed, presentation only.
+ function companionActor(p){
+  return {x:p.x+(p.approach?.[0]<p.x?36:-36),y:p.y+13,speechBubble:p.companionSpeech};
+ }
+ function drawCompanion(a){
+  const [x,y]=screen(a.x,a.y),s=scale;
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  const shape=(fill,x,y,w,h,r=3)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.strokeStyle='#29353c';ctx.lineWidth=.8;ctx.stroke();};
+  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,1,11,3,0,0,Math.PI*2);ctx.fill();
+  shape('#565c6d',-9,-17,8,17);shape('#565c6d',1,-17,8,17);
+  shape('#343a43',-10,-4,9,5);shape('#343a43',1,-4,9,5);
+  shape('#c9a984',-14,-34,6,19);shape('#c9a984',8,-34,6,19);
+  shape('#ad7956',-10,-35,20,21,5);
+  shape('#e4bd98',-10,-51,20,20,8);shape('#504039',-11,-54,22,10,6);
+  ctx.fillStyle='#34343a';ctx.fillRect(-5,-43,2,2);ctx.fillRect(3,-43,2,2);
+  ctx.restore();
+ }
  function speechBubble(a,now){
   const bubble=a.speechBubble;if(!bubble||bubble.until<=now)return;
   const [x,y]=screen(a.x,a.y),font=Math.max(9,10*scale),max=188*scale;
@@ -197,12 +214,15 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   for(const p of world.patients.filter(p=>!p.departed)){
    const [x,y]=screen(p.x,p.y),im=images.patient,h=40*scale,w=h*im.width/im.height;ctx.drawImage(im,x-w/2,y-h/2,w,h);
   }
+  const companions=world.phase==='guard'?world.patients.filter(p=>!p.departed&&p.historyCompanion).map(companionActor):[];
+  for(const a of companions)drawCompanion(a);
   const actors=[...world.nurses,...(world.others||[]),...(world.expert?[world.expert]:[]),world.player].sort((a,b)=>a.y-b.y);
   for(const a of actors){sprite(a.id==='self'||a.kind==='doctor'?playerSpriteKey(a):a.kind==='vega'?'vega':'nurse',a,a.kind==='vega'?72:a.kind==='nurse'?57:69);}
   if(world.phase!=='title')label(world.player,world.player.name,world.player.level);
   for(const a of world.others||[])label(a,a.name,a.level);
   if(world.phase==='lobby'||world.phase==='guard')for(const a of [world.player,...world.others])speechBubble(a,now);
   if(world.phase==='guard')for(const a of [...world.patients.filter(p=>!p.departed),...world.nurses,...(world.expert?[world.expert]:[])])speechBubble(a,now);
+  for(const a of companions)speechBubble(a,now);
   if(world.phase==='guard'&&progress)for(const p of world.patients)if(!p.departed)treatmentBars(p,progress.get(p.uid));
   if(world.expert)label(world.expert,'Dr. Vega');
   if(world.player.target){const [x,y]=screen(...world.player.target);ctx.strokeStyle='#ffd25f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9*scale,0,Math.PI*2);ctx.stroke();}

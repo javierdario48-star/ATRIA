@@ -9,7 +9,7 @@ import {normalizePatientQuestion as normalize,medicationIntent,selectMedicationH
  followUpQuestion,followUpDetail} from './patient-question-context.js';
 
 const sensitiveTopics=new Set(['allergies','meds','drugs','anticoagulants','anticoagulation','medications','familyHistory']);
-const unavailable=text=>!text||/^(?:no recuerdo todos los medicamentos puedo explicar|puedo comentarle mis antecedentes si me pregunta|no se documentaron otros antecedentes|no (?:puedo (?:precisar|ponerle un numero|describirlo con mas precision)|tengo claro))\b/.test(normalize(text))||
+const unavailable=text=>!text||/^(?:no se|no lo se|no me acuerdo|no lo recuerdo)\s*$/.test(normalize(text))||/^(?:no recuerdo todos los medicamentos puedo explicar|puedo comentarle mis antecedentes si me pregunta|no se documentaron otros antecedentes|no (?:puedo (?:precisar|ponerle un numero|describirlo con mas precision)|tengo claro))\b/.test(normalize(text))||
  /^no (?:recuerdo|me acuerdo de) (?:que|cuales)(?: son)?(?: los)? medicamentos(?: tomo(?: habitualmente)?)?$/.test(normalize(text));
 // Open-ended bedside questions are a distinct HISTORY intent, not a guessed
 // organ finding. Matching only broad question shapes prevents stealing
@@ -63,9 +63,9 @@ function authoredProfile(c){
  if(!c.clinicalPolicy||!c.history)return null;
  const h=c.history;
  return {symptoms:c.opening||h.symptoms||c.chief,
-  onset:h.onset,place:h.location||h.pain||'No puedo precisar bien dónde lo siento.',
-  radiation:h.radiation||'No puedo precisar si se corre a otro lugar.',
-  character:h.character||h.pain||'No puedo describirlo con más precisión ahora.',
+  onset:h.onset,place:h.location||h.pain||'No sé dónde me duele.',
+  radiation:h.radiation||'No sé si se corre a otro lugar.',
+  character:h.character||h.pain||'No sé cómo describirlo.',
   worse:h.worse||'No tengo claro qué lo empeora.',relief:h.relief||'No tengo claro qué lo alivia.'};
 }
 function knownAllergyAnswer(p){
@@ -91,7 +91,7 @@ function knownAllergyAnswer(p){
 // Indirect history must not pass the witness off as the patient. Convert
 // authored common first-person phrases, preserve unrecognized quotations.
 export function companionWording(value){
- let t=String(value||'').replace(/^Familiar:\s*/i,'');
+ let t=String(value||'').replace(/^(?:Familiar(?: acompañante)?|Acompañante)(?: \(anamnesis indirecta\))?:\s*/i,'');
  const rules=[
  [/\bHace cinco años tuve un esguince/gi,'Hace cinco años tuvo un esguince'],
  [/\bme recuperé por completo y no tenía/gi,'se recuperó por completo y no tenía'],
@@ -100,6 +100,10 @@ export function companionWording(value){
  [/\btuve una reacción grave/gi,'tuvo una reacción grave'],
  [/\btuve ronchas/gi,'tuvo ronchas'],[/\bme indicaron evitarla/gi,'le indicaron evitarla'],
  [/\bme cayó mal/gi,'le cayó mal'],[/\bNo tengo alergias/gi,'No tiene alergias conocidas'],
+ [/^Última vez sin déficit hace (\d+ minutos), presenciada por familiar; inicio brusco\. No es un ACV al despertar\.$/i,'Hace $1 estaba bien. Lo vi cuando empezó de golpe; estaba despierto.'],
+ [/^Losartán y atorvastatina\./i,'Toma losartán y atorvastatina.'],
+ [/^Independiente previamente, mRS basal 0\./i,'Antes hacía todo por su cuenta.'],
+ [/\bNiega sangrado activo\b/gi,'No ha tenido sangrado activo'],
  [/\bNo tomo\b/gi,'No toma'],[/\bNo conozco alergias medicamentosas/gi,'No conozco alergias medicamentosas del paciente']
  ];
  for(const [re,to] of rules)t=t.replace(re,to);
@@ -169,7 +173,7 @@ export function executePatientDialogue(p,c,cmd,clock){
     entry.answer===lay(history.pmh))entry={...entry,answer:lay(personalBackground)};
   const detail=followUpDetail(entry?.id?entry:null,kind,topic);
   // Rephrasing or narrowing a previously acquired fact cannot award a new one.
-  const answer=companion&&!detail.source?'No puedo precisar ese dato.':detail.answer;
+  const answer=companion&&!detail.source?'No sé.':detail.answer;
   answers.push(note(null,answer,detail.source||'native.history-detail-unavailable',topic,entry?.answer).answer);
  }
  function symptom(id,duration){
@@ -236,7 +240,7 @@ export function executePatientDialogue(p,c,cmd,clock){
    if(medicine&&fact?.intent!=='meds')fact=csAnamnesisFact(c,'medicación');
    if(companion){
     const id=openQuestion==='reason'||fact?.intent==='reason'?'onset':
-     fact?.intent==='otherSymptoms'&&c.history?.associated?'associated':fact?.intent??exact?.id;
+     fact?.intent==='otherSymptoms'&&c.history?.associated?'associated':exact?.id??fact?.intent;
     if(topic&&shorthand&&(!id||id==='onset'&&topic!=='onset')){
      follow(shorthand,topic);continue;
     }
@@ -244,13 +248,13 @@ export function executePatientDialogue(p,c,cmd,clock){
     // sensations, orientation and clinical advice are different sources.
     const background=backgroundFor(id);
     const allergy=id==='allergies'&&knownAllergyAnswer(p);
-    const authored=id!=='risk'&&c.history?.[id];
-    const text=allergy?'El paciente refirió: «'+allergy+'»':background||authored;
+    const authored=c.history?.[id]||exact?.answers?.find(a=>!unavailable(a));
+    const text=allergy||background||authored;
     const source=allergy?'patient.allergies':background?'patient.backgroundHistory':'case.history.'+id;
     const known=id==='meds'&&text?selectMedicationHistory(text,medicine||'routine',clause):null;
     if(known)disclose(id,known.complete?id:'anamnesis:meds:'+medicine,known.answer,source);
     else if(id!=='meds'&&!unavailable(text))disclose(id,id,text,source);
-    else answers.push('No puedo precisar ese dato.');
+    else answers.push('No sé.');
     continue;
    }
    const explicitPain=!medicine&&/\b(dolor|duele|molesta|hinchazon|hinchando)\b/.test(clause);
@@ -304,7 +308,7 @@ export function executePatientDialogue(p,c,cmd,clock){
     }
     else if(selected)disclose(historyIntent,id,...selected);
     else{
-     const answer=familyHistory?'No sé qué enfermedades hubo en mi familia.':'No lo recuerdo con más detalle.';
+     const answer=familyHistory?'No sé qué enfermedades hubo en mi familia.':'No me acuerdo.';
      disclose(historyIntent,null,answer,'native.history-detail-unavailable');
     }
     continue;
@@ -338,7 +342,7 @@ export function executePatientDialogue(p,c,cmd,clock){
      // Original markHistory could credit onset on a greeting, or migration on
      // intensity alone. Only a dimension that actually discloses it earns that fact.
      const historyId=key==='onset'?'onset':['place','radiation'].includes(key)?(c.intents.some(i=>i.id==='pain')?'pain':'migration'):'interview:'+key;
-     context.dimensions[key]=note(unavailable(text)?null:historyId,text||'No puedo precisarlo.',
+     context.dimensions[key]=note(unavailable(text)?null:historyId,text||'No sé.',
       'native.patient-profile.'+key);
      answers.push(context.dimensions[key].answer);
     }
@@ -354,7 +358,7 @@ export function executePatientDialogue(p,c,cmd,clock){
    if(!answers.length)answers.push(note('interview:symptoms',profile.symptoms,'native.patient-profile.symptoms').answer);
    answers[0]='Hola, doctor. '+answers[0];
   }
-  if(companion&&!answers.length)answers.push('Puedo contarle lo que sé del paciente.');
+  if(companion&&!answers.length)answers.push('No sé.');
  }
  // Register and personality apply only to the outward utterance. Indirect
  // reports and impaired speech retain their own speaker and wording.
@@ -390,7 +394,7 @@ export function executePatientDialogue(p,c,cmd,clock){
  if(answer&&!dialogue){
   const realized=facts.map(({domain,history,firstClauses,...fact})=>({...fact,...(directSpeech?speakPatientHistory(fact.canonical,{domain,history,firstClauses,source:fact.source}):
    {spoken:companion?companionWording(fact.canonical):fact.canonical,rules:[]})}));
-  const lead=proxyHistory?informant.label+' (anamnesis indirecta): ':
+  const lead=proxyHistory?'':
    (canStyle&&!p.behavior&&prefix?prefix:'')+(greeting&&verbal>=4?'Hola, doctor. ':'');
   answer=lead+realized.map(f=>f.spoken).join(' ');
   dialogue={facts:realized,remark:null,limited:true,styleApplied:false,prefix:lead};

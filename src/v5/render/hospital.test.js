@@ -88,3 +88,8 @@ test('bedside progress paints only the matching present patient and never mutate
  renderer.draw(s,100,progress);assert(textCalls.some(x=>x[0].includes('Administrando')));assert(textCalls.some(x=>x[0].includes('35 %')));assert(!textCalls.some(x=>x[0].includes('Otro paciente')));assert.deepEqual(s,before);
  textCalls.length=0;s.patients[0].departed=true;renderer.draw(s,200,progress);assert(!textCalls.some(x=>x[0].includes('Alteplasa')));
 });
+
+test('the standing companion speaks beside its own bed using the existing canvas',async()=>{
+ const {renderer,textCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348,historyCompanion:'Familiar acompañante',companionSpeech:{text:'Lo vi caer.',until:5000,role:'patient'}}];
+ renderer.draw(s,100);assert(textCalls.some(x=>x[0]==='Lo vi caer.'));s.patients[0].departed=true;textCalls.length=0;renderer.draw(s,200);assert(!textCalls.some(x=>x[0]==='Lo vi caer.'));
+});
