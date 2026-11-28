@@ -209,6 +209,10 @@ export async function createApplication({document,window,content,signal,offline=
    const rows=session?.treatmentProgressRead?.(p.uid)||[];
    if(rows.length)progress.set(p.uid,rows);
   }
+  // One reservation list for the DOM HUD, rail, chat and canvas cards.
+  const canvasRect=canvas.getBoundingClientRect();
+  const reserved=[ui('hud'),document.querySelector('.guard-rail'),ui('chatDock'),ui('chatHistory'),vegaHintCard.root,patientWheel.root].filter(el=>el&&!el.hidden&&el.getClientRects().length).map(el=>{const r=el.getBoundingClientRect();return {left:r.left-canvasRect.left,top:r.top-canvasRect.top,width:r.width,height:r.height};}).filter(r=>r.width>0&&r.height>0);
+  renderer.setReservedOverlays(worldSnapshot.phase==='guard'?reserved:[]);
   renderer.draw(scene,now,progress);
   const hudBottom=ui('hud').getBoundingClientRect().bottom,dockTop=ui('chatDock').getBoundingClientRect().top;
   patientWheel.position(renderer,hudBottom,dockTop);
@@ -216,6 +220,7 @@ export async function createApplication({document,window,content,signal,offline=
   unassignedGlow.position(renderer,hudBottom,dockTop);
   patientClinical.position(renderer,hudBottom,dockTop,
    {obscured:dialog.open||patientWheel.isOpen()||worldSnapshot.phase!=='guard',
+    reserved:renderer.overlayRects().map(r=>({...r,left:r.left+canvasRect.left,top:r.top+canvasRect.top})),
     // Read-only collision query from the SAME navigation owner. The badge
     // cannot intercept a reachable tile when a solid anchor is available.
     isWalkableScreen:(clientX,clientY)=>{

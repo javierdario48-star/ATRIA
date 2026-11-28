@@ -75,3 +75,6 @@ Proyección de progreso de solo lectura por UID: cola sin estimación ficticia, 
 
 ### Familiar acompañante: simplificación (28/11)
 Una conversación con el paciente cercano. Fuente familiar declarada y paciente incapaz de responder: atribución automática al familiar, textos de tercera persona sin nombre repetido. NPC civil estático al lado de cama, visual, sin otro chat, destinatario, menú o ruta; burbuja propia vinculada al UID. Desconocidos breves sin inventar datos; riesgo y contraindicaciones responden con evidencia authored. Compatibilidad con antiguos prefijos y checkpoints. QA de voz, riesgo, identidad y burbuja; Android físico pendiente.
+
+### HUD sin interposición (28/11)
+Captura Android: etiqueta diagnóstica solapaba ruta clínica y barra de tratamiento. Una política geométrica compartida reserva rectángulos visibles de HUD, rail, chat, Vega y rueda; prioridad barra de intervención, después burbujas, después etiqueta diagnóstica (si no hay espacio se omite el acceso duplicado, queda menú del paciente). No se alteran cámara, reloj, navegación ni estado clínico. Si una ventana saturada no permite una tarjeta cercana, su información sigue en monitor/chat. Pruebas de geometría y de pantalla saturada; validar Android físico.

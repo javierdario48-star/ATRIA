@@ -1,3 +1,4 @@
+import {placeBedsideCard} from '../ui/patient-overlay-layout.js';
 import {playerSpriteKey} from '../app/avatar-appearance.js';
 import {createNavyAvatar} from './avatar-palette.js';
 import {progressCaption} from '../clinical/treatment-progress.js';
@@ -36,6 +37,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  }}
  rebuildWardrobe();
  let width=0,height=0,dpr=1,scale=1,camera={x:496,y:1348};
+ let reservedOverlays=[],paintedOverlays=[];
  let playBounds=null,anchorX=0,anchorY=null,lastAnchorTime=null,cameraScene=null,lastCameraTime=null;
  let disposed=false,contextLost=false,resetNeeded=false,wardrobeDirty=false,
   draws=0,contextLosses=0,restorations=0,recoveries=0,failures=0,lastError=null,lastDrawAt=null;
@@ -116,13 +118,16 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   }
   if(line)lines.push(line);
   const visible=lines.slice(0,3),w=Math.min(max,Math.max(62*scale,...visible.map(t=>ctx.measureText(t).width+20*scale))),
-   h=(visible.length*font*1.4)+12*scale,top=y-94*scale-h;
+   h=(visible.length*font*1.4)+12*scale;
+  const placement=placeBedsideCard({x,y,width:w,height:h,viewportWidth:width,top:playBounds?.top??0,bottom:playBounds?.bottom??height,preferredTop:y-94*scale-h,reserved:paintedOverlays});
+  if(!placement){ctx.restore();return;}
+  const {left,top}=placement,center=left+w/2;paintedOverlays.push({...placement,width:w,height:h});
   const role=bubble.role||'doctor';
   ctx.fillStyle=role==='patient'?'rgba(221,243,254,.98)':role==='nurse'?'rgba(255,241,207,.98)':'rgba(255,255,250,.96)';
   ctx.strokeStyle=role==='patient'?'#408fb8':role==='nurse'?'#c88e37':'#23506b';ctx.lineWidth=1.3;
-  ctx.beginPath();ctx.roundRect(x-w/2,top,w,h,8*scale);ctx.fill();ctx.stroke();
+  ctx.beginPath();ctx.roundRect(left,top,w,h,8*scale);ctx.fill();ctx.stroke();
   ctx.fillStyle='#102f45';
-  for(let i=0;i<visible.length;i++)ctx.fillText(visible[i],x,top+12*scale+font*.65+i*font*1.4);
+  for(let i=0;i<visible.length;i++)ctx.fillText(visible[i],center,top+12*scale+font*.65+i*font*1.4);
   ctx.restore();
  }
  // The original B4/relocated monitor is an added screen, not baked into the map.
@@ -144,10 +149,9 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   if(x<0||x>width||y<0||y>height)return;
   const count=Math.min(2,rows.length),total=count*h+(count-1)*gap+(rows.length>count?13:0);
   const topBound=playBounds?.top??0,bottomBound=playBounds?.bottom??height;
-  const left=Math.max(5,Math.min(width-w-5,x-w/2));
-  let top=y-34*scale-total;
-  if(top<topBound+4)top=y+25*scale;
-  if(top+total>bottomBound-4)return;
+  const placement=placeBedsideCard({x,y,width:w,height:total,viewportWidth:width,top:topBound,bottom:bottomBound,preferredTop:y-34*scale-total,reserved:paintedOverlays});
+  if(!placement)return;
+  const {left,top}=placement;paintedOverlays.push({...placement,width:w,height:total});
   ctx.save();ctx.textAlign='left';ctx.textBaseline='middle';
   for(let i=0;i<count;i++){
    const row=rows[i],yy=top+i*(h+gap),active=row.phase==='administering';
@@ -167,6 +171,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   ctx.restore();
  }
  function paint(world,now,progress){
+  paintedOverlays=reservedOverlays.map(r=>({...r}));
   const valid=playBounds&&playBounds.bottom>playBounds.top+100;
   const desiredY=valid?playBounds.top+(playBounds.bottom-playBounds.top)*.55:height/2;
   const dt=lastAnchorTime===null?.1:Math.max(0,Math.min(.12,(now-lastAnchorTime)/1000));
@@ -220,10 +225,10 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   for(const a of actors){sprite(a.id==='self'||a.kind==='doctor'?playerSpriteKey(a):a.kind==='vega'?'vega':'nurse',a,a.kind==='vega'?72:a.kind==='nurse'?57:69);}
   if(world.phase!=='title')label(world.player,world.player.name,world.player.level);
   for(const a of world.others||[])label(a,a.name,a.level);
+  if(world.phase==='guard'&&progress)for(const p of world.patients)if(!p.departed)treatmentBars(p,progress.get(p.uid));
   if(world.phase==='lobby'||world.phase==='guard')for(const a of [world.player,...world.others])speechBubble(a,now);
   if(world.phase==='guard')for(const a of [...world.patients.filter(p=>!p.departed),...world.nurses,...(world.expert?[world.expert]:[])])speechBubble(a,now);
   for(const a of companions)speechBubble(a,now);
-  if(world.phase==='guard'&&progress)for(const p of world.patients)if(!p.departed)treatmentBars(p,progress.get(p.uid));
   if(world.expert)label(world.expert,'Dr. Vega');
   if(world.player.target){const [x,y]=screen(...world.player.target);ctx.strokeStyle='#ffd25f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,9*scale,0,Math.PI*2);ctx.stroke();}
  }
@@ -266,6 +271,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   context.clearRect(0,0,target.width,target.height);context.drawImage(img,(target.width-w)/2,target.height-h,w,h);return true;
  }
  resize();return Object.freeze({draw,resize,setPlayableBounds,toWorld,screen,destroy,drawAvatar,
+  setReservedOverlays(rects){reservedOverlays=rects;},overlayRects:()=>paintedOverlays.map(r=>({...r})),
   metrics:()=>({width,height,scale,dpr,anchorX,anchorY,camera:{...camera},
    playableBounds:playBounds?{...playBounds}:null,images:Object.keys(images).length,
    draws,lastDrawAt,contextLost,contextLosses,restorations,recoveries,failures,lastError,listeners:disposed?0:2+wardrobeRestorers.size})});

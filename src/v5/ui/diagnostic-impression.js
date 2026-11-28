@@ -45,7 +45,7 @@ export function createPatientClinicalOverlay({document,window,cases}){
     'title="'+esc(diagnosisBadgeLabel(cases,impression))+'">'+esc(label)+'</button>';
    setHTML(root,html);
   },
-  position(renderer,hudBottom,dockTop,{obscured=false,isWalkableScreen=null}={}){
+  position(renderer,hudBottom,dockTop,{obscured=false,isWalkableScreen=null,reserved=[]}={}){
    if(!patient||obscured){root.hidden=true;return;}
    const [sx,sy]=renderer.screen(patient.x,patient.y);
    if(sx<0||sx>window.innerWidth||sy<hudBottom||sy>dockTop){root.hidden=true;return;}
@@ -53,11 +53,11 @@ export function createPatientClinicalOverlay({document,window,cases}){
    const rect=root.getBoundingClientRect(),scale=renderer.metrics().scale;
    const placement=positionPatientOverlay({x:sx,y:sy,width:rect.width,height:rect.height,
     viewportWidth:window.innerWidth,top:hudBottom,bottom:dockTop,scale,
-    isWalkableScreen});
+    isWalkableScreen,reserved});
    // If no collision-free location exists, use the patient's existing
    // menu instead of stealing a map tap from the movement controller.
    // The same exam/diagnosis editor remains accessible through the patient.
-   if(!placement.safe&&isWalkableScreen){root.hidden=true;return;}
+   if(!placement.safe&&(isWalkableScreen||reserved.length)){root.hidden=true;return;}
    root.style.left=placement.left+'px';
    root.style.top=placement.top+'px';
   },
