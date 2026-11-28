@@ -9,6 +9,9 @@ source.interventionIds=source.interventionIds.filter(id=>id!=='stroke_prevention
 source.interventions=source.interventions.filter(x=>x.id!=='stroke_prevention');
 source.keyInterventions=['alteplase_stroke'];
 source.clinicalPolicy.closure.treatment=[['alteplase_stroke']];
+// Glucose is required BEFORE thrombolysis, not a retrospective bed-transfer
+// lock. Keep eligibility and keyStudies intact: omission loses study credit.
+source.clinicalPolicy.closure.requiredStudies=source.clinicalPolicy.closure.requiredStudies.filter(id=>id!=='g_neur01_glucose');
 source.clinicalPolicy.historySource={kind:'companion',label:'Familiar acompañante'};
 source.clinicalPolicy.neurologyBaseline={...source.clinicalPolicy.neurologyBaseline,
  verbal:null,reason:'Afasia expresiva: respuesta verbal de Glasgow no evaluable de forma fiable.'};

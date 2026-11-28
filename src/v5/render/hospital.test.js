@@ -24,7 +24,7 @@ async function fixture({wardrobe=false}={}){
   get height(){return height;},set height(value){height=value;writes.height++;}};
  class Image{width=1024;height=1536;naturalWidth=1024;naturalHeight=1536;async decode(){}}
  const window={Image,devicePixelRatio:2,performance:{now:()=>0}};
- const assetUrls=Object.fromEntries(['hospital','pavement','garden','patient','player-navy','nurse','vega'].map(key=>[key,key+'.webp']));
+ const assetUrls=Object.fromEntries(['hospital','pavement','garden','patient','player-navy','player-gray','nurse','vega'].map(key=>[key,key+'.webp']));
  if(wardrobe)assetUrls.wardrobe='wardrobe.avif';
  const renderer=await createHospitalRenderer(canvas,{assetUrls,map:{source_size_px:[1024,1536]}},{window});
  return {canvas,renderer,writes,drawCalls,textCalls,sources,setRect:value=>{rect={...rect,...value};}};
@@ -92,4 +92,9 @@ test('bedside progress paints only the matching present patient and never mutate
 test('the standing companion speaks beside its own bed using the existing canvas',async()=>{
  const {renderer,textCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348,historyCompanion:'Familiar acompañante',companionSpeech:{text:'Lo vi caer.',until:5000,role:'patient'}}];
  renderer.draw(s,100);assert(textCalls.some(x=>x[0]==='Lo vi caer.'));s.patients[0].departed=true;textCalls.length=0;renderer.draw(s,200);assert(!textCalls.some(x=>x[0]==='Lo vi caer.'));
+});
+
+test('stationary witness uses an existing hospital character sprite instead of geometric placeholder',async()=>{
+ const {renderer,drawCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348,historyCompanion:'Familiar acompañante'}];
+ renderer.draw(s,100);assert(drawCalls.some(([img])=>img.src==='player-gray.webp'));
 });

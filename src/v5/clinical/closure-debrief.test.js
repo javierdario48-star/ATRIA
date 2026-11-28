@@ -60,15 +60,26 @@ test('real 4L harmful fluid contributes adverse penalty to compatible clinical p
  }finally{s.dispose();}
 });
 
-test('case feedback names actual omitted requirements in three short lines or fewer',async()=>{
+test('case feedback names concrete omitted actions without truncating the learning list',async()=>{
  const s=createGuardSession({roomId:'debrief-specific',mode:'solo',actorId:'doc',actorName:'Doc',
   patient:{uid:'P',caseId:'CIRR-001'},content,resolveContext:()=>({patientUid:'P'})});
  try{
   await s.post({id:'diagnosis',text:'/diagnostico cirrosis'});
   await s.post({id:'closure',text:'/cierre-parcial observacion'});
   const d=s.read().patient.closure.debrief;
-  assert(d.missing.length>0&&d.missing.length<=3);
+  assert(d.missing.length>0);
   assert(d.missing.some(x=>/Espironolactona|Restricción de sodio|Hepatograma|Ecografía|distensión abdominal/i.test(x)));
   assert(!d.missing.some(x=>/Completar los estudios pertinentes|Completar las intervenciones recomendadas/.test(x)));
  }finally{s.dispose();}
+});
+
+test('missing history names questions, not the authored answers, and completed actions are not omitted',()=>{
+ const c={...cirr,requiredHistory:['allergies','meds','risk'],intents:[{id:'allergies',reveal:'ALERGIA OCULTA'}],
+  keyStudies:['s'],studies:[{id:'s',label:'Glucemia capilar',result:'RESULTADO OCULTO'}],keyInterventions:[]};
+ const q={...quality(),history:5,studies:0,score:75};
+ const d=createClosureDebrief({uid:'P',administrationLog:[],liveVitals:{}},c,q,
+  {historyAnswered:['meds'],historyRelevant:c.requiredHistory,keyStudies:['s'],studies:[],keyInterventions:[],treatments:[]});
+ assert(d.missing.some(x=>/Preguntar alergias/.test(x)));
+ assert(d.missing.some(x=>/Pedir o revisar Glucemia capilar/.test(x)));
+ assert(!d.missing.some(x=>/ALERGIA OCULTA|RESULTADO OCULTO|Preguntar por medicación/.test(x)));
 });

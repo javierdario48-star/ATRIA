@@ -74,7 +74,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
   const xp=nativeCaseXP({score:evaluation.quality.score,mode});
   const receipt={kind:'clinical.closure',eventId:cmd.eventId,patientUid:p.uid,actorId:cmd.actorId,
    caseId:c.id,destination:cmd.intent.id,quality:copy(evaluation.quality),
-   debrief:createClosureDebrief(p,c,evaluation.quality),xp,closed:true,
+   debrief:createClosureDebrief(p,c,evaluation.quality,evaluation.scoringEvidence),xp,closed:true,
    handoff:clinicalTransferContinuation(p,c,cmd.intent.id)};
   progress.award(receipt);p.caseEnded=true;p.closure=copy(receipt);
   return executed(cmd,{closure:copy(receipt),message:policy.closureMessage(receipt)});

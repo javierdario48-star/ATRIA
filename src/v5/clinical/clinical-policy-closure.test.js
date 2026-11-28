@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import {respiratoryPack} from '../content/packs/respiratory-pack.js';
 import {cardiologyPack} from '../content/packs/cardiology-pack.js';
 import {neurologyPack} from '../content/packs/neurology-pack.js';
+import {neur01V2Candidate} from '../content/packs/neur01-v2-candidate.js';
+import {clinicalInterventionEligibility} from './native-medication-eligibility.js';
 import {csClosureQuality487} from '../../clinical/case-completion-487.js';
 import {evaluateClinicalPolicyDisposition as evaluate} from './clinical-policy-closure.js';
 import {nativeMedicineDefinition} from './native-medications.js';
@@ -189,4 +191,18 @@ test('completed study timestamps use the study service clock while observation u
  assert.equal(evaluate(p, c, 'alta').ready, true);
  p.policyState.realSecond = 999;
  assert.equal(evaluate(p, c, 'alta').ready, false);
+});
+
+test('stroke V2 glucose omission loses study quality but does not create a retrospective transfer barrier',()=>{
+ const c=structuredClone(neur01V2Candidate),p=evidencePatient(c);
+ p.examFindings.neurological={neurological:{patientUid:p.uid,eventId:'neuro',rows:[{text:'Déficit focal'}]}};
+ administered(p,'alteplase_stroke','iv');accepted(p,'neurology');
+ const complete=evaluate(p,c,'sala');
+ assert(complete.ready,complete.missing.join(' '));
+ p.orders=p.orders.filter(o=>o.id!=='g_neur01_glucose');
+ const omitted=evaluate(p,c,'sala');
+ assert(omitted.ready,omitted.missing.join(' '));assert(omitted.quality.studies<complete.quality.studies);
+ assert.equal(clinicalInterventionEligibility(p,c,'alteplase_stroke',{nativeMinute:60,clinicalMinute:1000})?.reason,'clinical-evidence-required');
+ p.orders=p.orders.filter(o=>o.id!=='g_neur01_ct');
+ assert(!evaluate(p,c,'sala').ready,'brain imaging remains a destination safety gate');
 });

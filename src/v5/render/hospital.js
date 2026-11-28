@@ -95,17 +95,10 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
   return {x:p.x+(p.approach?.[0]<p.x?36:-36),y:p.y+13,speechBubble:p.companionSpeech};
  }
  function drawCompanion(a){
-  const [x,y]=screen(a.x,a.y),s=scale;
-  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-  const shape=(fill,x,y,w,h,r=3)=>{ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fill();ctx.strokeStyle='#29353c';ctx.lineWidth=.8;ctx.stroke();};
-  ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(0,1,11,3,0,0,Math.PI*2);ctx.fill();
-  shape('#565c6d',-9,-17,8,17);shape('#565c6d',1,-17,8,17);
-  shape('#343a43',-10,-4,9,5);shape('#343a43',1,-4,9,5);
-  shape('#c9a984',-14,-34,6,19);shape('#c9a984',8,-34,6,19);
-  shape('#ad7956',-10,-35,20,21,5);
-  shape('#e4bd98',-10,-51,20,20,8);shape('#504039',-11,-54,22,10,6);
-  ctx.fillStyle='#34343a';ctx.fillRect(-5,-43,2,2);ctx.fillRect(3,-43,2,2);
-  ctx.restore();
+  // Use the original art pipeline, proportions, lighting and shadow. Until
+  // dedicated civilian artwork is authored, the grey avatar is a neutral
+  // stand-in; never mix a flat geometric figure into the hospital scene.
+  sprite(images['player-gray']?'player-gray':'player-navy',{...a,dir:'S',moving:false},64);
  }
  function speechBubble(a,now){
   const bubble=a.speechBubble;if(!bubble||bubble.until<=now)return;

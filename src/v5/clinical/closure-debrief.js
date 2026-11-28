@@ -2,43 +2,66 @@
 // It NEVER computes or awards XP. The V4 quality evaluator remains the owner.
 import {confirmedClinicalMissteps} from './clinical-risk.js';
 import {diagnosticRequirements} from './diagnostic-evidence.js';
+import {studyEvidenceId} from './study-evidence.js';
+import {CLINICAL_TREATMENTS} from '../content/clinical-treatment-definitions.js';
 // Confirmed gaps are revealed only inside the final case result.
-function conciseMissing(p,c,q){
- const answered=new Set((p.intentHistory||[]).map(x=>x.id));
- const studies=new Set((p.orders||[]).filter(x=>x.status==='done').map(x=>x.id));
- const performed=new Set((p.administrationLog||[]).filter(x=>x.status!=='pending'&&x.action!=='stop').map(x=>x.id));
- // Native C2 and APP treatments record an executed sourceEventId, not a status.
- for(const x of p.treatments||[])if(x?.sourceEventId&&x?.patientUid===p.uid)performed.add(x.id);
+const historyActions={onset:'Preguntar cuándo y cómo comenzaron los síntomas',pmh:'Preguntar antecedentes personales',
+ meds:'Preguntar por medicación habitual y reciente',allergies:'Preguntar alergias medicamentosas',
+ risk:'Preguntar factores de riesgo y contraindicaciones relevantes',surgeries:'Preguntar cirugías previas',
+ familyHistory:'Preguntar antecedentes familiares',associated:'Preguntar síntomas asociados',
+ symptoms:'Preguntar otros síntomas',bleeding:'Preguntar por sangrado',anticoagulation:'Preguntar uso de anticoagulantes',
+ support:'Preguntar apoyo en el domicilio',baseline:'Preguntar estado funcional previo',
+ function:'Preguntar limitaciones funcionales',onsetWindow:'Preguntar última vez sin síntomas',
+ reason:'Preguntar motivo de consulta',pain:'Caracterizar el dolor',weakness:'Preguntar por pérdida de fuerza',
+ infection:'Preguntar por síntomas infecciosos',exposure:'Preguntar exposiciones recientes',
+ aspiration:'Preguntar por atragantamiento o dificultad para tragar',response:'Preguntar respuesta al tratamiento'};
+const historyAction=(c,id)=>{
+ const key=id.replace(/^anamnesis:/,'');
+ if(historyActions[key])return historyActions[key];
+ // Authored question aliases, NEVER the answer/reveal/result.
+ const alias=c.intents?.find(x=>x.id===id||x.id===key)?.keys?.find(x=>typeof x==='string'&&x.trim()&&x!==key);
+ return alias?'Preguntar por: '+alias:'Completar anamnesis dirigida';
+};
+const treatmentAction=(c,id)=>{
+ const def=CLINICAL_TREATMENTS[id],local=c.interventions?.find(x=>x.id===id);
+ const name=def?.label||local?.label;
+ if(!name)return 'Completar una intervención terapéutica indicada';
+ return (def?.kind==='procedure'?'Realizar ':def?.kind==='conduct'?'Indicar ':'Administrar o indicar ')+name;
+};
+const examName=id=>({neurological:'neurológico',thorax:'torácico',heart:'cardíaco',lungs:'pulmonar',abdomen:'abdominal',general:'general'}[id.split(':')[0]]||'dirigido');
+function conciseMissing(p,c,q,e){
+ const canonical=id=>id.replace(/^anamnesis:/,'');
+ const answered=new Set((e?.historyAnswered|| (p.intentHistory||[]).filter(x=>x.patientUid===undefined||x.patientUid===p.uid).map(x=>x.id)).map(canonical));
+ const studies=new Set(e?.studies|| (p.orders||[]).filter(x=>x.status==='done'&&x.patientUid===p.uid&&x.sourceEventId).map(x=>studyEvidenceId(c,x.id)));
+ const performed=new Set(e?.treatments|| (p.treatments||[]).filter(x=>x.sourceEventId&&x.patientUid===p.uid&&x.status!=='pending'&&x.status!=='administering'&&x.action!=='stop').map(x=>x.id));
+ const deferred=new Set([...(e?.deferredTreatments||[]),...(e?.withheld||[])]),continuing=new Set(e?.continuing||[]);
  if(p.oralNutritionDecision?.patientUid===p.uid&&p.oralNutritionDecision.decision==='oral')performed.delete('npo');
- const label=(items,id)=>items?.find(x=>x.id===id)?.label||
-  items?.find(x=>x.id===id)?.reveal||id;
  const gaps=[];
- // Surgical source control happens at the accepting OR, not in the ED.
- // Reflect pending definitive care rather than claiming the doctor failed
- // to perform an operation in the bedside bay.
- if(c.id==='PERI-SEC-001'&&p.consults?.some(x=>x.id==='cirugia'&&x.accepted))
-  gaps.push('Control del foco diferido al equipo quirúrgico receptor.');
- if((q.diagnosis||0)<15||q.diagnosticFactor<1)
-  gaps.push('Precisar la impresión diagnóstica según los hallazgos.');
- const tx=(c.keyInterventions||[]).filter(x=>!['source_control','surgery'].includes(x)&&!performed.has(x));
- if((q.treatment||0)<25&&tx.length)
-  gaps.push('Tratamiento: '+tx.slice(0,2).map(id=>label(c.interventions,id)).join(' y ')+'.');
- const labs=diagnosticRequirements(c).studies.filter(x=>!studies.has(x));
- if((q.studies||0)<15&&labs.length)
-  gaps.push('Estudios: '+labs.slice(0,2).map(id=>label(c.studies,id)).join(' y ')+'.');
- const hist=(c.requiredHistory||[]).filter(x=>!answered.has(x));
- if((q.history||0)<15&&hist.length)
-  gaps.push('Anamnesis: '+hist.slice(0,2).map(id=>label(c.intents,id)).join(' y ')+'.');
- const examination=[!p.examDone?'Examen físico dirigido':null,
-  !p.lastVitalsKnown?'signos vitales':null,
-  !p.reassessments?'reevaluación':null].filter(Boolean);
- if((q.safety||0)<25&&examination.length)gaps.push(examination.join(' · ')+'.');
- return gaps.slice(0,3);
+ if((q.diagnosis||0)<15||q.diagnosticFactor<1)gaps.push('Precisar la impresión diagnóstica.');
+ if((q.history||0)<15)for(const id of e?.historyRelevant||c.requiredHistory||[])if(!answered.has(canonical(id)))
+  gaps.push('Anamnesis: '+historyAction(c,id)+'.');
+ if((q.studies||0)<15)for(const id of e?.keyStudies||diagnosticRequirements(c).studies){
+  if(studies.has(id)||(e?.deferredStudies||[]).includes(id))continue;
+  if(id.startsWith('exam:')){gaps.push('Examen: completar examen '+examName(id.slice(5))+'.');continue;}
+  const name=c.studies?.find(s=>s.id===id)?.label;
+  gaps.push('Estudios: '+(name?'Pedir o revisar '+name:'Completar estudio indicado')+'.');
+ }
+ if((q.treatment||0)<25)for(const id of e?.keyInterventions||c.keyInterventions||[]){
+  if(performed.has(id)||deferred.has(id)||['source_control','surgery'].includes(id))continue;
+  const name=CLINICAL_TREATMENTS[id]?.label||c.interventions?.find(x=>x.id===id)?.label;
+  gaps.push('Tratamiento: '+(continuing.has(id)?'Completar '+(name||'la infusión')+' en el servicio receptor':treatmentAction(c,id))+'.');
+ }
+ if((q.safety||0)<25){
+  if(!(e?.vitalsKnown??!!p.lastVitalsKnown))gaps.push('Evaluación: registrar signos vitales.');
+  if(!(e?.examDone??!!p.examDone))gaps.push('Evaluación: completar examen físico dirigido.');
+  if(!(e?.reassessed??!!p.reassessments))gaps.push('Evaluación: reevaluar después del tratamiento.');
+ }
+ return [...new Set(gaps)];
 }
 const labels={diagnosis:'Impresión diagnóstica',history:'Anamnesis',
  safety:'Evaluación y reevaluación',studies:'Estudios relevantes',
  treatment:'Tratamiento y destino',efficiency:'Uso eficiente de recursos'};
-export function createClosureDebrief(p,c,q){
+export function createClosureDebrief(p,c,q,evidence=null){
  if(!q||!Number.isFinite(q.score))throw Error('confirmed quality required for debrief');
  const earned=['diagnosis','history','safety','studies','treatment']
   .map(id=>({label:id==='studies'&&diagnosticRequirements(c).examinations.length?
@@ -54,7 +77,7 @@ export function createClosureDebrief(p,c,q){
   ...(diagnosisPenalty?[{label:'Ajuste por precisión diagnóstica (factor '+q.diagnosticFactor+')',points:-diagnosisPenalty}]:[]),
   ...(extraDeduction?[{label:'Estudios innecesarios',points:-extraDeduction}]:[]),
   ...(iatrogenicDeduction?[{label:'Efectos adversos confirmados',points:-iatrogenicDeduction}]:[])];
- const missing=conciseMissing(p,c,q);
+ const missing=conciseMissing(p,c,q,evidence);
  const adverse=confirmedClinicalMissteps(p,c);
  const unnecessary=[
   ...((q.extraStudies||0)>0?[q.extraStudies+' estudios ajenos a la indicación principal']:[]),

@@ -95,7 +95,7 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
   requiredExams.length > 0 && requiredExams.every(id => examined.has(id));
  if (rule.study?.length && !orientedStudy && !rule.urgentStudyBypass) need('study',{anyOf:rule.study.flat().map(id=>[id])},'Completar un estudio orientador.');
  for (const id of requiredStudies.filter(id=>!continuation.deferredStudyIds.includes(id)))
-  if (!studies.has(id)) need('study',{anyOf:[[id]]},'Revisar estudio imprescindible ' + id + ' antes de cerrar el caso.');
+  if (!studies.has(id)) need('study',{anyOf:[[id]]},'Completar '+(caseData.studies?.find(s=>s.id===id)?.label||'el estudio clínico indispensable')+' antes del destino.');
  const requiredTreatmentGroups = rule.treatmentByDestination?.[target] || rule.treatment;
  if (!requiredTreatmentGroups?.some(group => group.length > 0 && group.every(id => transferred.has(id))))
   need('treatment',{anyOf:requiredTreatmentGroups},'Confirmar las intervenciones imprescindibles y su ejecución real.');
@@ -172,5 +172,10 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
  return {caseId, ready, action: ready ? target : null, destination: rule.destinations[0],
   choices: ready ? [...rule.destinations] : [], missing, requirements, fulfilledTreatmentIds:[...transferred], diagnostic: matched, objectiveReceiverIndication, historyCount: relevant.length,
   studiesSatisfied: evidence, procedurePerformed: definitiveIds.some(id => confirmed.some(row => row.id === id && row.kind === 'procedure.performed')),
+  scoringEvidence:{historyAnswered,historyRelevant:qualityInput.historyRelevant,keyStudies:qualityInput.keyStudies,
+   keyInterventions:qualityInterventions,studies:[...qualityEvidence],treatments:[...done],
+   deferredStudies:continuation.deferredStudyIds,continuing:continuation.continuingAdministrations.map(row=>row.id),
+   deferredTreatments:continuation.deferredTreatmentIds,withheld:(continuation.withheldPreparations||[]).map(row=>row.id),
+   vitalsKnown:!!vitalsKnown,examDone:!!examDone,reassessed},
   quality: csClosureQuality487(qualityInput, rule, done, qualityEvidence)};
 }
