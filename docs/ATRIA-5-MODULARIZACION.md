@@ -1,0 +1,18 @@
+# Modularización ATRIA 5.0 — checkpoint 1
+## Alcance
+Extracción sin recalibración de parámetros de sepsis/peritonitis (estado basal, progresión, signos vitales, convalecencia) y respuesta al oxígeno a `src/v5/content/model-parameters/physiology-v1.js`. No se cambian fórmulas, catálogo, reloj, transporte, UI, autoridad ni destinos. El archivo versionado e inmutable se importa en los dueños existentes: no agrega peticiones HTTP por tick. No son recomendaciones terapéuticas reales.
+## Mapa existente
+| Dominio | Ubicación |
+|---|---|
+| Presentación, movimiento | src/v5/app, engine, render, ui |
+| Multijugador | src/v5/social, server |
+| Autoridad clínica | src/v5/clinical, core, adapters |
+| Casos y variaciones | src/v5/content, content/packs |
+| Calibración extraída | src/v5/content/model-parameters |
+| Laboratorio y pruebas | qa/v5 |
+## Privacidad: aún no implementada
+El repositorio sigue público. Los módulos nuevos y antiguos siguen accesibles; separar archivos NO protege el código ni borra copias históricas. El build offline incorpora la lógica y datos necesarios; un usuario con el archivo puede inspeccionarlos. La composición online actual aún entrega catálogo y código clínico al navegador. No afirmar separación pública/privada completada. Antes de publicar una interfaz independiente: respaldar, pasar código propietario a un repositorio privado bajo control del dueño, auditar historial y secretos, definir una API con proyecciones mínimas y autorización real, validar que el servidor no exponga casos/verdad clínica. No abrir automáticamente el repositorio ni cambiar visibilidad en este checkpoint. Nunca consultar una API por cada fórmula/tick; cargar calibración en la autoridad al inicio y fijar versión/huella por guardia antes de introducir cambios dinámicos.
+## Próximos pasos
+Inventariar otros dueños fisiológicos y farmacológicos; extraer sus parámetros en lotes pequeños con paridad antes/después. Mantener parámetros específicos del caso en su paquete declarativo. Evaluar protección de builds públicos, offline privado y CI local; no alterar producción ni activar V2 online. El checkpoint no certifica la totalidad del motor.
+## Verificación
+Pruebas existentes sepsis-physiology-487-core.test.js (paridad histórica) y oxygen-physiology.test.js, nueva prueba de parámetros inmutables y build, seguidas de regresión clínica y multijugador del mismo SHA. No considerar una ejecución pendiente como aprobación.

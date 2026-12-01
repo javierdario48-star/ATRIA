@@ -4,6 +4,8 @@
 // This is a pure state transition / target projection, not another scheduler
 // or a second vital writer. Integration requires one owned native case executor.
 // V4 source review: qa/v5/legacy-clinical-owner-source.mjs.
+import {SEPSIS_MODEL_V1 as model} from '../content/model-parameters/physiology-v1.js';
+const {initial:defaults,progression:rates,vitals:weights,convalescence:recovery}=model;
 const engines=new Set(['peritonitis','sepsis_source']);
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 function validCase(c){
@@ -17,10 +19,10 @@ export function initialLegacySepsisPhysiology487(c){
  const p=c.physiology;
  // Exact initialPhysiology() inherited from effective generated V4 (only
  // stored state; no code from legacy HTML is imported in the V5 runtime).
- return {inflammation:Number(p.inflammation??.3),
-  effectiveVolume:Number(p.effectiveVolume??.85),
-  svr:Number(p.svr??.9),contractility:Number(p.contractility??.95),
-  oxygenation:Number(p.oxygenation??.96),renalReserve:Number(p.renalReserve??.85),
+ return {inflammation:Number(p.inflammation??defaults.inflammation),
+  effectiveVolume:Number(p.effectiveVolume??defaults.effectiveVolume),
+  svr:Number(p.svr??defaults.svr),contractility:Number(p.contractility??defaults.contractility),
+  oxygenation:Number(p.oxygenation??defaults.oxygenation),renalReserve:Number(p.renalReserve??defaults.renalReserve),
   sourceControlled:!p.sourceControlRequired,renalStress:0,
   lastNativeMinute:0};
 }
@@ -37,24 +39,24 @@ export function advanceLegacySepsisPhysiology487(state,c,atNativeMinute,{
  // 1.5 min in a single tick. Refuse this discontinuity instead of replaying
  // unknown interventions; the case-authoritative clock must supply short steps.
  const dm=atNativeMinute-state.lastNativeMinute;
- if(dm>1.5+1e-10)throw Error('legacy physiology needs bounded native clock steps');
+ if(dm>rates.maxStep+1e-10)throw Error('legacy physiology needs bounded native clock steps');
  const p={...state,lastNativeMinute:atNativeMinute},ph=c.physiology;
  if(dm===0)return p;
  const antimicrobial=coverageScore*coverageRamp;
- const sourceFactor=ph.sourceControlRequired?(p.sourceControlled?0:1):.55;
- const growth=Number(ph.inflammationGrowth??.025)+Number(ph.sourceGrowth??.015)*sourceFactor;
- const recovery=.075*antimicrobial*(ph.sourceControlRequired?(p.sourceControlled?1:.28):1);
- p.inflammation=clamp(p.inflammation+dm*(growth*(1-.55*antimicrobial)-recovery),.12,1.35);
- const relief=antimicrobial>.8&&(p.sourceControlled||!ph.sourceControlRequired)?.35:1;
- p.effectiveVolume=clamp(p.effectiveVolume-dm*Number(ph.thirdSpaceRate??.008)*
-  (.55+p.inflammation)*relief,.28,1.12);
- const renalHit=Math.max(0,.72-p.effectiveVolume)*.018+p.renalStress*.014;
- const albuminProtect=albuminActive&&ph.subtype==='pbe'?.55:1;
- p.renalReserve=clamp(p.renalReserve-dm*renalHit*albuminProtect,.10,1);
- p.renalStress=Math.max(0,p.renalStress-dm*.006);
- p.svr=clamp(p.svr-dm*.012*Math.max(0,p.inflammation-.45)+dm*.006*antimicrobial,.42,1.15);
- p.contractility=clamp(p.contractility-dm*.006*Math.max(0,p.inflammation-.75),.50,1.08);
- p.oxygenation=clamp(p.oxygenation-dm*.005*Math.max(0,p.inflammation-.65)+dm*.004*antimicrobial,.62,1.02);
+ const sourceFactor=ph.sourceControlRequired?(p.sourceControlled?0:1):rates.nonSurgicalSource;
+ const growth=Number(ph.inflammationGrowth??rates.inflammationGrowth)+Number(ph.sourceGrowth??rates.sourceGrowth)*sourceFactor;
+ const recovery=rates.recovery*antimicrobial*(ph.sourceControlRequired?(p.sourceControlled?1:rates.uncontrolledRecovery):1);
+ p.inflammation=clamp(p.inflammation+dm*(growth*(1-rates.antimicrobialGrowthRelief*antimicrobial)-recovery),rates.inflammationMin,rates.inflammationMax);
+ const relief=antimicrobial>rates.reliefThreshold&&(p.sourceControlled||!ph.sourceControlRequired)?rates.controlledRelief:1;
+ p.effectiveVolume=clamp(p.effectiveVolume-dm*Number(ph.thirdSpaceRate??rates.thirdSpaceRate)*
+  (rates.volumeInflammationBase+p.inflammation)*relief,rates.volumeMin,rates.volumeMax);
+ const renalHit=Math.max(0,rates.renalVolumeThreshold-p.effectiveVolume)*rates.renalVolumeHit+p.renalStress*rates.renalStressHit;
+ const albuminProtect=albuminActive&&ph.subtype==='pbe'?rates.albuminProtection:1;
+ p.renalReserve=clamp(p.renalReserve-dm*renalHit*albuminProtect,rates.renalMin,rates.renalMax);
+ p.renalStress=Math.max(0,p.renalStress-dm*rates.stressDecay);
+ p.svr=clamp(p.svr-dm*rates.svrDecay*Math.max(0,p.inflammation-rates.svrInflammationThreshold)+dm*rates.svrRecovery*antimicrobial,rates.svrMin,rates.svrMax);
+ p.contractility=clamp(p.contractility-dm*rates.contractilityDecay*Math.max(0,p.inflammation-rates.contractilityThreshold),rates.contractilityMin,rates.contractilityMax);
+ p.oxygenation=clamp(p.oxygenation-dm*rates.oxygenationDecay*Math.max(0,p.inflammation-rates.oxygenationThreshold)+dm*rates.oxygenationRecovery*antimicrobial,rates.oxygenationMin,rates.oxygenationMax);
  return p;
 }
 export function legacySepsisVitalsOffsets487(state,baseline,c){
@@ -65,9 +67,9 @@ export function legacySepsisVitalsOffsets487(state,baseline,c){
  const dS=state.svr-baseline.svr,dC=state.contractility-baseline.contractility;
  const dO=state.oxygenation-baseline.oxygenation;
  const dR=state.renalReserve-baseline.renalReserve;
- return {temp:dI*1.45,hr:dI*34-dV*62-dC*12-dR*5,
-  rr:dI*11-dO*8,sys:dV*82+dS*42+dC*28-dI*18,
-  dia:dV*38+dS*32-dI*8,spo2:dO*23-dI*2.5};
+ return {temp:dI*weights.tempInflammation,hr:dI*weights.hrInflammation-dV*weights.hrVolume-dC*weights.hrContractility-dR*weights.hrRenal,
+  rr:dI*weights.rrInflammation-dO*weights.rrOxygenation,sys:dV*weights.sysVolume+dS*weights.sysSvr+dC*weights.sysContractility-dI*weights.sysInflammation,
+  dia:dV*weights.diaVolume+dS*weights.diaSvr-dI*weights.diaInflammation,spo2:dO*weights.spo2Oxygenation-dI*weights.spo2Inflammation};
 }
 /** Effective ns423 recovery correction, AFTER native disease/bridge/rescue.
  * It projects state only. Source already controlled (or not surgical), adequate
@@ -77,17 +79,17 @@ export function advanceLegacySepsisConvalescence487(state,baseline,c,minutes,{
  coverageScore=0,coverageRamp=0,fluidActive=false,fluidMl=0,albuminDose=0
 }={}){
  validCase(c);
- if(!Number.isFinite(minutes)||minutes<0||minutes>1.5+1e-9)throw Error('invalid convalescence clock step');
+ if(!Number.isFinite(minutes)||minutes<0||minutes>rates.maxStep+1e-9)throw Error('invalid convalescence clock step');
  const p={...state},needsFluid=c.keyInterventions.includes('fluid')||c.physiology.supportive?.includes('fluid');
- const adequateFluid=!needsFluid||fluidMl>=Number(c.physiology.doseRules?.fluid?.amount||500)*.5;
+ const adequateFluid=!needsFluid||fluidMl>=Number(c.physiology.doseRules?.fluid?.amount||recovery.fluidDefault)*recovery.fluidFraction;
  // V4 DEFAULT_THERAPY_DOSES.albumin.amount is 1.5 g/kg; half is its
  // original convalescence threshold, not another albumin effect/dose policy.
- if(coverageScore>=.8&&coverageRamp===1&&p.sourceControlled&&p.inflammation<=baseline.inflammation*.7&&
-   (fluidActive&&adequateFluid||albuminDose>=.75)){
-  p.effectiveVolume+=minutes*.12*(.86-p.effectiveVolume);
-  p.svr+=minutes*.08*(.92-p.svr);p.contractility+=minutes*.05*(.95-p.contractility);
-  p.oxygenation+=minutes*.05*(1-p.oxygenation);
-  p.renalReserve+=minutes*.02*(Math.min(1,baseline.renalReserve+.05)-p.renalReserve);
+ if(coverageScore>=recovery.coverageMin&&coverageRamp===1&&p.sourceControlled&&p.inflammation<=baseline.inflammation*recovery.inflammationFraction&&
+   (fluidActive&&adequateFluid||albuminDose>=recovery.albuminMin)){
+  p.effectiveVolume+=minutes*recovery.volumeRate*(recovery.volumeTarget-p.effectiveVolume);
+  p.svr+=minutes*recovery.svrRate*(recovery.svrTarget-p.svr);p.contractility+=minutes*recovery.contractilityRate*(recovery.contractilityTarget-p.contractility);
+  p.oxygenation+=minutes*recovery.oxygenationRate*(recovery.oxygenationTarget-p.oxygenation);
+  p.renalReserve+=minutes*recovery.renalRate*(Math.min(recovery.renalMax,baseline.renalReserve+recovery.renalReserveGain)-p.renalReserve);
  }
  return p;
 }

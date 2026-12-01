@@ -3,11 +3,12 @@
 // physiological state, no direct writes and no reliance on textual orders.
 import {csPharmResponse487} from '../../clinical/pharmacology-registry-487.js';
 import {caseDrugResponseScale} from './pharmacology-catalog.js';
+import {OXYGEN_MODEL_V1 as model} from '../content/model-parameters/physiology-v1.js';
 
 export function oxygenationTargetOffset(patient,caseDef,atNativeMinute){
  const support=patient?.procedures?.oxygen;
  if(!support?.active)return 0;
- if(![2,4].includes(support.flowLpm)||!Number.isFinite(atNativeMinute))
+ if(!model.supportedFlows.includes(support.flowLpm)||!Number.isFinite(atNativeMinute))
   throw Error('invalid active oxygen context');
  const completed=(patient.administrationLog||[]).filter(row=>
   row.id==='oxygen'&&row.sourceEventId===support.sourceEventId&&
@@ -27,5 +28,5 @@ export function oxygenationTargetOffset(patient,caseDef,atNativeMinute){
  // 2 L/min offers a smaller game-scale response than 4 L/min; neither changes
  // a normoxic 98% patient. Saturation remains clamped by the case's native
  // monitor bounds. No accumulated oxygen dose across rate changes.
- return Math.min(7,response)*(support.flowLpm===2?.65:1)*caseDrugResponseScale(caseDef,'oxygen');
+ return Math.min(model.maxSaturationOffset,response)*(support.flowLpm===model.lowerFlow?model.lowerFlowScale:model.fullFlowScale)*caseDrugResponseScale(caseDef,'oxygen');
 }

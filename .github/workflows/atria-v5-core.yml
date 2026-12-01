@@ -9,6 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  modular-physiology-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/v5/content/model-parameters.test.js src/v5/clinical/sepsis-physiology-487-core.test.js src/v5/clinical/oxygen-physiology.test.js
+      - run: npm run build:v5
   manual-lab-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 5
