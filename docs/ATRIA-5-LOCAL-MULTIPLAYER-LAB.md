@@ -22,3 +22,6 @@ npm run build:v5
 node --test qa/v5/local-multiplayer-lab.test.mjs
 ```
 La puerta de humo comprueba servidor y capacidad clínica, no certifica partidas completas. Las pruebas existentes `lobby-presence-browser.mjs`, `durable-cooperative-browser.mjs`, `durable-cooperative-team-browser.mjs`, `competitive-browser.mjs`, `shared-guard-auth-browser.mjs` usan Playwright y sus configuraciones del workflow `atria-v5-core.yml`. No declarar éxito sin resultados del mismo SHA. En el modo manual las cuentas reales están deshabilitadas; la fixture autenticada, PostgreSQL/Supabase, WebRTC entre redes, rendimiento WAN y V2 online se validan por separado. La red local HTTP no reproduce todos los permisos de navegador de HTTPS (p. ej. micrófono).
+
+## Menú de inicio manual
+Para una sesión sin opciones de línea de comandos: `node qa/v5/local-multiplayer-menu.mjs`. Elige computadora o red privada, interfaz y demora. El menú abre el navegador y muestra la dirección para otros dispositivos. El servidor permanece activo mientras la ventana esté abierta. El menú no certifica el juego ni instala Node.

@@ -9,6 +9,16 @@ permissions:
   contents: read
 
 jobs:
+  manual-lab-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:v5
+      - run: node --test qa/v5/local-multiplayer-lab.test.mjs
   authenticated-shared-guard-browser:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -21,8 +31,6 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/atria-shared-browser" --no-save --ignore-scripts playwright@1.58.2
       - name: Build the independent clinical game
         run: npm run build:v5
-      - name: Manual LAN lab smoke test (loopback, no browser or hosted backend)
-        run: node --test qa/v5/local-multiplayer-lab.test.mjs
       - name: Two authenticated processes, immediate team chat, shared care, lost response, recovery and turn consensus
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-shared-browser/node_modules/playwright
