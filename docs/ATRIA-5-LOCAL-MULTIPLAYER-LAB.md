@@ -1,0 +1,24 @@
+# ATRIA 5 · Laboratorio multijugador local
+Solo QA; no publicar este servidor, no abrir puertos del router, no usar datos ni credenciales reales. No sustituye Supabase/Vercel ni activa producción. Conserva un único motor, la interfaz real y la autoridad HTTP de guardia sobre SQLite temporal. El catálogo de servidor sigue siendo V1; las cuatro revisiones V2 permanecen en el laboratorio offline y requieren admisión antes de activación online.
+## Inicio (Node.js 22)
+Desde la raíz del repositorio, rama `atria-5.0-core-rebuild-experimental`:
+```sh
+node qa/v5/local-multiplayer-lab.mjs
+```
+Abre la URL impresa en dos perfiles de navegador independientes. El comando compila el juego; no instala Playwright ni requiere Vercel. Para teléfono físico y computadora en la misma red Wi-Fi de confianza, busca la IPv4 privada de tu computadora (por ejemplo con ipconfig o ip addr), y sustituye el ejemplo:
+```sh
+node qa/v5/local-multiplayer-lab.mjs --host 192.168.1.20 --allow-lan --port 8080 --latency 150
+```
+Abre la misma URL desde cada dispositivo. Permite el puerto en el firewall solo para red privada si hace falta. Sin túneles, port forwarding ni redes públicas. Usa nombres ficticios y almacenamiento de navegador separado. Ctrl+C finaliza y elimina el estado SQLite temporal. La demora configurada se añade por petición API; no equivale a RTT real ni simula pérdida de paquetes.
+## Comprobación
+1. Dos jugadores entran, se ven, caminan, chatean, forman equipo y entran a guardia.
+2. Cooperativo: mismo paciente, anamnesis, órdenes, enfermería, resultados, cierre y XP.
+3. Competitivo: pacientes asignados independientemente, privacidad, puntuación separada.
+4. Repetir con tres/cuatro jugadores, 0/150/300 ms y pérdida de conexión manual, reconectar y verificar estado.
+5. Medir FPS y velocidad en Android físico; registrar SHA, dispositivo, resultados y problemas.
+## Automatización existente
+```sh
+npm run build:v5
+node --test qa/v5/local-multiplayer-lab.test.mjs
+```
+La puerta de humo comprueba servidor y capacidad clínica, no certifica partidas completas. Las pruebas existentes `lobby-presence-browser.mjs`, `durable-cooperative-browser.mjs`, `durable-cooperative-team-browser.mjs`, `competitive-browser.mjs`, `shared-guard-auth-browser.mjs` usan Playwright y sus configuraciones del workflow `atria-v5-core.yml`. No declarar éxito sin resultados del mismo SHA. En el modo manual las cuentas reales están deshabilitadas; la fixture autenticada, PostgreSQL/Supabase, WebRTC entre redes, rendimiento WAN y V2 online se validan por separado. La red local HTTP no reproduce todos los permisos de navegador de HTTPS (p. ej. micrófono).

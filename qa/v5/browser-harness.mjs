@@ -15,14 +15,16 @@ import {tmpdir} from 'node:os';
 import {observeRtcBrowser} from './rtc-diagnostics.mjs';
 import {COLLIDING_BROWSER_CLIENTS} from './presence-collision-fixture.mjs';
 
-export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now()}={}){
+export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now(),
+ listenHost='127.0.0.1',listenPort=0,launchBrowser=true}={}){
  const rtcDiagnostics=process.env.V5_QA_RTC_TRACE==='1',signalTrace=new Map();
  const collisionKeys=process.env.V5_QA_COLLIDING_CLIENTS==='1'?COLLIDING_BROWSER_CLIENTS:null;
  let contextIndex=0;
  const require=createRequire(import.meta.url);
- const {chromium,devices}=require(process.env.PLAYWRIGHT_MODULE_PATH||
-  (process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES+'/playwright':'playwright'));
+ const {chromium,devices}=launchBrowser?require(process.env.PLAYWRIGHT_MODULE_PATH||
+  (process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES+'/playwright':'playwright')):{};
  const root=path.resolve('out-v5'),requests=[];
+ const recordRequest=entry=>{requests.push(entry);if(!launchBrowser&&requests.length>20000)requests.splice(0,1000);};
  const records=new Map(),social=accounts?.legacy||createV5QaSocialServer({get:async k=>records.get(k),set:async(k,v)=>records.set(k,structuredClone(v)),delete:async k=>records.delete(k)});
  const durableDir=durable?mkdtempSync(path.join(tmpdir(),'atria-durable-browser-')):null;
  const store=durable?createSqliteGuardStore(path.join(durableDir,'guards.sqlite')):null;
@@ -72,7 +74,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
    const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
    if(pathname.startsWith('/api/')){
     const startedAt=Date.now();
-    let raw='';for await(const chunk of req)raw+=chunk;if(apiLatency)await new Promise(r=>setTimeout(r,apiLatency));
+    let raw='';for await(const chunk of req){raw+=chunk;if(!launchBrowser&&raw.length>1048576){res.writeHead(413);res.end('request too large');return;}}if(apiLatency)await new Promise(r=>setTimeout(r,apiLatency));
     const fallback=vercelRewriteFallback&&pathname==='/api/lobby-sync';
     const input={method:req.method,path:fallback?'/api/social':pathname,
      query:{...Object.fromEntries(url.searchParams),...(fallback?{route:'lobby-sync'}:{})},
@@ -86,7 +88,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
      pathname.startsWith('/api/account/')&&accounts?await accounts.gate.route(input):
      pathname==='/api/account/session'?{status:200,body:{account:null,enabled:false}}:
      (isSignalingEndpoint({path:input.path,route:input.query.route})?await (accounts?.gate||social).signalRoute(input):await (accounts?.gate||social).route(input));
-    requests.push({path:pathname,status:response.status,startedAt,finishedAt:Date.now(),
+    recordRequest({path:pathname,status:response.status,startedAt,finishedAt:Date.now(),
      ...(pathname==='/api/clinical'?{action:input.body.action,epoch:response.body?.epoch}: {})});
     if(rtcDiagnostics&&(input.body.signal||input.query.signal)){
      const value=input.body.signal||response.body.signal,description=value?.description,
@@ -101,11 +103,12 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
    }
    const file=path.resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));
    if(!file.startsWith(root+path.sep))throw Error('outside root');
-   const bytes=await fs.readFile(file);requests.push({path:pathname,status:200});
+   const bytes=await fs.readFile(file);recordRequest({path:pathname,status:200});
    res.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(bytes);
-  }catch{requests.push({path:req.url,status:404});res.writeHead(404);res.end('not found');}
+  }catch{recordRequest({path:req.url,status:404});res.writeHead(404);res.end('not found');}
  });
- await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ try{await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(listenPort,listenHost,()=>{server.removeListener('error',reject);resolve();});});}
+ catch(error){store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});throw error;}
  const launch=async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling',...browserArgs],
   ...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})});
   if(collisionKeys){const create=browser.newContext.bind(browser);browser.newContext=async(...args)=>{
@@ -115,10 +118,11 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
    },key);return context;
   };}
   return rtcDiagnostics?observeRtcBrowser(browser):browser;};
- const browser=await launch();
- return {browser,devices,requests,newBrowser:launch,url:'http://127.0.0.1:'+server.address().port,
+ let browser=null;
+ try{if(launchBrowser)browser=await launch();}catch(error){await new Promise(r=>server.close(r));store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});throw error;}
+ return {browser,devices,requests,newBrowser:launchBrowser?launch:undefined,url:'http://'+listenHost+':'+server.address().port,
   // Read-only QA evidence and an injected server clock never write a clinical
   // checkpoint or move a doctor. The real runtime alone advances its state.
   readGuard:async roomId=>(await store?.read(roomId))?.value??null,
-  close:async()=>{await browser.close();await new Promise(r=>server.close(r));store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});}};
+  close:async()=>{try{await browser?.close();await new Promise((resolve,reject)=>{server.close(error=>error?reject(error):resolve());if(!launchBrowser)server.closeAllConnections();});}finally{store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});}}};
 }

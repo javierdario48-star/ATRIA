@@ -21,6 +21,8 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/atria-shared-browser" --no-save --ignore-scripts playwright@1.58.2
       - name: Build the independent clinical game
         run: npm run build:v5
+      - name: Manual LAN lab smoke test (loopback, no browser or hosted backend)
+        run: node --test qa/v5/local-multiplayer-lab.test.mjs
       - name: Two authenticated processes, immediate team chat, shared care, lost response, recovery and turn consensus
         env:
           PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-shared-browser/node_modules/playwright
