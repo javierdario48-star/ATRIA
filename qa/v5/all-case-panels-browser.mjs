@@ -53,7 +53,7 @@ try{
   await page.waitForFunction(n=>atriaV5.diagnostics().frames>n+2,before);
   const diagnostics=await page.evaluate(()=>atriaV5.diagnostics());
   assert.equal(diagnostics.frameErrors.count,0,caseId+' panel must not throw and rely on frame recovery');
-  assert.equal(diagnostics.raf,1);assert.equal(diagnostics.renderer.images,22);
+  assert.equal(diagnostics.raf,1);assert.equal(diagnostics.renderer.images,23);
   assert.equal((await state()).patient.uid,uid);
   runs.push({mode,caseId,panels:4,rendererErrors:0});
   await page.locator('#guardButton').click();

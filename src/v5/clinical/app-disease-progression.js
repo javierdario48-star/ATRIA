@@ -7,6 +7,7 @@
 import {matchesMedicationAllergy487} from './medication-safety-487.js';
 import {antimicrobialRegimens487} from './antimicrobial-regimens-487.js';
 import {nativeMedicationDoseFraction} from './native-medications.js';
+import {APP_DISEASE_V1 as model} from '../content/model-parameters/disease-response-v1.js';
 const ZERO=Object.freeze({temp:0,hr:0,rr:0,sys:0,dia:0,spo2:0});
 const ramp=(v,from,to)=>Math.max(0,Math.min(1,(v-from)/(to-from)));
 function coverageNativeMinute(p,c){
@@ -37,15 +38,15 @@ function coverageNativeMinute(p,c){
 export function appDiseaseTargetOffsets(p,c,atNativeMinute){
  if(c?.id!=='APP-001')throw Error('APP natural progression belongs only to APP-001');
  if(!Number.isFinite(atNativeMinute)||atNativeMinute<0)throw Error('invalid APP disease time');
- if(p?.caseEnded||atNativeMinute<=20)return ZERO;
+ if(p?.caseEnded||atNativeMinute<=model.baselineUntil)return ZERO;
  const coveredAt=coverageNativeMinute(p,c);
  const age=coveredAt!==null&&atNativeMinute>coveredAt?
-  coveredAt+(atNativeMinute-coveredAt)*.45:atNativeMinute;
- const early=ramp(age,20,180),late=ramp(age,120,480),severe=ramp(age,480,720);
- return {temp:.65*early+.3*late+.35*severe,
-  hr:20*early+18*late+28*severe,
-  rr:3*early+4*late+7*severe,
-  sys:-14*early-26*late-29*severe,
-  dia:-7*early-13*late-17*severe,
-  spo2:-2*early-5*late-8*severe};
+  coveredAt+(atNativeMinute-coveredAt)*model.coveredAgeScale:atNativeMinute;
+ const early=ramp(age,...model.early),late=ramp(age,...model.late),severe=ramp(age,...model.severe);
+ return {temp:model.temp[0]*early+model.temp[1]*late+model.temp[2]*severe,
+  hr:model.hr[0]*early+model.hr[1]*late+model.hr[2]*severe,
+  rr:model.rr[0]*early+model.rr[1]*late+model.rr[2]*severe,
+  sys:-model.sys[0]*early-model.sys[1]*late-model.sys[2]*severe,
+  dia:-model.dia[0]*early-model.dia[1]*late-model.dia[2]*severe,
+  spo2:-model.spo2[0]*early-model.spo2[1]*late-model.spo2[2]*severe};
 }

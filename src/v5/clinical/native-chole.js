@@ -11,8 +11,10 @@ import {applyConfirmedNativeSupportTargets487} from './native-support-487.js';
 import {matchesMedicationAllergy487} from './medication-safety-487.js';
 import {nativeMedicationDoseFraction} from './native-medications.js';
 
+import {LEGACY_VITAL_RESPONSE_V1 as vitalModel} from '../content/model-parameters/treatment-response-v1.js';
+import {CHOLE_DISEASE_V1 as model} from '../content/model-parameters/disease-response-v1.js';
 const axes=['temp','hr','rr','sys','dia','spo2'];
-const bounds={temp:[34.5,41],hr:[38,175],rr:[8,42],sys:[55,190],dia:[30,115],spo2:[72,100]};
+const bounds=vitalModel.bounds;
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const ramp=(minute,from,to)=>clamp((minute-from)/(to-from),0,1);
 const regimens=[['ceftriaxone','metronidazole'],['piptazo'],['imipenem']];
@@ -48,12 +50,12 @@ export function choleDiseaseTargetOffsets(p,c,minute){
  if(c?.id!=='CHOLE-001'||!Number.isFinite(minute)||minute<0)
   throw Error('invalid CHOLE natural history clock');
  const treatedAt=confirmedAntimicrobialTime(p,c,minute);
- const protectedFraction=treatedAt===null?0:.55*ramp(minute-treatedAt,5,120);
+ const protectedFraction=treatedAt===null?0:model.protection*ramp(minute-treatedAt,...model.protectionRamp);
  const growth=1-protectedFraction;
- const early=ramp(minute,20,180)*growth,late=ramp(minute,180,600)*growth;
- return {temp:.45*early+.3*late,hr:12*early+12*late,
-  rr:2*early+3*late,sys:-6*early-12*late,
-  dia:-3*early-7*late,spo2:-1*early-2*late};
+ const early=ramp(minute,...model.early)*growth,late=ramp(minute,...model.late)*growth;
+ return {temp:model.temp[0]*early+model.temp[1]*late,hr:model.hr[0]*early+model.hr[1]*late,
+  rr:model.rr[0]*early+model.rr[1]*late,sys:-model.sys[0]*early-model.sys[1]*late,
+  dia:-model.dia[0]*early-model.dia[1]*late,spo2:-model.spo2[0]*early-model.spo2[1]*late};
 }
 export function advanceCholeVitals(p,c,dt,minute=0){
  if(!Number.isFinite(dt)||dt<0||!Number.isFinite(minute)||minute<0)
@@ -73,7 +75,7 @@ export function advanceCholeVitals(p,c,dt,minute=0){
  applyConfirmedNativeSupportTargets487(target,p,c,minute);
  const steps=Math.floor(dt*60+1e-10),remaining=Math.max(0,dt-steps/60);
  for(const axis of axes){
-  const rate=axis==='temp'?.08:.38;
+  const rate=axis==='temp'?vitalModel.temperatureRate:vitalModel.otherRate;
   const blend=1-Math.pow(1-rate/60,steps)*(1-Math.min(1,remaining*rate));
   p.liveVitals[axis]+=(clamp(target[axis],...bounds[axis])-p.liveVitals[axis])*blend;
  }

@@ -69,7 +69,7 @@ try{
    assert.equal(!!state.expert,mode==='apprentice','Dr. Vega belongs to apprentice mode only');
    assert.equal(state.player.color,mode==='apprentice'?'pink':'burgundy');
    assert.equal(state.player.sex,mode==='apprentice'?'female':'male');
-   assert.equal((await p.evaluate(()=>atriaV5.diagnostics().renderer.images)),22,
+   assert.equal((await p.evaluate(()=>atriaV5.diagnostics().renderer.images)),23,
     'the selected wardrobe has all decoded sprites, rather than a default placeholder');
    assert.equal(state.patients.length,1,'the first arrival must be at the initial bed');
    await p.waitForFunction(()=>document.querySelector('#receptionGuide')?.hidden===false&&

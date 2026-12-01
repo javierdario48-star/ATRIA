@@ -8,8 +8,10 @@ import {applyConfirmedIVTargetOffsets} from './pharmacology-catalog.js';
 import {applyMedicationHarmTargets487} from './medication-harms-487.js';
 import {applyConfirmedMorphineTargetOffsets487} from './morphine-487.js';
 import {applyConfirmedNativeSupportTargets487} from './native-support-487.js';
+import {LEGACY_VITAL_RESPONSE_V1 as vitalModel} from '../content/model-parameters/treatment-response-v1.js';
+import {PANC_DISEASE_V1 as model} from '../content/model-parameters/disease-response-v1.js';
 const axes=['temp','hr','rr','sys','dia','spo2'];
-const limits={temp:[34.5,41],hr:[38,175],rr:[8,42],sys:[55,190],dia:[30,115],spo2:[72,100]};
+const limits=vitalModel.bounds;
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const ramp=(x,a,b)=>clamp((x-a)/(b-a),0,1);
 export function initialPancVitals(c){
@@ -22,12 +24,12 @@ export function initialPancVitals(c){
 export function pancreatitisDiseaseTargets(p,c,minute){
  if(c?.id!=='PANC-001'||!Number.isFinite(minute)||minute<0)
   throw Error('invalid pancreatitis disease time');
- const trend=ramp(minute,20,200),late=ramp(minute,200,600);
+ const trend=ramp(minute,...model.early),late=ramp(minute,...model.late);
  // This seed is already hypotensive. Clinical evaluation must NOT assume
  // that delayed treatment cures pancreatitis or that a consultation did it.
- return {temp:.18*trend+.25*late,hr:8*trend+7*late,
-  rr:2*trend+2*late,sys:-7*trend-8*late,dia:-4*trend-4*late,
-  spo2:-1.5*trend-1.5*late};
+ return {temp:model.temp[0]*trend+model.temp[1]*late,hr:model.hr[0]*trend+model.hr[1]*late,
+  rr:model.rr[0]*trend+model.rr[1]*late,sys:-model.sys[0]*trend-model.sys[1]*late,dia:-model.dia[0]*trend-model.dia[1]*late,
+  spo2:-model.spo2[0]*trend-model.spo2[1]*late};
 }
 export function advancePancVitals(p,c,delta,minute=0){
  if(!Number.isFinite(delta)||delta<0||!Number.isFinite(minute)||minute<0)
@@ -39,9 +41,9 @@ export function advancePancVitals(p,c,delta,minute=0){
  // order or guessed therapy flag does not improve shock. The bounded gain
  // protects against treating endless repeated boluses as unlimited benefit.
  const ml=summarizeIVExposures(p).confirmedCrystalloidMl;
- const normalized=clamp(ml/1200,0,1.35);
- base.sys+=16*normalized;base.dia+=8*normalized;
- base.hr-=12*normalized;base.rr-=1.5*normalized;
+ const normalized=clamp(ml/model.fluid.referenceMl,0,model.fluid.maxFraction);
+ base.sys+=model.fluid.sys*normalized;base.dia+=model.fluid.dia*normalized;
+ base.hr-=model.fluid.hr*normalized;base.rr-=model.fluid.rr*normalized;
  p.nativeDiseaseTarget={nativeMinute:minute,vitals:{...base}};
  const overload=crystalloidOverloadOffsets(p,c);
  base.rr+=overload.rr;base.spo2+=overload.spo2;
@@ -52,7 +54,7 @@ export function advancePancVitals(p,c,delta,minute=0){
  applyConfirmedNativeSupportTargets487(base,p,c,minute);
  const steps=Math.floor(delta*60+1e-10),remainder=Math.max(0,delta-steps/60);
  for(const axis of axes){
-  const rate=axis==='temp'?.08:.38;
+  const rate=axis==='temp'?vitalModel.temperatureRate:vitalModel.otherRate;
   const blend=1-Math.pow(1-rate/60,steps)*(1-Math.min(1,remainder*rate));
   p.liveVitals[axis]+=(clamp(base[axis],...limits[axis])-p.liveVitals[axis])*blend;
  }

@@ -9,9 +9,11 @@ import {applyMedicationHarmTargets487} from './medication-harms-487.js';
 import {applyConfirmedMorphineTargetOffsets487} from './morphine-487.js';
 import {applyConfirmedNativeSupportTargets487} from './native-support-487.js';
 import {nativeMedicationDoseFraction} from './native-medications.js';
+import {LEGACY_VITAL_RESPONSE_V1 as vitalModel} from '../content/model-parameters/treatment-response-v1.js';
+import {SEPSIS_NATIVE_V1 as model} from '../content/model-parameters/disease-response-v1.js';
 const axes=['temp','hr','rr','sys','dia','spo2'];
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
-const bounds={temp:[34.5,41],hr:[38,175],rr:[8,42],sys:[55,190],dia:[30,115],spo2:[72,100]};
+const bounds=vitalModel.bounds;
 export function initialPeritonitisVitals(c){
  if(!['peritonitis','cholangitis'].includes(CLINICAL_EXECUTORS[c.id])||
   !['peritonitis','sepsis_source'].includes(c.physiology?.engine))
@@ -60,7 +62,7 @@ export function sepsisCoverage487(view,c,atNativeMinute){
   },0)/set.length;
   if(score<best.score)continue;
   const latest=present.length?Math.max(...present.map(id=>view.monitorTherapies.get(id).startedAt)):atNativeMinute;
-  const ramp=score?clamp((atNativeMinute-latest)/2.2,0,1):0;
+  const ramp=score?clamp((atNativeMinute-latest)/model.coverageRamp,0,1):0;
   if(score>best.score||ramp>best.ramp)best={score,ramp,set:[...set]};
  }
  return best;
@@ -73,19 +75,19 @@ export function applyConfirmedSepsisAdministration487(p,c,row){
  if(!p.administrationLog.includes(row)||row.action==='stop')return;
  const next={...p.phys},dose=row.dose,amount=Number(dose?.amount||0),count=view.counts.get(row.id)||0,
   doseFraction=nativeMedicationDoseFraction(row,c);
- if(row.id==='fluid')next.effectiveVolume=Math.min(1.12,next.effectiveVolume+.065*clamp(amount/500,0,3)*Number(c.physiology.fluidResponsiveness??.75));
+ if(row.id==='fluid')next.effectiveVolume=Math.min(model.fluid.volumeMax,next.effectiveVolume+model.fluid.gain*clamp(amount/model.fluid.referenceMl,0,model.fluid.maxFraction)*Number(c.physiology.fluidResponsiveness??model.fluid.defaultResponsiveness));
  if(row.id==='albumin'){
-  const factor=clamp(amount/1.5,0,1.5);
-  next.effectiveVolume=Math.min(1.08,next.effectiveVolume+.055*factor);
-  next.renalReserve=Math.min(1,next.renalReserve+.045*factor);
+  const factor=clamp(amount/model.albumin.reference,0,model.albumin.maxFraction);
+  next.effectiveVolume=Math.min(model.albumin.volumeMax,next.effectiveVolume+model.albumin.volumeGain*factor);
+  next.renalReserve=Math.min(model.albumin.renalMax,next.renalReserve+model.albumin.renalGain*factor);
  }
  if(row.id==='furosemide'){
-  next.effectiveVolume=Math.max(.25,next.effectiveVolume-.07*doseFraction);next.renalStress=Math.min(1.5,next.renalStress+.10*doseFraction);
-  if(count>1){next.effectiveVolume=Math.max(.22,next.effectiveVolume-.045*(count-1)*doseFraction);next.renalStress=Math.min(1.5,next.renalStress+.06*(count-1)*doseFraction);}
+  next.effectiveVolume=Math.max(model.diuretic.volumeMin,next.effectiveVolume-model.diuretic.volumeLoss*doseFraction);next.renalStress=Math.min(model.diuretic.stressMax,next.renalStress+model.diuretic.stressGain*doseFraction);
+  if(count>1){next.effectiveVolume=Math.max(model.diuretic.repeatVolumeMin,next.effectiveVolume-model.diuretic.repeatVolumeLoss*(count-1)*doseFraction);next.renalStress=Math.min(model.diuretic.stressMax,next.renalStress+model.diuretic.repeatStressGain*(count-1)*doseFraction);}
  }
  if(['amikacin','gentamicin'].includes(row.id)){
-  if(c.physiology.avoid?.includes(row.id))next.renalStress=Math.min(1.5,next.renalStress+.18*doseFraction);
-  if(count>1){next.renalStress=Math.min(1.5,next.renalStress+.10*(count-1)*doseFraction);next.renalReserve=Math.max(.10,next.renalReserve-.025*(count-1)*doseFraction);}
+  if(c.physiology.avoid?.includes(row.id))next.renalStress=Math.min(model.aminoglycoside.stressMax,next.renalStress+model.aminoglycoside.avoidStress*doseFraction);
+  if(count>1){next.renalStress=Math.min(model.aminoglycoside.stressMax,next.renalStress+model.aminoglycoside.repeatStress*(count-1)*doseFraction);next.renalReserve=Math.max(model.aminoglycoside.renalMin,next.renalReserve-model.aminoglycoside.repeatRenalLoss*(count-1)*doseFraction);}
  }
  // Source control is intentionally absent: no migrated bedside order performs
  // an operation. A handoff also never changes sourceControlled.
@@ -117,19 +119,19 @@ export function advancePeritonitisVitals(p,c,dt,atNativeMinute){
   const progression=legacySepsisVitalsOffsets487(p.phys,p.physBaseline,c),base=initialPeritonitisVitals(c);
   const target=Object.fromEntries(axes.map(axis=>[axis,base[axis]+progression[axis]]));
   p.nativeDiseaseTarget={nativeMinute:at,vitals:{...target}};
-  if(view.monitorTherapies.has('oxygen')){target.spo2+=6;target.rr-=2;}
+  if(view.monitorTherapies.has('oxygen')){target.spo2+=model.oxygen.spo2;target.rr-=model.oxygen.rr;}
   applyConfirmedNativeSupportTargets487(target,p,c,at);
   applyConfirmedMorphineTargetOffsets487(target,p,c,at);
   applyMedicationHarmTargets487(target,p,c,at);
   // Effective native crystalloid toxicity is bounded; the experimental B1
   // volume owner and APP/CIRR's independently validated target are not applied.
-  const excess=Math.max(0,view.therapyTotals.fluidMl-Number(c.physiology.fluidOverloadThresholdMl||2800))/500;
-  target.rr+=Math.min(12,excess*2.2);target.spo2-=Math.min(10,excess*1.8);target.sys+=Math.min(8,excess*1.5);
+  const excess=Math.max(0,view.therapyTotals.fluidMl-Number(c.physiology.fluidOverloadThresholdMl||model.overload.defaultThresholdMl))/model.overload.referenceMl;
+  target.rr+=Math.min(model.overload.rrMax,excess*model.overload.rrScale);target.spo2-=Math.min(model.overload.spo2Max,excess*model.overload.spo2Scale);target.sys+=Math.min(model.overload.sysMax,excess*model.overload.sysScale);
   const diureticCount=view.counts.get('furosemide')||0;
-  if(diureticCount>1){const n=diureticCount-1;target.sys-=Math.min(24,n*7);target.dia-=Math.min(14,n*4);target.hr+=Math.min(16,n*4);}
-  for(const axis of axes)p.liveVitals[axis]+=(clamp(target[axis],...bounds[axis])-p.liveVitals[axis])*Math.min(1,seconds*(axis==='temp'?.08:.38));
-  p.hypoperfusionNativeMinutes=p.liveVitals.sys<75||p.liveVitals.spo2<85?
-   (p.hypoperfusionNativeMinutes||0)+seconds*.12:Math.max(0,(p.hypoperfusionNativeMinutes||0)-seconds*.24);
+  if(diureticCount>1){const n=diureticCount-1;target.sys-=Math.min(model.repeatDiuretic.sysMax,n*model.repeatDiuretic.sysScale);target.dia-=Math.min(model.repeatDiuretic.diaMax,n*model.repeatDiuretic.diaScale);target.hr+=Math.min(model.repeatDiuretic.hrMax,n*model.repeatDiuretic.hrScale);}
+  for(const axis of axes)p.liveVitals[axis]+=(clamp(target[axis],...bounds[axis])-p.liveVitals[axis])*Math.min(1,seconds*(axis==='temp'?vitalModel.temperatureRate:vitalModel.otherRate));
+  p.hypoperfusionNativeMinutes=p.liveVitals.sys<model.hypoperfusion.sys||p.liveVitals.spo2<model.hypoperfusion.spo2?
+   (p.hypoperfusionNativeMinutes||0)+seconds*model.hypoperfusion.gain:Math.max(0,(p.hypoperfusionNativeMinutes||0)-seconds*model.hypoperfusion.recovery);
  }
  p.coverage=sepsisCoverage487(view,c,atNativeMinute);
 }
