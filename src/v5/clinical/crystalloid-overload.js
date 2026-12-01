@@ -4,17 +4,15 @@
 // experimental shadow. Not a general volume/circulatory physiology engine.
 import {summarizeIVExposures} from './medication-exposure.js';
 
-const BASE_THRESHOLD_ML=2800;
-const RR_PER_LITER=4.4;
-const SPO2_PER_LITER=-3.6;
+import {CRYSTALLOID_OVERLOAD_V1 as model} from '../content/model-parameters/treatment-response-v1.js';
 
 /** Additive targets, never direct writes. Actual vitals retain their SINGLE
  * native case owner and smoothing; a request or pending IV cannot hurt anyone.
  * Profiles may alter individual susceptibility but not define new drug effects.
  */
 export function crystalloidOverloadOffsets(patient,caseDef){
- const threshold=caseDef?.physiology?.fluidOverloadThresholdMl??BASE_THRESHOLD_ML;
- if(!Number.isFinite(threshold)||threshold<500||threshold>20000)
+ const threshold=caseDef?.physiology?.fluidOverloadThresholdMl??model.thresholdMl;
+ if(!Number.isFinite(threshold)||threshold<model.minThresholdMl||threshold>model.maxThresholdMl)
   throw Error('invalid case-specific overload threshold');
  // Keep standalone native baseline characterization viable: these older tests
  // intentionally lack patient UID and have no confirmed administration ledger.
@@ -23,5 +21,5 @@ export function crystalloidOverloadOffsets(patient,caseDef){
  const totalMl=summarizeIVExposures(patient).confirmedCrystalloidMl;
  const excessLiters=Math.max(0,totalMl-threshold)/1000;
  if(excessLiters===0)return {rr:0,spo2:0};
- return {rr:RR_PER_LITER*excessLiters,spo2:SPO2_PER_LITER*excessLiters};
+ return {rr:model.rrPerLiter*excessLiters,spo2:model.spo2PerLiter*excessLiters};
 }

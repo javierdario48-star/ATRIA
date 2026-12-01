@@ -17,7 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test src/v5/content/model-parameters.test.js src/v5/clinical/sepsis-physiology-487-core.test.js src/v5/clinical/oxygen-physiology.test.js
+      - run: node --test src/v5/content/model-parameters.test.js src/v5/content/treatment-model-parameters.test.js src/v5/clinical/sepsis-physiology-487-core.test.js src/v5/clinical/oxygen-physiology.test.js
+      - run: node qa/v5/characterize-app-native.mjs && node qa/v5/characterize-cirr-native.mjs && node qa/v5/characterize-rapid-harm.mjs
       - run: npm run build:v5
   manual-lab-smoke:
     runs-on: ubuntu-latest

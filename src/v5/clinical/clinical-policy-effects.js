@@ -8,6 +8,7 @@ import {evaluateComplicationCandidate} from './complication-eligibility.js';
 import {nativeMedicationDoseFraction} from './native-medications.js';
 import {confirmedClinicalRescue} from './clinical-rescue-logic.js';
 
+import {POLICY_FLUID_RESPONSE_V1 as model} from '../content/model-parameters/treatment-response-v1.js';
 export const CLINICAL_AXES=Object.freeze(['temp','hr','rr','sys','dia','spo2']);
 const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
 const ramp=(t,a,b)=>clamp((t-a)/(b-a));
@@ -49,8 +50,8 @@ export function clinicalPolicyTargets(patient,caseData,minute){
   add(out,vector(response.offsets,ramp(minute-at,response.delay,response.peak)*doseFraction));
  }
  if(trajectory.fluidResponse){
-  const fluid=clamp(summarizeIVExposures(patient).confirmedCrystalloidMl/1000,0,1.25)*trajectory.fluidResponse;
-  out.sys+=14*fluid;out.dia+=7*fluid;out.hr-=11*fluid;
+  const fluid=clamp(summarizeIVExposures(patient).confirmedCrystalloidMl/1000,0,model.maxLiters)*trajectory.fluidResponse;
+  out.sys+=model.sys*fluid;out.dia+=model.dia*fluid;out.hr-=(-model.hr)*fluid;
  }
  return out;
 }

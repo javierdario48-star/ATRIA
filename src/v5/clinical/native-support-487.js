@@ -2,10 +2,10 @@
 // correction removing the false transfusion saturation bonus. Pure projection;
 // native case physiology remains the only writer of liveVitals.
 import {SPECIAL_IV_FORMULATIONS_487} from './iv-dose-contracts-487.js';
+import {SUPPORT_RESPONSE_V1 as model} from '../content/model-parameters/treatment-response-v1.js';
 const axes=['temp','hr','rr','sys','dia','spo2'];
 const zero=()=>Object.fromEntries(axes.map(k=>[k,0]));
-const effects=Object.freeze({albumin:{sys:5,dia:3,hr:-3},transfusion:{sys:10,dia:5,hr:-9},
- vasopressor:{sys:20,dia:10,hr:-4}});
+const {effects,pressor,albuminToxicity,pressorToxicity}=model;
 export function confirmedNativeSupportEffects487(p,c,atNativeMinute){
  const latest=new Map(),seen=new Set(),counts=new Map();
  for(const row of p.administrationLog||[]){
@@ -40,19 +40,19 @@ export function confirmedNativeSupportEffects487(p,c,atNativeMinute){
    if(!policyOwnsBenefit&&!septic)Object.assign(own,effects[id]);
    else if(!policyOwnsBenefit&&id==='vasopressor'){
     if(!p.phys||!Number.isFinite(p.phys.effectiveVolume))throw Error('native pressor needs owned sepsis physiology');
-    const doseFactor=Math.max(.55,Math.min(1.6,Number(row.dose.amount||.05)/.05));
-    const volFactor=Math.max(.45,Math.min(1.05,.35+p.phys.effectiveVolume));
-    own.sys=18*doseFactor*volFactor;own.dia=10*doseFactor*volFactor;own.hr=-3*doseFactor;
+    const doseFactor=Math.max(pressor.doseMin,Math.min(pressor.doseMax,Number(row.dose.amount||pressor.referenceRate)/pressor.referenceRate));
+    const volFactor=Math.max(pressor.volumeMin,Math.min(pressor.volumeMax,pressor.volumeBase+p.phys.effectiveVolume));
+    own.sys=pressor.sys*doseFactor*volFactor;own.dia=pressor.dia*doseFactor*volFactor;own.hr=pressor.hr*doseFactor;
    }
   }
   // Exact native medicationSafetyOffsets contributions, not the blocked
   // experimental general pharmacology engine or another toxicity writer.
-  if(id==='albumin'&&(counts.get(id)||0)>2){
-   const n=counts.get(id)-2;toxicity.rr=Math.min(8,n*2);toxicity.spo2=-Math.min(7,n*2);
+  if(id==='albumin'&&(counts.get(id)||0)>albuminToxicity.threshold){
+   const n=counts.get(id)-albuminToxicity.threshold;toxicity.rr=Math.min(albuminToxicity.rrMax,n*albuminToxicity.scale);toxicity.spo2=-Math.min(albuminToxicity.spo2Max,n*albuminToxicity.scale);
   }
-  if(id==='vasopressor'&&active&&row.dose.amount>.18){
-   const z=(row.dose.amount-.18)/.05;
-   toxicity.sys=Math.min(32,z*8);toxicity.dia=Math.min(20,z*5);toxicity.hr=Math.min(18,z*4);
+  if(id==='vasopressor'&&active&&row.dose.amount>pressorToxicity.threshold){
+   const z=(row.dose.amount-pressorToxicity.threshold)/pressorToxicity.step;
+   toxicity.sys=Math.min(pressorToxicity.sysMax,z*pressorToxicity.sysScale);toxicity.dia=Math.min(pressorToxicity.diaMax,z*pressorToxicity.diaScale);toxicity.hr=Math.min(pressorToxicity.hrMax,z*pressorToxicity.hrScale);
   }
   for(const axis of axes)own[axis]+=toxicity[axis];
   // In peritonitis albumin works through the original volume/renal state

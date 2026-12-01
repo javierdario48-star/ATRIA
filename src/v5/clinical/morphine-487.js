@@ -1,6 +1,7 @@
 // Effective 4.8.7 morphine kinetics, extracted from the final morphine wrapper.
 // No HTML, global overrides, timer, duplicate exposure ledger or vital writer.
 // Native minutes are game calibration, not clinical elimination kinetics.
+import {MORPHINE_RESPONSE_V1 as model} from '../content/model-parameters/treatment-response-v1.js';
 export function morphineOrderIssue487(raw) {
  const text=String(raw||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/,/g,'.');
  const name=text.match(/\bmorfina\b/);
@@ -54,26 +55,26 @@ export function confirmedMorphineResponse487(p,c,atNativeMinute){
    throw Error('morphine requires unique confirmed patient administration');
   seen.add(row.sourceEventId);
  }
- const reserve=clamp(Number(p.phys?.renalReserve??.8),.1,1);
+ const reserve=clamp(Number(p.phys?.renalReserve??model.renalDefault),model.renalMin,model.renalMax);
  if(!Number.isFinite(reserve))throw Error('invalid morphine renal reserve');
- const halfLifeNative=8*(1+.28*(1-reserve));
- const recent=rows.filter(row=>atNativeMinute-row.administeredAtNativeMinute<40).slice(-24);
+ const halfLifeNative=model.halfLife*(1+model.renalHalfLifeScale*(1-reserve));
+ const recent=rows.filter(row=>atNativeMinute-row.administeredAtNativeMinute<model.lookback).slice(-model.maxRows);
  let load=0;
  for(const row of recent){
   const elapsed=atNativeMinute-row.administeredAtNativeMinute;
-  load+=row.dose.amount/4*Math.pow(.5,Math.max(0,elapsed)/halfLifeNative);
+  load+=row.dose.amount/model.referenceAmount*Math.pow(model.decayBase,Math.max(0,elapsed)/halfLifeNative);
  }
- const effect=clamp(load,0,3.6),traits=c?.pharmacology?.traits||[],pain=painCases.has(c?.id)||traits.includes('pain');
- const sys=Number(p.liveVitals?.sys??120),spo2=Number(p.liveVitals?.spo2??98);
+ const effect=clamp(load,0,model.loadMax),traits=c?.pharmacology?.traits||[],pain=painCases.has(c?.id)||traits.includes('pain');
+ const sys=Number(p.liveVitals?.sys??model.defaultSys),spo2=Number(p.liveVitals?.spo2??model.defaultSpo2);
  if(!Number.isFinite(sys)||!Number.isFinite(spo2))throw Error('invalid morphine vital observation');
- const vulnerable=sys<95,breathingVulnerable=spo2<92;
- const excess=Math.max(0,effect-1.1);
- const offsets={temp:0,hr:pain?-Math.min(7,2.6*effect):0,
-  rr:-Math.min(12,1.3*effect+3*excess),
-  sys:-Math.min(19,Math.max(0,effect-.55)*3*(vulnerable?1.5:.8)),
-  dia:-Math.min(10,Math.max(0,effect-.55)*1.5*(vulnerable?1.5:.8)),
-  spo2:-Math.min(12,Math.max(0,effect-1.2)*4.2*(breathingVulnerable?1.25:1))};
- return {load:effect,analgesia:pain?clamp(effect*.75,0,1):0,
+ const vulnerable=sys<model.lowSys,breathingVulnerable=spo2<model.lowSpo2;
+ const excess=Math.max(0,effect-model.excessThreshold);
+ const offsets={temp:0,hr:pain?-Math.min(model.hrMax,model.hrScale*effect):0,
+  rr:-Math.min(model.rrMax,model.rrScale*effect+model.rrExcessScale*excess),
+  sys:-Math.min(model.sysMax,Math.max(0,effect-model.pressureThreshold)*model.sysScale*(vulnerable?model.pressureVulnerable:model.pressureRegular)),
+  dia:-Math.min(model.diaMax,Math.max(0,effect-model.pressureThreshold)*model.diaScale*(vulnerable?model.pressureVulnerable:model.pressureRegular)),
+  spo2:-Math.min(model.spo2Max,Math.max(0,effect-model.spo2Threshold)*model.spo2Scale*(breathingVulnerable?model.respiratoryVulnerable:1))};
+ return {load:effect,analgesia:pain?clamp(effect*model.analgesiaScale,0,1):0,
   respiratoryRisk:excess>0,halfLifeNative,offsets,
   recentDoseCount:recent.length,sourceEventId:recent.at(-1)?.sourceEventId??null};
 }

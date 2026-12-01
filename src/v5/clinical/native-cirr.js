@@ -6,6 +6,7 @@ import {applyConfirmedMorphineTargetOffsets487} from './morphine-487.js';
 import {applyConfirmedNativeSupportTargets487} from './native-support-487.js';
 // Original native CIRR vital model, migrated explicitly from 4.8.6/4.8.7.
 // See qa/v5/characterize-cirr-native.mjs. No severity helper or shadow engine.
+import {LEGACY_VITAL_RESPONSE_V1 as model} from '../content/model-parameters/treatment-response-v1.js';
 const keys=['temp','hr','rr','sys','dia','spo2'];
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function initialCirrVitals(c){
@@ -36,7 +37,7 @@ export function advanceCirrVitals(p,c,dt,atNativeMinute=0){
  const target=initialCirrVitals(c),active=new Set(p.treatments.map(t=>t.id));
  // Native spironolactone/sodium restriction effects are empty. CIRR has no
  // peritonitis engine, shock progression or modeled ascites/diuresis kinetics.
- if(active.has('paracentesis_ter')){target.hr-=3;target.rr-=2;}
+ if(active.has('paracentesis_ter')){target.hr-=model.cirrParacentesis.hr;target.rr-=model.cirrParacentesis.rr;}
  p.nativeDiseaseTarget={nativeMinute:atNativeMinute,vitals:{...target}};
  // No unsupported positive Ringer blood-pressure response in stable CIRR.
  // Respiratory fluid overload is independently evidenced by repeated dosing.
@@ -47,11 +48,11 @@ export function advanceCirrVitals(p,c,dt,atNativeMinute=0){
  applyMedicationHarmTargets487(target,p,c,atNativeMinute);
  applyConfirmedMorphineTargetOffsets487(target,p,c,atNativeMinute);
  applyConfirmedNativeSupportTargets487(target,p,c,atNativeMinute);
- const bounds={temp:[34.5,41],hr:[38,175],rr:[8,42],sys:[55,190],dia:[30,115],spo2:[72,100]};
+ const bounds=model.bounds;
  // Exact closed form of repeated native 1/60-second Euler smoothing for a
  // constant target, plus its fractional final step. No unbounded catch-up loop.
  const steps=Math.floor(dt*60+1e-10),remaining=Math.max(0,dt-steps/60);
- for(const key of keys){target[key]=clamp(target[key],...bounds[key]);const rate=key==='temp'?.08:.38;
+ for(const key of keys){target[key]=clamp(target[key],...bounds[key]);const rate=key==='temp'?model.temperatureRate:model.otherRate;
   const blend=1-Math.pow(1-rate/60,steps)*(1-Math.min(1,remaining*rate));
   p.liveVitals[key]+=(target[key]-p.liveVitals[key])*blend;}
 }
