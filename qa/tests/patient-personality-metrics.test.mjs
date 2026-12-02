@@ -125,3 +125,17 @@ test('bounded realizations conserve clinical meaning, numbers and grammatical wo
   assert.equal(realizeClinicalFact(canonical,{behavior,sensitive:true}).spoken,canonical);
  }
 });
+
+
+test('single-transcript witness uncertainty and removal of an authored speaker label preserve facts',()=>{
+ const c={id:'TEST',intents:[],clinicalPolicy:{historySource:{kind:'companion',label:'Familiar acompañante'}}};
+ const p={liveVitals:{hr:70,sys:120,dia:80,rr:16,spo2:98,temp:37},treatments:[]};
+ const evidence={prefix:'',facts:[{id:'interview:response:0',source:'indirect-history:native.history-detail-unavailable',canonical:'No sé.',spoken:'No sé.'}]};
+ const valid=validateDialogueSources(evidence,c,p,'No sé.');assert.deepEqual(valid.failures,[]);assert.equal(valid.verified,0);assert.equal(valid.unavailable,1);
+ const forged={...evidence,facts:[{...evidence.facts[0],canonical:'Recibió 500 mg de aspirina.',spoken:'Recibió 500 mg de aspirina.'}]};
+ assert.equal(validateDialogueSources(forged,c,p,forged.facts[0].spoken).failures.length,1);
+ const fact={id:'interview:symptoms',canonical:'Familiar: Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.',spoken:'Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.'};
+ const quality=spoken=>interviewQuality({rows:[{answer:spoken,evidence:{facts:[{...fact,spoken}]}}]});
+ assert.deepEqual(quality(fact.spoken).failures,[]);
+ assert(quality(fact.spoken.replace('no volvió','volvió')).failures.some(x=>x.startsWith('changed-clinical-content')));
+});

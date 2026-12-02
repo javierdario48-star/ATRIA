@@ -77,6 +77,10 @@ export function validateDialogueSources(evidence,c,patient,answer){
     'No puedo precisar qué pasaba antes.','No puedo precisar cómo siguió.','No sé precisar el motivo.'];
    const witness=c.clinicalPolicy?.historySource?.label;
    if(witness&&evidence.prefix===witness+' (anamnesis indirecta): ')expected.push('No puedo precisar ese dato.');
+   // The current UI carries the speaker in a separate message field, not a
+   // duplicated prefix. Permit only the exact uncertainty utterance, never a fact.
+   if(witness&&c.clinicalPolicy.historySource.kind==='companion'&&
+    (String(fact.source).startsWith('indirect-history:')||observed.neuro.verbal==null||observed.neuro.verbal<=3))expected.push('No sé.');
   }
   else if(source==='native.symptom-unknown'){
    if(!/^No (?:puedo precisar bien|recuerdo exactamente cuándo empezó) [^.\d]+\.$/.test(fact.canonical))failures.push('invented-unknown-symptom:'+fact.id);

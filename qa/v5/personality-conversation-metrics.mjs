@@ -121,7 +121,9 @@ export function interviewQuality(row){
    const nums=x=>(x.match(/\d+(?:[.,]\d+)?/g)||[]).sort().join('|');
    if(nums(f.canonical)!==nums(f.spoken))failures.push('changed-number:'+i+':'+f.id);
    const meaning=f.rules?.includes('patient-voice')?patientHistoryMeaning:clinicalMeaning;
-   if(meaning(f.canonical)!==meaning(f.spoken))failures.push('changed-clinical-content:'+i+':'+f.id);
+   // Removing a redundant authored witness label changes no proposition.
+   const canonical=String(f.canonical??'').replace(/^Familiar(?: acompañante)?:\s*/i,'');
+   if(meaning(canonical)!==meaning(f.spoken))failures.push('changed-clinical-content:'+i+':'+f.id);
    if(delivered&&!unknown&&normalizeText(f.canonical)!==normalizeText(f.spoken))realizations++;
   }
   if(e?.remark){
