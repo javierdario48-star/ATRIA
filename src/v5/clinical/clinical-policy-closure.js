@@ -131,7 +131,17 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
    Number.isFinite(episode.onsetAt)&&
    (caseData.clinicalPolicy.complications||[]).some(def=>def.id===episode.id)&&
    ['active','recovering','recovered'].includes(episode.status));
-  if (!visibleInstability&&!manifestedEpisode)
+  // Normalized vital signs under invasive support are not proof that a
+  // critical bed is no longer indicated. Read only a completed native receipt
+  // matched to the active, patient-bound device; no hidden episode is needed
+  // in the public receiver's chart and no pending order can qualify.
+  const activeCriticalSupport=target==='uti'&&confirmed.some(row=>{
+   if(!['intubation','lung_protective_ventilation','temporary_pacing'].includes(row.id)||row.kind!=='procedure.performed'||row.performed!==true)return false;
+   const device=patient.procedures?.[row.id];
+   return device?.active===true&&device.patientUid===patient.uid&&device.sourceEventId===row.sourceEventId&&
+    device.completionStatus==='completed'&&device.performed===true;
+  });
+  if (!visibleInstability&&!manifestedEpisode&&!activeCriticalSupport)
    need('stability',{reason:'destination-not-indicated'},'Sin deterioro documentado ni criterios de internación: este destino no está indicado.');
  }
  if (!rule.destinations.includes(target)) missing.push('Destino no autorizado para este paciente.');

@@ -206,3 +206,26 @@ test('stroke V2 glucose omission loses study quality but does not create a retro
  p.orders=p.orders.filter(o=>o.id!=='g_neur01_ct');
  assert(!evaluate(p,c,'sala').ready,'brain imaging remains a destination safety gate');
 });
+
+// Unit-level reproduction of the public chart boundary observed in the
+// native NEUR-01 airway-rescue artifact (run 46769693724, solo).
+// The existing four-mode trajectory gates remain unchanged.
+test('critical transfer remains indicated under verified active invasive support, without disclosing the hidden complication',async()=>{
+ const {publicReceiverRecord,evaluatePublicReceiver}=await import('./public-receiver-record.js');
+ const c=structuredClone(neur01V2Candidate),p=evidencePatient(c);
+ p.examFindings.neurological={neurological:{patientUid:p.uid,eventId:'neuro',rows:[{text:'Déficit focal'}]}};
+ administered(p,'alteplase_stroke','iv');accepted(p,'uti');
+ p.liveVitals={temp:36.9,hr:98,rr:23,sys:185,dia:102,spo2:94};
+ const opts={destination:'uti',service:'uti',transfer:true};
+ const indicated=record=>!evaluate(record,c,'uti').requirements.some(x=>x.reason==='destination-not-indicated');
+ assert.equal(indicated(publicReceiverRecord(p)),false,'stable without manifested deterioration or active support');
+ const row=performed(p,'intubation');row.performed=true;row.completedAtNativeMinute=row.administeredAtNativeMinute;
+ p.procedures={...p.procedures,intubation:{...row,active:true}};
+ const record=publicReceiverRecord(p);
+ assert.deepEqual(record.policyState.complications,[]);
+ assert.equal(indicated(record),true);
+ assert.equal(evaluatePublicReceiver(record,[c],opts).accepted,true,'the public receiver must accept the prepared supported patient');
+ for(const alter of [q=>{q.procedures.intubation.active=false;},q=>{q.procedures.intubation.patientUid='other';},q=>{q.procedures.intubation.sourceEventId='unrelated';},q=>{q.treatments.find(x=>x.id==='intubation').completionStatus='pending';},q=>{q.treatments.find(x=>x.id==='intubation').patientUid='other';},q=>{q.treatments=q.treatments.filter(x=>x.id!=='intubation');}]){
+  const invalid=structuredClone(record);alter(invalid);assert.equal(indicated(invalid),false,'no escalation credit from incomplete, inactive or mismatched support');
+ }
+});
