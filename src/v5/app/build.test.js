@@ -36,5 +36,8 @@ test('standalone V5 build boots from a canonical entry and is byte reproducible 
   assert(core.files['src/v5/clinical/exam-contract.js'],'core must include the lightweight command contract');
   assert(core.files['src/v5/content/clinical-treatment-definitions.js'],'core must include native medication definitions');
   assert(core.files['src/v5/clinical/native-medication-eligibility.js'],'core must include medication evidence preflight');
+  const calibration='src/v5/content/model-parameters/treatment-response-v1.js';
+  assert.equal(core.files[calibration],hash(fs.readFileSync(path.join(dir,calibration))), 'standalone core must include the exact treatment calibration required by morphine');
+  assert.equal(hash(fs.readFileSync(path.join(dir,'out-v5-core',calibration))),core.files[calibration]);
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 });
