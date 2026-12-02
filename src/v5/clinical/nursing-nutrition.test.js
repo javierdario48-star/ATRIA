@@ -80,8 +80,13 @@ test('oral nutrition follows the authenticated decision and replay preserves it 
   // Feeding revokes the current fasting instruction, while the historical
   // administration stays intact. Fasting affects care quality, not an
   // otherwise unchanged decision about where the patient can go.
-  const disposition=({quality,fulfilledTreatmentIds,...eligibility})=>eligibility;
+  const disposition=({quality,fulfilledTreatmentIds,scoringEvidence,...eligibility})=>eligibility;
   assert.deepEqual(disposition(after.closure),disposition(before.closure));
+  const {treatments:beforeTreatments,...beforeEvidence}=before.closure.scoringEvidence;
+  const {treatments:afterTreatments,...afterEvidence}=after.closure.scoringEvidence;
+  assert(beforeTreatments.includes('npo'));
+  assert.deepEqual(afterTreatments,beforeTreatments.filter(id=>id!=='npo'));
+  assert.deepEqual(afterEvidence,beforeEvidence);
   assert(before.closure.fulfilledTreatmentIds.includes('npo'));
   assert(!after.closure.fulfilledTreatmentIds.includes('npo'));
   assert(after.closure.quality.treatment<before.closure.quality.treatment);

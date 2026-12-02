@@ -120,8 +120,10 @@ test('the physical PERI guard shares IV access, five genuine support doses, surg
   // Native emergency-handoff quality credits 10 history points without inventing interview facts.
   assert.equal(s.read().patient.closure.quality.history,10);
   assert.equal(s.read().patient.closure.quality.score,87);
-  assert(s.read().patient.closure.debrief.missing.some(text=>/foco.*diferido.*receptor/.test(text)),
-   'the handoff report must not imply that operating in the ED was required');
+  assert(s.read().patient.closure.debrief.continuity.some(text=>/foco.*diferido.*receptor/.test(text)),
+   'the handoff report explicitly identifies deferred source control');
+  assert(!s.read().patient.closure.debrief.missing.some(text=>/control del foco|quirófano/i.test(text)),
+   'the handoff must not imply that operating in the ED was required');
   assert.equal(s.read().progress.xp,118);
  }finally{s.dispose();world.enterLobby();}
 });

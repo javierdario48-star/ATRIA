@@ -58,6 +58,7 @@ export function createPeritonitisCare(p,c,options){
    out.quality=peritonitisClosureQuality487(patient,caseData,snapshot,destination,correct);
    out.scoringEvidence={historyAnswered:patient.intentHistory.map(x=>x.id),historyRelevant:caseData.requiredHistory,
     keyStudies:caseData.keyStudies,keyInterventions:caseData.keyInterventions,studies:snapshot.studiesDone,treatments:snapshot.administered,
+    deferredSourceControl:correct&&destination==='quirofano'&&!snapshot.sourceControlled&&caseData.keyInterventions.includes('source_control'),
     extraStudyIds:patient.orders.filter(x=>!caseData.keyStudies.includes(x.id)).map(x=>x.id),vitalsKnown:snapshot.vitalsKnown,examDone:patient.examDone,reassessed:hasPhysicianReassessment(patient)};
    if(out.ready&&!correct){out.ready=false;out.action=null;out.missing.push('Elegir el destino que corresponde al estado clínico: '+out.label+'.');}
    return out;

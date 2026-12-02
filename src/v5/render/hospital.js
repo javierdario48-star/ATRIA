@@ -1,4 +1,5 @@
 import {civilianSpriteUrl} from './civilian-sprite.js';
+import {bedsideCompanion} from '../engine/bedside-layout.js';
 import {placeBedsideCard} from '../ui/patient-overlay-layout.js';
 import {playerSpriteKey} from '../app/avatar-appearance.js';
 import {createNavyAvatar} from './avatar-palette.js';
@@ -93,7 +94,7 @@ export async function createHospitalRenderer(canvas,content,{signal,window}={}){
  }
  // Stationary civilian attached to bed, presentation only.
  function companionActor(p){
-  return {x:p.x+(p.approach?.[0]<p.x?36:-36),y:p.y+13,speechBubble:p.companionSpeech};
+  return bedsideCompanion(p,content.beds);
  }
  function drawCompanion(a){sprite('civilian-companion',{...a,dir:'S',moving:false},64);}
  function speechBubble(a,now){

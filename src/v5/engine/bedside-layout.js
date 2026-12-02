@@ -7,3 +7,14 @@ export function bedsideMonitor(patient,map,beds){
  const [x,y]=mapped?point:[patient.x+(patient.x<map.source_size_px[0]/2?-42:42),patient.y-43];
  return {x,y,width:38,height:34,added:!mapped||patient.bedId==='B4'};
 }
+
+// Authored floor anchors in hospital pixels, not tile indices.
+// Prefer lower-left; B5/B6 use the open right-hand floor to avoid wall/monitor.
+const witnessFloor=Object.freeze({B1:[48,464],B2:[176,496],B3:[752,464],B4:[880,496],
+ B5:[144,656],B6:[144,848],B7:[880,656],B8:[880,848]});
+export function bedsideCompanion(patient,beds=[]){
+ const bed=beds.find(b=>b.id===patient.bedId),anchor=witnessFloor[patient.bedId];
+ const mapped=bed&&anchor&&Math.hypot(patient.x-bed.patient[0],patient.y-bed.patient[1])<2;
+ const [x,y]=mapped?anchor:[patient.x-48,patient.y+56];
+ return {x,y,speechBubble:patient.companionSpeech};
+}

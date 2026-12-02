@@ -126,7 +126,12 @@ test('APP surgery: wrong diagnosis rejected, accepted only after correction and 
   assert.equal(state.patient.closure.destination,'quirofano');
   assert.equal(state.patient.caseEnded,true);
   assert.equal(state.progress.receipts.length,1);
-  assert(state.patient.closure.debrief.missing.length<=3);
+  const missing=state.patient.closure.debrief.missing;
+  assert(missing.length>0,'incomplete care still names its omissions');
+  assert.equal(new Set(missing).size,missing.length,'one entry per distinct omission');
+  assert(missing.some(text=>/Anamnesis:/.test(text)),'unasked history remains visible');
+  assert(!missing.some(text=>/Hemograma \+ PCR|Ecografía de fosa ilíaca derecha/.test(text)),
+   'completed diagnostic studies cannot be reported as omitted');
   assert.equal((await send('/cierre-parcial quirofano')).clinical[0].status,'rejected');
   assert.equal(f.s.read().progress.receipts.length,1);
  }finally{f.s.dispose();}

@@ -109,5 +109,5 @@ export function createClosureDebrief(p,c,q,evidence=null){
   earned,deductions,missing,unnecessary,unnecessaryStudies,continuity:[...new Set(evidence?.continuing||[])].map(id=>{
    const label=CLINICAL_TREATMENTS[id]?.label||c.interventions?.find(x=>x.id===id)?.label||'Infusión';
    return label+': administración iniciada; el servicio receptor continúa el tratamiento. No se computa como dosis completa.';
-  })};
+  }).concat(evidence?.deferredSourceControl?['Control del foco diferido al equipo receptor de quirófano; no realizado en urgencias.']:[])};
 }

@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHospitalRenderer} from './hospital.js';
+import {readFileSync} from 'node:fs';
+import {bedsideCompanion,bedsideMonitor} from '../engine/bedside-layout.js';
+import {createNavigation} from '../engine/navigation.js';
 
 // Canvas is the browser boundary. These tests exercise the real renderer's
 // backing-store policy; the browser regression checks its actual pixels.
@@ -97,4 +100,21 @@ test('the standing companion speaks beside its own bed using the existing canvas
 test('stationary witness uses dedicated civilian art, not the medical wardrobe',async()=>{
  const {renderer,drawCalls}=await fixture(),s=world();s.patients=[{uid:'P',x:496,y:1348,historyCompanion:'Familiar acompañante'}];
  renderer.draw(s,100);assert(drawCalls.some(([img])=>img.src?.startsWith('data:image/svg+xml')&&decodeURIComponent(img.src).includes('id="jeans"')));
+});
+
+
+test('civilian floor anchors avoid solid tiles, monitors, patient footprints and doctor approach on all eight beds',()=>{
+ const read=name=>JSON.parse(readFileSync(new URL('../content/'+name+'.json',import.meta.url)));
+ const beds=read('beds'),map=read('hospital'),nav=createNavigation(map),positions=new Set();
+ for(const bed of beds){
+  const p={bedId:bed.id,x:bed.patient[0],y:bed.patient[1],approach:bed.approach};
+  const a=bedsideCompanion(p,beds),m=bedsideMonitor(p,map,beds),approach=nav.center(...bed.approach);
+  assert(a.y>p.y,bed.id+' witness below bed');
+  assert(!nav.circleBlocked(a.x,a.y,10.5),bed.id+' witness feet on floor');
+  assert(Math.hypot(a.x-approach.x,a.y-approach.y)>20,bed.id+' approach not occupied');
+  assert(Math.hypot(a.x-p.x,a.y-p.y)<100,bed.id+' nearby witness');
+  assert(Math.abs(a.x-p.x)>46||a.y-56>p.y+24,bed.id+' patient footprint clear');
+  assert(Math.abs(a.x-m.x)>m.width/2+23||a.y-56>m.y+m.height/2||a.y+8<m.y-m.height/2,bed.id+' witness does not cover monitor');
+  assert(!positions.has(a.x+','+a.y));positions.add(a.x+','+a.y);
+ }
 });
