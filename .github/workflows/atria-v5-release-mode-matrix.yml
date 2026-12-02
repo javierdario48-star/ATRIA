@@ -1,0 +1,55 @@
+name: ATRIA 5 Release Mode and Terminal Coverage
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - 'qa/v5/release-mode-matrix*.mjs'
+      - '.github/workflows/atria-v5-release-mode-matrix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atria-v5-release-mode-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-mode-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test qa/v5/release-mode-matrix.test.mjs
+      - name: Execute all revision-mode-profile cells and authored alternate destinations
+        run: node qa/v5/release-mode-matrix.mjs "${{ matrix.shard }}" 16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-release-mode-summary-${{ matrix.shard }}
+          path: qa/v5-release-mode-results/
+          if-no-files-found: warn
+          retention-days: 14
+  terminal-mortality-all-modes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Native and durable expected deaths, non-deaths, postmortem and XP invariants
+        run: |
+          node --input-type=module -e "import {runMortalityRegression} from './qa/v5/mortality-regression.mjs'; import {mkdir,writeFile} from 'node:fs/promises'; const r=await runMortalityRegression(); await mkdir('qa/v5-release-mortality',{recursive:true}); await writeFile('qa/v5-release-mortality/summary.json',JSON.stringify({sha:process.env.GITHUB_SHA,...r.summary},null,2)); console.log('ATRIA_RELEASE_MORTALITY '+JSON.stringify(r.summary));"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-release-mortality-summary
+          path: qa/v5-release-mortality/
+          if-no-files-found: warn
+          retention-days: 14
