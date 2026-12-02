@@ -136,16 +136,15 @@ for(const c of cases){
      'native closure and graph disagree');
     if(scenario.profile==='complication-rescue'){
      assert((run.complicationObservations||[]).length>0,'no manifested complication');
-     // An already CONFIRMED prophylactic/support treatment may satisfy a
-     // rescue when an episode manifests later. Do not require a redundant
-     // second administration just to label it an explicit "rescue action".
-     const complication=c.clinicalPolicy.complications[0];
-     const given=new Set((run.administrations||[]).map(row=>row.id));
-     assert((complication.rescueAllOf||[]).every(id=>given.has(id)),
-      'actual required rescue receipts absent after manifested episode');
-     if(complication.rescueAnyOf?.length)
-      assert(complication.rescueAnyOf.some(id=>given.has(id)),
-       'none of the native rescue alternatives was administered');
+     // The native evidence oracle checks EACH manifested episode, not just the
+     // first definition. It ties completed medications AND procedures to their
+     // patient/actor/event, confirmed nursing journey, order and recovery timing,
+     // or verifies an accepted receiver-owned definitive procedure handoff.
+     // A medication-only log cannot prove (or disprove) performed intubation.
+     assert.equal(run.integrityChecks?.complicationRescue,true,
+      'native per-episode rescue or receiver handoff receipts not verified');
+     assert(graph.read().covered.includes('rescue'),
+      'read-only graph did not observe native rescue evidence');
     }
    }else{
     assert.notEqual(run.outcome,'accepted-destination','wrong care received a safe handoff');
