@@ -1,0 +1,63 @@
+name: ATRIA V2 Private Local Platform
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - '.github/workflows/atria-v5-local-v2-platform.yml'
+      - 'qa/v5/local-v2-platform-browser.mjs'
+      - 'qa/v5/local-v2-personality.mjs'
+      - 'qa/v5/local-v2-content.mjs'
+      - 'qa/v5/local-v2-bootstrap.js'
+      - 'qa/v5/local-multiplayer-lab.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atria-v2-local-platform-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-personality-v2:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test qa/tests/patient-personality-metrics.test.mjs
+      - run: node qa/v5/local-v2-personality.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-v2-local-personality-summary
+          path: qa/v5-local-v2-personality-results/
+          if-no-files-found: warn
+          retention-days: 14
+  local-v2-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mode: [solo, apprentice, coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-local-v2" --no-save --ignore-scripts playwright@1.58.2
+      - name: Four V2 admissions, real monitor receipts, local recovery and frame cadence
+        env:
+          V5_LAB_MODE: ${{ matrix.mode }}
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-local-v2/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: node qa/v5/local-v2-platform-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-v2-local-platform-${{ matrix.mode }}
+          path: qa/v5-local-v2-platform-results/
+          if-no-files-found: warn
+          retention-days: 14
