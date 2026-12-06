@@ -360,7 +360,8 @@ dialog[data-panel="monitor"] #modalClose{position:relative;z-index:2;margin:0 0 
 .bedside-checklist-steps li[data-status="partial"]>span:first-child{color:#8ac2cd}
 .bedside-checklist>small{display:block;margin-top:8px;font-size:8px;line-height:1.3;color:#7da5a5}
 body.atria-keyboard-open .bedside-checklist{max-height:min(34dvh,230px);overflow:auto}
-@media(max-width:380px){.bedside-checklist{width:127px;padding:6px}.bedside-checklist-steps{gap:4px}}
+@media(max-width:600px){.bedside-checklist{width:clamp(108px,26.5vw,146px);background:rgba(5,29,37,.48);backdrop-filter:blur(3px)}}
+@media(max-width:380px){.bedside-checklist{padding:6px}.bedside-checklist-steps{gap:4px}}
 /* The diagnosis tag sits BESIDE the patient's feet and below the speech bubble. */
 .patient-clinical-actions{transform:none;width:max-content;max-width:150px;gap:0;
  filter:drop-shadow(0 3px 6px #0007);pointer-events:none}
