@@ -7,6 +7,7 @@ import {isSignalingEndpoint} from '../../src/v5/social/social-route-policy.js';
 import {createSqliteGuardStore} from './sqlite-guard-store.mjs';
 import {createDurableGuardAuthority} from '../../src/v5/server/durable-guard-authority.js';
 import {clinicalContent} from '../../src/v5/server/content.js';
+import {localV2Content} from './local-v2-content.mjs';
 import {createClinicalHttp,clinicalActorId} from '../../src/v5/server/clinical-http.js';
 import {publicAccount} from '../../src/v5/server/account-gateway.js';
 import {settleClinicalAccount} from '../../src/v5/server/clinical-reward.js';
@@ -16,7 +17,8 @@ import {observeRtcBrowser} from './rtc-diagnostics.mjs';
 import {COLLIDING_BROWSER_CLIENTS} from './presence-collision-fixture.mjs';
 
 export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now(),
- listenHost='127.0.0.1',listenPort=0,launchBrowser=true}={}){
+ listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false}={}){
+ if(localV2&&(!durable||accounts))throw Error('V2 local QA requires temporary durable store without accounts');
  const rtcDiagnostics=process.env.V5_QA_RTC_TRACE==='1',signalTrace=new Map();
  const collisionKeys=process.env.V5_QA_COLLIDING_CLIENTS==='1'?COLLIDING_BROWSER_CLIENTS:null;
  let contextIndex=0;
@@ -29,7 +31,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  const durableDir=durable?mkdtempSync(path.join(tmpdir(),'atria-durable-browser-')):null;
  const store=durable?createSqliteGuardStore(path.join(durableDir,'guards.sqlite')):null;
  const readContent=name=>JSON.parse(readFileSync(new URL('../../src/v5/content/'+name+'.json',import.meta.url),'utf8'));
- const content=durable?clinicalContent:null;
+ const content=durable?(localV2?localV2Content():clinicalContent):null;
  if(durable&&accounts)accounts.bindGuardStore(store);
  function clinicalRouteFor(identity){return createClinicalHttp({
   authority:createDurableGuardAuthority({store:identity?accounts.scopedGuardStore(identity):store,content,now}),
@@ -72,6 +74,11 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
+   if(localV2&&(pathname==='/__qa/v2-cases.json'||pathname==='/src/v5/app/main.js')){
+    const json=pathname.endsWith('.json');
+    const body=json?JSON.stringify(content.cases):readFileSync(new URL('./local-v2-bootstrap.js',import.meta.url));
+    recordRequest({path:pathname,status:200});res.writeHead(200,{'Content-Type':json?'application/json':'text/javascript','Cache-Control':'no-store'});res.end(body);return;
+   }
    if(pathname.startsWith('/api/')){
     const startedAt=Date.now();
     let raw='';for await(const chunk of req){raw+=chunk;if(!launchBrowser&&raw.length>1048576){res.writeHead(413);res.end('request too large');return;}}if(apiLatency)await new Promise(r=>setTimeout(r,apiLatency));

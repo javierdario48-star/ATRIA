@@ -1,5 +1,5 @@
 # ATRIA 5 · Laboratorio multijugador local
-Solo QA; no publicar este servidor, no abrir puertos del router, no usar datos ni credenciales reales. No sustituye Supabase/Vercel ni activa producción. Conserva un único motor, la interfaz real y la autoridad HTTP de guardia sobre SQLite temporal. El catálogo de servidor sigue siendo V1; las cuatro revisiones V2 permanecen en el laboratorio offline y requieren admisión antes de activación online.
+Solo QA; no publicar este servidor, no abrir puertos del router, no usar datos ni credenciales reales. No sustituye Supabase/Vercel ni activa producción. Conserva un único motor, la interfaz real y la autoridad HTTP de guardia sobre SQLite temporal. El laboratorio manual ahora selecciona únicamente las cuatro V2 en un catálogo aislado de QA; el servidor de producción conserva V1. La opción explícita --legacy-v1 recupera el laboratorio anterior. No activa las revisiones online.
 ## Inicio (Node.js 22)
 Desde la raíz del repositorio, rama `atria-5.0-core-rebuild-experimental`:
 ```sh
@@ -25,3 +25,6 @@ La puerta de humo comprueba servidor y capacidad clínica, no certifica partidas
 
 ## Menú de inicio manual
 Para una sesión sin opciones de línea de comandos: `node qa/v5/local-multiplayer-menu.mjs`. Elige computadora o red privada, interfaz y demora. El menú abre el navegador y muestra la dirección para otros dispositivos. El servidor permanece activo mientras la ventana esté abierta. El menú no certifica el juego ni instala Node.
+
+## Laboratorio de cuatro V2
+El inicio manual usa RESP-01, VARIX-001, CARD-08 y NEUR-01 exclusivamente, con el mismo contenido de candidatos en cliente y autoridad SQLite. El guardado de práctica tiene un espacio local distinto de V1. El bootstrap especial y el catálogo de QA se sirven solo desde el laboratorio; no se incluyen en el build público. Se conserva el límite de red privada, sin cuentas reales. En HTTP LAN algunas funciones de contexto seguro (micrófono, WebRTC según navegador) pueden estar limitadas. No confundir estas pruebas con publicación ni con una certificación de dispositivo físico.

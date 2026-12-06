@@ -74,10 +74,10 @@ export function readProfile(storage){
 }
 
 /** Exactly one owner for boot, input listeners, RAF and all mode transitions. */
-export async function createApplication({document,window,content,signal,offline=null}){
- const storage=scopedStorage(window.localStorage,offline?.storageScope||'');
- const sessionStorage=scopedStorage(window.sessionStorage,offline?.storageScope||'');
- const localGuardStore=createLocalGuardStore({storage,buildId:offline?.buildId||'modular-v5'});
+export async function createApplication({document,window,content,signal,offline=null,localLab=null}){
+ const storage=scopedStorage(window.localStorage,offline?.storageScope||localLab?.storageScope||'');
+ const sessionStorage=scopedStorage(window.sessionStorage,offline?.storageScope||localLab?.storageScope||'');
+ const localGuardStore=createLocalGuardStore({storage,buildId:offline?.buildId||localLab?.buildId||'modular-v5'});
  const playableIds=new Set(playableClinicalCaseIds(content.cases));
  const rootLifecycle=new Lifecycle(),scope=rootLifecycle.enter('application');
  const account=createAccountClient({window});
@@ -1098,7 +1098,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(world.snapshot().phase==='guard')return;
   if(['coop','competitive'].includes(draftMode))socialEnabled=true;
   let savedLocal=null,localSaveError=null;try{savedLocal=localGuardStore.read();}catch(error){localSaveError=error.message;}
-  open(`<h2>Hacer guardia</h2>${offline?'<p class="note">'+esc(offline.label)+' · Sin conexión. Aprendiz y Solitario disponibles; los modos de equipo requieren servidor.</p>':''}${savedLocal?'<p>Guardia local guardada: '+esc(savedLocal.savedAt)+' · '+esc(savedLocal.mode)+'</p><button class="primary" data-action="resume-local-guard">Retomar guardia guardada</button>':''}${localSaveError?'<p>Hay un guardado incompatible o dañado. Se conserva: '+esc(localSaveError)+'</p>':''}<p>Elegí la modalidad y el caso de práctica. ${savedLocal?'Una guardia nueva reemplazará este guardado cuando elijas Guardar y salir.':''}</p><div class="modes">
+  open(`<h2>Hacer guardia</h2>${offline?'<p class="note">'+esc(offline.label)+' · Sin conexión. Aprendiz y Solitario disponibles; los modos de equipo requieren servidor.</p>':localLab?'<p class="note">'+esc(localLab.label)+' · Cuatro casos V2; sin cuentas reales ni servicios externos.</p>':''}${savedLocal?'<p>Guardia local guardada: '+esc(savedLocal.savedAt)+' · '+esc(savedLocal.mode)+'</p><button class="primary" data-action="resume-local-guard">Retomar guardia guardada</button>':''}${localSaveError?'<p>Hay un guardado incompatible o dañado. Se conserva: '+esc(localSaveError)+'</p>':''}<p>Elegí la modalidad y el caso de práctica. ${savedLocal?'Una guardia nueva reemplazará este guardado cuando elijas Guardar y salir.':''}</p><div class="modes">
    <button class="mode ${draftMode==='apprentice'?'active':''}" data-mode="apprentice"><b>Aprendiz</b><small>Con Dr. Vega. Navegación disponible; tutor clínico en migración.</small></button>
    <button class="mode ${draftMode==='solo'?'active':''}" data-mode="solo"><b>Solitario</b><small>Explorá el hospital con los recursos originales.</small></button>
    <button class="mode ${draftMode==='coop'?'active':''}" data-mode="coop"><b>Cooperativo</b><small>2–4 médicos comparten la misma atención.</small></button>

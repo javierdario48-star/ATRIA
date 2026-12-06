@@ -26,3 +26,19 @@ test('manual harness serves the built game and native durable API without launch
   assert.equal(value.durable,true);assert.equal(value.clinicalEnabled,true);assert.equal(value.kind,'qa-sqlite-cas');
  }finally{await lab.close();}
 });
+
+
+test('manual V2 lab is isolated from the normal server catalog and disallows real accounts',async()=>{
+ assert.equal(labOptions([],interfaces).localV2,true);assert.equal(labOptions(['--legacy-v1'],interfaces).localV2,false);
+ await assert.rejects(browserHarness({launchBrowser:false,localV2:true}),/temporary durable store/);
+ const lab=await browserHarness({launchBrowser:false,durable:true,localV2:true});
+ try{
+  const result=await fetch(lab.url+'/__qa/v2-cases.json');assert.equal(result.status,200);
+  const cases=await result.json();assert.deepEqual(cases.map(c=>c.id).sort(),['CARD-08','NEUR-01','RESP-01','VARIX-001']);
+  assert(cases.every(c=>c.clinicalRevision==='v2-candidate'&&c.clinicalGraph));
+  assert.match(await(await fetch(lab.url+'/src/v5/app/main.js')).text(),/v2-lan-qa/);
+  assert.deepEqual(await(await fetch(lab.url+'/api/account/session')).json(),{account:null,enabled:false});
+ }finally{await lab.close();}
+ const normal=await browserHarness({launchBrowser:false,durable:true});
+ try{assert.equal((await fetch(normal.url+'/__qa/v2-cases.json')).status,404);}finally{await normal.close();}
+});

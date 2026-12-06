@@ -134,8 +134,18 @@ test('single-transcript witness uncertainty and removal of an authored speaker l
  const valid=validateDialogueSources(evidence,c,p,'No sé.');assert.deepEqual(valid.failures,[]);assert.equal(valid.verified,0);assert.equal(valid.unavailable,1);
  const forged={...evidence,facts:[{...evidence.facts[0],canonical:'Recibió 500 mg de aspirina.',spoken:'Recibió 500 mg de aspirina.'}]};
  assert.equal(validateDialogueSources(forged,c,p,forged.facts[0].spoken).failures.length,1);
- const fact={id:'interview:symptoms',canonical:'Familiar: Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.',spoken:'Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.'};
+ const fact={id:'interview:symptoms',source:'indirect-history:native.patient-profile.symptoms',canonical:'Familiar: Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.',spoken:'Lleva más de diez minutos convulsionando y no volvió a despertarse entre los episodios.'};
  const quality=spoken=>interviewQuality({rows:[{answer:spoken,evidence:{facts:[{...fact,spoken}]}}]});
  assert.deepEqual(quality(fact.spoken).failures,[]);
  assert(quality(fact.spoken.replace('no volvió','volvió')).failures.some(x=>x.startsWith('changed-clinical-content')));
+});
+
+
+test('a source label retained in the actual utterance does not cause a false clinical mismatch',()=>{
+ const canonical='Familiar: Tiene debilidad del brazo izquierdo desde hace 80 minutos.';
+ const check=(spoken,source)=>interviewQuality({rows:[{answer:spoken,evidence:{facts:[{id:'interview:symptoms',source,canonical,spoken}]}}]}).failures;
+ assert.deepEqual(check(canonical,'native.patient-profile.symptoms'),[]);
+ assert.deepEqual(check(canonical.slice(10),'indirect-history:native.patient-profile.symptoms'),[]);
+ assert(check(canonical.slice(10),'native.patient-profile.symptoms').some(x=>x.startsWith('changed-clinical-content')));
+ assert(check(canonical.replace('80','90'),'indirect-history:native.patient-profile.symptoms').some(x=>x.startsWith('changed-number')));
 });
