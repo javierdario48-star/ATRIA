@@ -266,7 +266,7 @@ export async function createApplication({document,window,content,signal,offline=
  const clinicalUI=createClinicalInterface({document,session:()=>guardSession,open,close,send:(text,options)=>submitText(text,{...options,clinical:true}),notify:toast,cases:content.cases,
   onTalk:uid=>selectRecipient('patient',uid),therapies:content.therapies,revealDiagnosis,
    onMonitorOpen:()=>hospitalAudio.cue('monitorOpen')});
- const social=createCooperativeLink({window,profile,onAccount:value=>account.accept(value),
+ const social=createCooperativeLink({window,profile,storageOverride:localLab?storage:null,onAccount:value=>account.accept(value),
   onSocial:()=>{if(destroyed)return;const s=social.state();renderNotifications(s);if(world.snapshot().phase==='lobby'){
    if(s.user){profile={...profile,id:s.user.id};world.setSocialIdentity(s.user.id);}world.showLobbyPlayers(s.roster.filter(p=>!p.status||p.status==='disponible'),window.performance.now());renderLobbyMessages(s);renderSocialLists();
    if(dialog.open&&dialog.dataset.panel==='lobby-person'&&selectedLobbyPlayerId){
@@ -330,18 +330,21 @@ export async function createApplication({document,window,content,signal,offline=
   const doctor=s.roster.find(x=>x.userId===id);
   return JSON.stringify([friendStatus(s,id),doctor?doctor.status||'disponible':'desconectado']);
  }
- async function showLobbyPlayerCard(userId){
+ async function showLobbyPlayerCard(userId,walkPoint=null){
+  // Keep profile access and an explicit route to a tile occupied by a colleague.
+  const moveAction=world.snapshot().phase==='guard'&&Array.isArray(walkPoint)&&walkPoint.length===2&&walkPoint.every(Number.isFinite)?
+   '<div class="actions"><button data-action="walk-under-doctor" data-x="'+walkPoint[0]+'" data-y="'+walkPoint[1]+'">Caminar hasta este punto</button></div>':'';
   const state=social.state(),person=state.roster.find(x=>x.userId===userId);
   const cardState=lobbyCardState(state,userId);
   selectedLobbyPlayerId=userId;selectedLobbyCardState=cardState;
-  open('<p role="status">Cargando perfil…</p>','lobby-person');
+  open('<p role="status">Cargando perfil…</p>'+moveAction,'lobby-person');
   try{const p=await social.readPlayerProfile(userId);
    if(!dialog.open||dialog.dataset.panel!=='lobby-person'||selectedLobbyPlayerId!==userId||selectedLobbyCardState!==cardState)return;
    open(playerProfileCardHTML(p,{friendship:friendStatus(social.state(),userId),canInvite:world.snapshot().phase==='lobby',
-    cases:content.cases.filter(c=>playableIds.has(c.id))}),'lobby-person');
+    cases:content.cases.filter(c=>playableIds.has(c.id))})+moveAction,'lobby-person');
    renderer.drawAvatar(ui('socialProfileAvatar'),{color:p.scrubColor,sex:p.sex});
   }catch(error){if(dialog.open&&dialog.dataset.panel==='lobby-person'&&selectedLobbyPlayerId===userId&&selectedLobbyCardState===cardState){
-   if(person)open('<h2>'+esc(person.name)+'</h2><p>Perfil no disponible en este momento.</p><div class="actions"><button data-action="close">Cerrar</button></div>','lobby-person');
+   if(person||moveAction)open('<h2>'+esc(person?.name||'Médico')+'</h2><p>Perfil no disponible en este momento.</p><div class="actions"><button data-action="close">Cerrar</button></div>'+moveAction,'lobby-person');
    else {close();toast(error.message);}
   }}
  }
@@ -893,7 +896,8 @@ export async function createApplication({document,window,content,signal,offline=
      mode:s.mode,patient:clinical?.caseReward?{...clinical.patient,closure:clinical.caseReward}:clinical?.patient,
      players:s.mode==='competitive'?(social.state().room?.members||[]).map(p=>({id:p.userId,name:p.name})):[],
      ownerId:clinical?.competition?.ownerId||null,
-     outcomes:clinical?.shift?.outcomes||localShift.outcomes(),penalties:scorePenalties}));
+     outcomes:clinical?.shift?.outcomes||localShift.outcomes(),penalties:scorePenalties,
+      hintCount:clinical?.readOnly||clinical?.canEdit===false?0:clinical?.hintCount}));
     if(score!==scoreMarkup){scoreHost.innerHTML=score;scoreMarkup=score;}
    }else{scoreMarkup='';scoreHost.replaceChildren();}
   }
@@ -1238,7 +1242,7 @@ export async function createApplication({document,window,content,signal,offline=
   }
   if(world.snapshot().phase==='guard'){
    const other=world.snapshot().others.find(p=>Math.hypot(p.x-x,p.y-y)<=22);
-   if(other){void showLobbyPlayerCard(other.id);return;}
+   if(other){void showLobbyPlayerCard(other.id,[x,y]);return;}
   }
   document.activeElement?.blur?.();pendingPatientAction=null;patientWheel.hide();close();
   if(!world.target(x,y))toast('No hay una ruta disponible.');
@@ -1468,6 +1472,12 @@ export async function createApplication({document,window,content,signal,offline=
   if(selectGuardBanner(dialog,button))return;
   if(button.dataset.mode){if(!['coop','competitive'].includes(button.dataset.mode))cancelSharedIntent();draftMode=button.dataset.mode;guardSetup({inspect:false});}
   if(button.dataset.action==='inspect-player'){showLobbyPlayerCard(button.dataset.user);return;}
+   if(button.dataset.action==='walk-under-doctor'){
+    const x=Number(button.dataset.x),y=Number(button.dataset.y);
+    if(world.snapshot().phase!=='guard'||!Number.isFinite(x)||!Number.isFinite(y))return;
+    close();cancelReceptionAssignment();pendingPatientAction=null;
+    if(!world.target(x,y))toast('No hay una ruta disponible.');return;
+   }
   if(button.dataset.action==='add-friend'||button.dataset.action==='accept-friend'){
    try{
     if(button.dataset.action==='accept-friend')await social.acceptFriend(button.dataset.user);

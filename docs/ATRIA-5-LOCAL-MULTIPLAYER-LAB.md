@@ -28,3 +28,8 @@ Para una sesión sin opciones de línea de comandos: `node qa/v5/local-multiplay
 
 ## Laboratorio de cuatro V2
 El inicio manual usa RESP-01, VARIX-001, CARD-08 y NEUR-01 exclusivamente, con el mismo contenido de candidatos en cliente y autoridad SQLite. El guardado de práctica tiene un espacio local distinto de V1. El bootstrap especial y el catálogo de QA se sirven solo desde el laboratorio; no se incluyen en el build público. Se conserva el límite de red privada, sin cuentas reales. En HTTP LAN algunas funciones de contexto seguro (micrófono, WebRTC según navegador) pueden estar limitadas. No confundir estas pruebas con publicación ni con una certificación de dispositivo físico.
+
+### Navegación y experiencia
+El perfil de otro médico que ocupa una baldosa en guardia conserva su acceso y ahora ofrece «Caminar hasta este punto». La prueba de movimiento debe confirmar el mismo destino y la llegada real de la autoridad. El HUD muestra el descuento acumulado de pistas del paciente activo sin volver a descontarlo del saldo de XP. Los guardados de práctica, identidad social y órdenes pendientes del laboratorio V2 se separan de V1. Las pruebas de navegador y el rendimiento emulado no sustituyen una partida física de 24 minutos.
+
+En Windows, doble clic en `qa/v5/start-atria-v2.cmd` desde la copia del repositorio (Node 22+ instalado). En macOS/Linux, abrir `qa/v5/start-atria-v2.sh` mediante el intérprete de shell. Ambos inician el menú privado; no instalan paquetes ni despliegan nada.

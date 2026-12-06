@@ -56,10 +56,14 @@ export async function walk(p,lastX=144,lastY=420){
    // Dismiss only that known social surface; clinical dialogs remain failures.
    // Keep the same destination, physical input and authoritative arrival gate.
    if(await p.evaluate(()=>{const el=document.getElementById('modal');return !!el?.open&&el.dataset.panel==='lobby-person';})){
-    await p.locator('#modalClose').click();
-    const local=(await state(p)).player;
-    if(Math.hypot(local.x-goal[0],local.y-goal[1])>=3)
-     await p.waitForFunction(aim=>!atriaV5.snapshot().others.some(d=>Math.hypot(d.x-aim.x,d.y-aim.y)<=22),aim);
+    const move=p.locator('[data-action="walk-under-doctor"]');
+    if(await move.count())await move.click();
+    else {
+     await p.locator('#modalClose').click();
+     const local=(await state(p)).player;
+     if(Math.hypot(local.x-goal[0],local.y-goal[1])>=3)
+      await p.waitForFunction(aim=>!atriaV5.snapshot().others.some(d=>Math.hypot(d.x-aim.x,d.y-aim.y)<=22),aim);
+    }
    }
    lastPoint=point;lastPlayer=(await state(p)).player;
    targetAccepted=!!lastPlayer.target&&Math.hypot(lastPlayer.target[0]-goal[0],lastPlayer.target[1]-goal[1])<3||

@@ -68,6 +68,7 @@ try{for(const [name,options] of [['desktop',{viewport:{width:1120,height:800}}],
   await hint.waitFor({state:'visible'});
   await hint.click();
   await page.locator('#vegaClinicalHint').waitFor({state:'visible'});await page.waitForFunction(()=>atriaV5.snapshot().clinical.hintCount===1);
+  await page.waitForFunction(()=>document.getElementById('guardScoreboard')?.textContent?.includes('−5% XP de este caso'));
   await page.locator('#vegaClinicalHint button').click();
   phase='real care';
   for(const text of ['¿Desde cuándo?','¿Antecedentes?','¿Tiene alergias?','¿Con quién vive?',
@@ -100,6 +101,7 @@ try{for(const [name,options] of [['desktop',{viewport:{width:1120,height:800}}],
   await page.locator('[data-action="resume-local-guard"]').click();await page.waitForFunction(()=>atriaV5.snapshot().phase==='guard');
   const recovered=await state();assert.equal(recovered.patient.uid,uid);assert.equal(recovered.hintCount,1);
   assert.equal(recovered.progress.penalties.length,1);assert.equal(recovered.patient.diagnosis,saved.sessions[0].patient.diagnosis);
+  await page.waitForFunction(()=>document.getElementById('guardScoreboard')?.textContent?.includes('−5% XP de este caso'));
   phase='nursing confirmation';
   await page.waitForFunction(()=>atriaV5.snapshot().clinical.patient.administrationLog.some(x=>x.id==='amoxicillin'),null,{timeout:90000});
   // A seeded setback needs real oxygen administration and native recovery.

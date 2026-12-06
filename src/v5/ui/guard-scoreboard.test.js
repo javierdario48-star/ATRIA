@@ -64,3 +64,11 @@ test('net guard experience is earned XP minus native penalties',()=>{
   outcomes:[{...outcome,ownerId:'doctor'}],penalties});
  assert.equal(competitive.players[0].xp,33);assert.equal(competitive.players[1].xp,0);
 });
+
+
+test('confirmed hints are visible before closure but never deducted twice from settled guard XP',()=>{
+ const patient={uid:'P',caseEnded:false},outcomes=[{patientUid:'old',closed:true,survived:true,score:80,xp:90}];
+ const m=guardScoreModelV5({mode:'solo',patient,outcomes,hintCount:2});assert.equal(m.xp,90);assert.match(guardScoreboardHTML(m),/Pistas 2.*−10% XP de este caso/);
+ assert.doesNotMatch(guardScoreboardHTML(guardScoreModelV5({mode:'solo',patient:{...patient,caseEnded:true},outcomes,hintCount:2})),/Pistas 2/);
+ const saturated=guardScoreModelV5({mode:'apprentice',patient,hintCount:23});assert.equal(saturated.currentHintPenalty,100);
+});
