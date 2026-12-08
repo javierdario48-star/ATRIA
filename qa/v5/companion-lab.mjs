@@ -11,7 +11,11 @@ import {spawn} from 'node:child_process';
 import {createInterface} from 'node:readline/promises';
 import {networkInterfaces} from 'node:os';
 import {validateLabHost} from './local-multiplayer-lab.mjs';
-const rl=createInterface({input:process.stdin,output:process.stdout});let args=[],count=2;
+const cloud=process.argv.includes('--codespace');
+if(cloud&&(process.env.CODESPACES!=='true'||!process.env.CODESPACE_NAME||!process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN))throw Error('Use --codespace only inside GitHub Codespaces.');
+let args=[],count=2;
+if(!cloud){
+const rl=createInterface({input:process.stdin,output:process.stdout});
 try{
  console.log('ATRIA V2 | Guardias con compañeros virtuales');
  count=Number((await rl.question('¿Cuántos compañeros? 1 o 2 [2]: ')).trim()||'2');
@@ -26,6 +30,8 @@ try{
   args=['--host',host,'--allow-lan'];
  }
 }finally{rl.close();}
+}
+// Codespaces uses the private forwarded port; both bots connect via loopback.
 const options=labOptions(args);await buildV5();
 const audit=createCompanionAudit(),out=resolve('qa/v5-companion-results');
 await mkdir(out,{recursive:true});let h;const bots=[],browsers=[],contexts=[];
@@ -49,7 +55,11 @@ try{
  }
  timer=setInterval(()=>void report().catch(e=>console.error('Informe:',e.message)),3000);
  console.log('\nABRE '+h.url+'\nMartín y '+(count===2?'Lucía están':'su cliente está')+' en el lobby. Agregalos como amigos e invitalos. En Equipo: «Martín, toma signos» o «Lucía, pedí hemograma».\nSin latencia artificial. Ctrl+C para terminar y guardar informe. Solo red privada de confianza.');
+ if(cloud){
+  console.log('\nABRE EN TU TELÉFONO (puerto 8080 PRIVADO, misma cuenta GitHub):\nhttps://'+process.env.CODESPACE_NAME+'-8080.'+process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN+'\nNo cambies la visibilidad a Public. Al terminar, Ctrl+C y detén el Codespace desde github.com/codespaces.');
+ }else{
  const opener=process.platform==='win32'?['explorer.exe',[h.url]]:process.platform==='darwin'?['open',[h.url]]:['xdg-open',[h.url]];
  try{const child=spawn(opener[0],opener[1],{detached:true,stdio:'ignore'});child.on('error',()=>{});child.unref();}catch{}
+ }
  await report();
 }catch(e){console.error('ATRIA compañeros:',e.message);process.exitCode=1;await stop();}
