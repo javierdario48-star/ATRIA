@@ -1,0 +1,33 @@
+name: ATRIA V2 Interactive Companions
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - '.github/workflows/atria-v5-companions.yml'
+      - 'qa/v5/companion-*.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  actual-three-clients:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test qa/v5/companion-intents.test.mjs
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-companions" --no-save --ignore-scripts playwright@1.58.2
+      - run: node qa/v5/companion-browser-smoke.mjs
+        env:
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-companions/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-companion-observations
+          path: qa/v5-companion-results/
+          if-no-files-found: warn
+          retention-days: 14
