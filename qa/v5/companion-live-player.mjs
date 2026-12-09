@@ -8,8 +8,8 @@ import {companions} from './companion-intents.mjs';
 import {observeCompanionClient} from './companion-player.mjs';
 import {createCompanionAudit} from './companion-audit.mjs';
 import {clickHudAction} from './hud-actions.mjs';
-export async function runLivePlayer({browser,url,audit=createCompanionAudit(),name='Jugador QA',afterEnter=async()=>{}}){
- const checks=[];let stage='inicio',room=null;
+export async function runLivePlayer({browser,url,audit=createCompanionAudit(),name='Jugador QA',afterEnter=async()=>{},presenceTimeout=45000}){
+ const checks=[];let stage='inicio',room=null,availability=null;
  const ok=label=>{checks.push(label);console.log('OK: '+label);};
  const ctx=await browser.newContext({viewport:{width:1280,height:960}});
  try{
@@ -18,14 +18,24 @@ export async function runLivePlayer({browser,url,audit=createCompanionAudit(),na
   await human.locator('#playerName').fill(name);await human.locator('#enterButton').click();
   await afterEnter();
   stage='presencia de ambos compañeros';
-  await human.waitForFunction(names=>names.every(name=>atriaV5.snapshot().others.some(x=>x.name===name)),companions.map(x=>x.name),{timeout:45000});
+  try{
+   await human.waitForFunction(names=>names.every(name=>atriaV5.snapshot().others.some(x=>x.name===name)),companions.map(x=>x.name),{timeout:presenceTimeout});
+  }catch(error){
+   // A doctor in a previous guard may be absent from the lobby roster.
+   // This is a precondition failure, not proof of a network or engine defect.
+   const visiblePeers=await human.evaluate(()=>atriaV5.snapshot().others.map(x=>x.name)).catch(()=>[]);
+   let directory=[];
+   try{await clickHudAction(human,'peopleButton');directory=await human.locator('#lobbyContacts [data-action="inspect-player"]').allTextContents();}catch{}
+   availability=companions.map(bot=>({name:bot.name,visibleInLobby:visiblePeers.includes(bot.name),contact:directory.find(row=>row.startsWith(bot.name+' · '))||null}));
+   throw Error('Compañeros no disponibles en el lobby. Pueden estar en una guardia previa o desconectados. '+JSON.stringify(availability));
+  }
   ok('Ambos compañeros visibles desde un cliente nuevo');
   stage='amistades';
   for(const bot of companions){
    await clickHudAction(human,'peopleButton');
    const contact=human.locator('#lobbyContacts [data-action="inspect-player"]').filter({hasText:bot.name});
    await contact.waitFor({timeout:15000});
-   assert.match(await contact.innerText(),/disponible/,'El compañero debe estar libre en el lobby: '+bot.name);
+   assert.match(await contact.innerText(),/ · disponible(?: · Amigo)?$/,'El compañero debe estar libre en el lobby: '+bot.name);
    await contact.click();
    await human.locator('[data-action="add-friend"]').click();await human.locator('#modalClose').click();
    await clickHudAction(human,'peopleButton');
@@ -56,7 +66,7 @@ export async function runLivePlayer({browser,url,audit=createCompanionAudit(),na
   assert.deepEqual(audit.report().findings,[]);
   return {passed:true,checks,room,audit:audit.report(),note:'Solo comprueba el recorrido descrito; no certifica cierres, muerte, XP ni WAN.'};
  }catch(error){
-  return {passed:false,stage,error:String(error.message).slice(0,500),checks,room,audit:audit.report()};
+  return {passed:false,stage,error:String(error.message).slice(0,700),checks,room,availability,audit:audit.report()};
  }finally{await ctx.close().catch(()=>{});}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){

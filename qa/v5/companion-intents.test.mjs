@@ -26,3 +26,9 @@ test('audit only compares same shared patient and authoritative epoch, and disti
  a.botIssue('A','selector','Timeout');assert.equal(a.report().findings.length,1);
  a.error('A','TypeError');assert.equal(a.report().findings.length,2);
 });
+
+test('bot limitations survive a long stream of sync observations',()=>{
+ const a=createCompanionAudit();a.botIssue('Martín','reception','Timeout');
+ for(let i=0;i<2800;i++)a.event('same-epoch-comparison','Martín',{epoch:i});
+ const r=a.report();assert.equal(r.coverage['bot-limitation'],1);assert.equal(r.botIssues[0].stage,'reception');assert.equal(r.botIssues[0].message,'Timeout');assert(!r.recentEvents.some(x=>x.kind==='bot-limitation'));assert.deepEqual(r.findings,[]);
+});

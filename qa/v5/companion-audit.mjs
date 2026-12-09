@@ -6,13 +6,13 @@ function common(p){
   administrations:sorted((p.administrationLog||[]).map(a=>[a.id,a.sourceEventId??null,a.actorId??null]))};
 }
 export function createCompanionAudit({now=()=>new Date().toISOString()}={}){
- const events=[],findings=[],coverage={},epochs=new Map(),seen=new Set(),actors=new Map();
+ const events=[],findings=[],botIssues=[],coverage={},epochs=new Map(),seen=new Set(),actors=new Map();
  const add=(kind,actor,detail={})=>{coverage[kind]=(coverage[kind]||0)+1;events.push({at:now(),kind,actor,...detail});if(events.length>1500)events.shift();};
  function finding(kind,actor,detail){const key=JSON.stringify([kind,actor,detail]);if(seen.has(key))return;seen.add(key);findings.push({at:now(),kind,actor,...detail});}
  return Object.freeze({
   event:add,
   error(actor,message){finding('browser-error',actor,{message:String(message).slice(0,300)});},
-  botIssue(actor,stage,message){add('bot-limitation',actor,{stage,message:String(message).slice(0,240)});},
+  botIssue(actor,stage,message){const detail={stage,message:String(message).slice(0,400)};add('bot-limitation',actor,detail);botIssues.push({at:now(),actor,...detail});if(botIssues.length>100)botIssues.shift();},
   response(actor,status,body,request){
    if(status>=500){finding('server-http-error',actor,{status,action:request?.action??null});return;}
    if(status!==200||!body?.clinical)return;
@@ -37,6 +37,6 @@ export function createCompanionAudit({now=()=>new Date().toISOString()}={}){
    if(mode==='competitive'&&c.canEdit===false&&p.administrationLog?.length)
     finding('competitive-private-record-visible',actor,{room,patient:p.uid,epoch:body.epoch});
   },
-  report(){return {kind:'ATRIA local companion QA',network:'real local HTTP, no injected delay',scope:'observed browser and API events only; not production certification',coverage:{...coverage},findings:structuredClone(findings),recentEvents:structuredClone(events)};}
+  report(){return {kind:'ATRIA local companion QA',network:'real local HTTP, no injected delay',scope:'observed browser and API events only; not production certification',coverage:{...coverage},findings:structuredClone(findings),botIssues:structuredClone(botIssues),recentEvents:structuredClone(events)};}
  });
 }

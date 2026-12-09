@@ -24,6 +24,18 @@ try{
  assert(report.coverage['companion-task-receipt']>=2);
  assert.deepEqual(report.findings,[]);
  console.log('ATRIA COMPANIONS PASS '+JSON.stringify(report.coverage));
+ // Reproduce a second independent player arriving while the companions
+ // are still attending the previous guard. Never remove them or mutate
+ // the room in order to satisfy a test precondition.
+ await Promise.all(bots.map(b=>b.page.waitForFunction(()=>atriaV5.snapshot().phase==='guard')));
+ const repeat=await runLivePlayer({browser:h.browser,url:h.url,name:'Segundo QA',presenceTimeout:8000});
+ assert.equal(repeat.passed,false,'busy companions must not be pulled out of another guard');
+ assert.equal(repeat.stage,'presencia de ambos compañeros');
+ assert.equal(repeat.availability.length,2);
+ assert(repeat.availability.every(x=>!x.visibleInLobby));
+ await mkdir(out,{recursive:true});
+ await writeFile(out+'/busy-companions.json',JSON.stringify(repeat,null,2)+'\n');
+ console.log('ATRIA BUSY COMPANIONS DIAGNOSTIC PASS '+JSON.stringify(repeat.availability));
 }finally{
  for(const c of contexts)await c.close().catch(()=>{});
  await Promise.allSettled(bots.map(b=>b.stop()));
