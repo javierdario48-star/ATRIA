@@ -40,3 +40,7 @@ Rama exclusiva: `atria-5.0-core-rebuild-experimental`. V4 es referencia históri
 - Hay **siete ejecutores clínicos** registrados explícitamente en `src/v5/content/clinical-cases.js`: CIRR, APP, CHOLANG, CHOLE, PERI-SEC, PERI-PBE y PERI-TER. No inferir disponibilidad de otros casos por su presencia en el catálogo.
 - Las pruebas de navegador pueden descubrir conflictos entre el botón flotante de diagnóstico y los toques de movimiento. El diseño debe resolverlos geométricamente; nunca se deben forzar clics a través de controles visibles.
 - Las pruebas de CI y el Preview deben reportarse por separado. Un despliegue READY no equivale a jugabilidad clínica certificada.
+
+
+## Checkpoint 4: frontera de presentación
+`ui/guard-conversation-presenter.js` proyecta transcript, burbujas y audio, con memoria de presentación explícita; no emite órdenes. `ui/guard-setup-view.js` construye el menú; no inicia guardias. `ui/guard-scoreboard-presenter.js` mantiene sólo caché HTML del modelo de marcador ya existente. `app/player-profile-storage.js` conserva claves y fallback. La autoridad, listeners, timers, progreso, conexión y checkpoints no cambian. En contenido, `v2-graph-schema.js` centraliza estructura/validación de autoría sin imponer orden clínico. Consultar [guía V2](../clinical/ATRIA-V2-GRAPH-AUTHORING.md). El punto histórico sobre siete ejecutores no equivale a siete casos jugables: hoy el catálogo certificado tiene 55 IDs y se deben consultar sus registros actuales.

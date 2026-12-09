@@ -6,3 +6,6 @@ Trabajar únicamente en `atria-5.0-core-rebuild-experimental`; no tocar `main` n
 
 ## Continuidad obligatoria
 Leer también [docs/ATRIA-V2-CONTINUIDAD.md](docs/ATRIA-V2-CONTINUIDAD.md) para alcance, versiones, decisiones, pruebas y bloqueos. No confundir evidencia de un SHA con otro. No desplegar ni activar candidatos sin autorización y puertas de calidad. Para nuevas revisiones reutilizar `src/v5/content/packs/v2-revision-template.js`; las reglas clínicas se declaran en datos, nunca en una bifurcación por ID del motor.
+
+
+Para toda nueva candidata, aplicar [guía operativa V2 de diagramas](docs/clinical/ATRIA-V2-GRAPH-AUTHORING.md). La plantilla y el validador de estructura son obligatorios; una ilustración o una compilación no constituyen evidencia clínica. Mantener límites de arquitectura en [docs/v5/architecture-boundaries.md](docs/v5/architecture-boundaries.md).

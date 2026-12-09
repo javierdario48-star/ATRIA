@@ -2,7 +2,8 @@ import {createClinicalHintPresenter,createVegaHintCard} from '../ui/clinical-hin
 import {FrameScheduler} from '../../app/frame-scheduler.js';
 import {Lifecycle} from '../../app/lifecycle.js';
 import {createWorld} from './world.js';
-import {SCRUB_COLORS,AVATAR_SEXES} from './avatar-appearance.js';
+import {SCRUB_COLORS} from './avatar-appearance.js';
+import {PROFILE_KEY,readProfile} from './player-profile-storage.js';
 import {createHospitalRenderer} from '../render/hospital.js';
 import {createAvatarCreator} from '../ui/avatar-creator.js';
 import {createWelcomeFlow} from '../ui/welcome-flow.js';
@@ -12,7 +13,7 @@ import {isExaminationCommand} from '../clinical/exam-contract.js';
 import {formatGuardTime} from '../ui/guard-time.js';
 import {playableClinicalCaseIds} from '../content/clinical-cases.js';
 import {eligibleGuardCases,guardCaseSequence} from '../clinical/guard-selection-policy.js';
-import {renderGuardBanners,refreshGuardBanners,selectGuardBanner} from '../ui/guard-banners.js';
+import {refreshGuardBanners,selectGuardBanner} from '../ui/guard-banners.js';
 import {createCooperativeLink} from '../social/cooperative-link.js';
 import {createAccountClient} from '../social/account-client.js';
 import {awaitAbortable} from '../core/abortable-operation.js';
@@ -30,33 +31,31 @@ import {createDirectPatientSelection,directPatientIntent,resolveClinicalMessageT
 import {createReceptionOnboarding} from '../ui/reception-onboarding.js';
 import {createShiftFlow,receptionAcuity} from '../clinical/shift-flow.js';
 import {receptionBoardHTML,updateReceptionBoard} from '../ui/reception-board.js';
-import {canHearWardDoctor,canHearWardPatient} from '../ui/spatial-ward-speech.js';
+import {canHearWardDoctor} from '../ui/spatial-ward-speech.js';
 import {createAtriaKeyboard} from '../ui/atria-keyboard.js';
 import {createHospitalAudio} from '../ui/hospital-audio.js';
 import {uiSoundForTarget,uiSoundForChange} from '../ui/ui-sound-policy.js';
 import {audioSettingsHTML,renderMusicToggle} from '../ui/audio-settings.js';
 import {createChatTranscript} from '../ui/chat-transcript.js';
-import {createGuardChannelView,guardActivityRows,guardTurnDialogHTML} from '../ui/guard-communication-view.js';
+import {createGuardChannelView,guardTurnDialogHTML} from '../ui/guard-communication-view.js';
 import {createGuardSpeechMemory} from '../ui/guard-speech-memory.js';
-import {visibleWardChatRows,createWardChatHistory} from '../ui/guard-chat-view.js';
+import {createWardChatHistory} from '../ui/guard-chat-view.js';
 import {clinicalCompletions,spellingSuggestions} from '../ui/clinical-autocomplete.js';
 import {createClinicalInterface} from '../ui/clinical-controller.js';
 import {clinicalWorkflow} from '../ui/clinical-workflow.js';
-import {publicClinicalText,activeNurseGuidance,selectNurseGuidance,
- finalNurseMessage,visibleClinicalRows} from '../ui/guard-message-policy.js';
+import {presentGuardConversation} from '../ui/guard-conversation-presenter.js';
 import {caseDebriefHTML} from '../ui/case-debrief.js';
-import {guardScoreModelV5,guardScoreboardHTML} from '../ui/guard-scoreboard.js';
+import {createGuardScoreboardPresenter} from '../ui/guard-scoreboard-presenter.js';
 import {createPatientActionWheel} from '../ui/patient-actions.js';
 import {createUnassignedPatientGlow,suggestedBedsideAction} from '../ui/bedside-guidance.js';
 import {createPatientClinicalOverlay} from '../ui/diagnostic-impression.js';
 import {createClinicalChecklist} from '../ui/clinical-checklist.js';
+import {guardSetupHTML} from '../ui/guard-setup-view.js';
 import {createLobbyDirectory} from '../ui/lobby-directory.js';
 import {playerProfileCardHTML} from '../ui/player-profile-card.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const PROFILE_KEY='atria.v5.profile.v1';
 const PROGRESS_KEY='atria.v5.progress.v1';
-const supportedColors=new Set(SCRUB_COLORS);
 const clinicalRejectionMessages=Object.freeze({
  'approach-patient-to-claim':'Acercate a una cama para hablar con ese paciente.',
  'ambiguous-patient-selection':'Hay varios pacientes cerca. Tocá la cama que querés atender.',
@@ -66,12 +65,7 @@ const clinicalRejectionMessages=Object.freeze({
  'patient-not-active':'La atención ya finalizó. El mensaje no se ejecutó.',
  'shift-ended':'La guardia finalizó. El mensaje no se ejecutó.'
 });
-export function readProfile(storage){
- try{
-  const saved=JSON.parse(storage.getItem(PROFILE_KEY)||storage.getItem('clinicalShift.profile.v1')||'null');
-  return {name:String(saved?.name||'Médico').slice(0,32),scrubColor:supportedColors.has(saved?.scrubColor)?saved.scrubColor:'navy',sex:AVATAR_SEXES.includes(saved?.sex)?saved.sex:'male'};
- }catch{return {name:'Médico',scrubColor:'navy',sex:'male'};}
-}
+export {readProfile} from './player-profile-storage.js';
 
 /** Exactly one owner for boot, input listeners, RAF and all mode transitions. */
 export async function createApplication({document,window,content,signal,offline=null,localLab=null}){
@@ -181,7 +175,7 @@ export async function createApplication({document,window,content,signal,offline=
  listen(vegaHintCard.close,'click',()=>clinicalHintPresenter.cancel());
 
  const lobbyDirectory=createLobbyDirectory({document,escape:esc});
- let scoreMarkup='';
+ const presentScoreboard=createGuardScoreboardPresenter(ui('guardScoreboard'));
  // Unsupported catalog cases remain navigable, but subsequent arrivals rotate
  // only among cases with certified clinical executors.
  const localShift=createLocalShift({caseIds:content.cases.map(c=>c.id),
@@ -234,7 +228,9 @@ export async function createApplication({document,window,content,signal,offline=
   guardSpeech=createGuardSpeechMemory({storage:sessionStorage}),
   wardChatHistory=createWardChatHistory({storage:sessionStorage}),
   seenLobbyMessages=new Set(),seenGuardMessages=new Set(),seenNpcMessages=new Set(),
-  seenNurseCues=new Set(),nurseCueRows=[];let lastNurseCueAt=-Infinity,lastPatientSpeechAt=-Infinity,selectedLobbyPlayerId=null,selectedLobbyCardState=null;
+  seenNurseCues=new Set(),nurseCueRows=[];
+ const speechTiming={lastNurseCueAt:-Infinity,lastPatientSpeechAt:-Infinity};
+ let selectedLobbyPlayerId=null,selectedLobbyCardState=null;
  function listen(target,type,handler,options){scope.listen(target,type,handler,options);listeners.push(type);}
  function renderLobbyMessages(s){
   if(world.snapshot().phase!=='lobby')return;
@@ -551,7 +547,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(initialResponse?.account)account.accept(initialResponse.account);
   if(spatial)world.applySharedSpatial(spatial,window.performance.now(),client.lastAcknowledgedMotion(social.state().user?.id));
   lastClinicalFrame=window.performance.now();clinicalUI.reset();close({preserveRecovery:true});
-  seenGuardMessages.clear();seenNpcMessages.clear();seenNurseCues.clear();nurseCueRows.length=0;lastNurseCueAt=-Infinity;lastPatientSpeechAt=-Infinity;
+  seenGuardMessages.clear();seenNpcMessages.clear();seenNurseCues.clear();nurseCueRows.length=0;speechTiming.lastNurseCueAt=-Infinity;speechTiming.lastPatientSpeechAt=-Infinity;
   for(const row of current.messages||[])(row.role==='player'?seenGuardMessages:seenNpcMessages).add(row.id);
   guardSpeech.seed(current,room.id,social.state().user?.id);
   resetChat(current.competition?.mode==='competitive'?'Guardia competitiva: el primer médico en atender al paciente obtiene su responsabilidad clínica.':'Guardia cooperativa: atendé a cualquier paciente y coordiná con tus colegas en Equipo.');
@@ -704,78 +700,10 @@ export async function createApplication({document,window,content,signal,offline=
  }
  function renderGuardCommunication(){
   if(!guardSession)return;
-  const clinicalState=guardSession.read(),scene=world.snapshot(),self=social.state().user?.id,
-   nearBed=canHearWardPatient(scene,clinicalState.patient.uid,world.navigation);
-  const channel=guardChannels.update({roomId:coopRoomId,actorId:self,communication:clinicalState.communication});
-  ui('guardChatTabs').hidden=!channel.available;
-  for(const button of ui('guardChatTabs').querySelectorAll('[data-guard-channel]'))
-   button.setAttribute('aria-pressed',String(button.dataset.guardChannel===channel.active));
-  for(const badge of ui('guardChatTabs').querySelectorAll('[data-channel-unread]')){
-   const count=channel.unread[badge.dataset.channelUnread];badge.hidden=!count;badge.textContent=count>99?'99+':String(count);
-  }
-  const chatContext={clinicalState,scene,self,roomId:coopRoomId,navigation:world.navigation};
-  const rows=visibleWardChatRows(chatContext);
-  // One contextual nurse, always modest: asks about the next decision based
-  // only on confirmed state or the doctor's OWN diagnostic impression.
-  const workflow=clinicalWorkflow(clinicalState),cue=workflow?.cue,patientId=clinicalState.patient.uid;
-   // Old guidance is not a medical message: invalidate it as soon as the
-   // authoritative case state changes (especially after a consult refusal).
-   const currentGuidance=activeNurseGuidance(nurseCueRows,cue,patientId);
-   nurseCueRows.splice(0,nurseCueRows.length,...currentGuidance);
-   const concluded=!!clinicalState.patient.caseEnded||!!clinicalState.patient.patientDied||
-    !!clinicalState.patient.closure?.closed;
-   if(concluded||coopRoomId&&!nearBed)nurseCueRows.length=0;
-   rows.splice(0,rows.length,...visibleClinicalRows(rows,{concluded}));
-  const cueTime=window.performance.now();
-  const freshPatient=rows.some(row=>row.role==='patient'&&!guardSpeech.has(patientId,row.id));
-  const message=(!coopRoomId||nearBed)?selectNurseGuidance({cue,patientId,concluded,freshPatient,
-   now:cueTime,lastCueAt:lastNurseCueAt,lastPatientAt:lastPatientSpeechAt,
-   seen:seenNurseCues}):null;
-  if(message){
-   seenNurseCues.add(patientId+':'+cue.id);lastNurseCueAt=cueTime;
-   nurseCueRows.push(message);
-   if(nurseCueRows.length>5)nurseCueRows.shift();
-   world.showNpcMessage('nurse',message.text,window.performance.now());
-    hospitalAudio.speech('nurse');
-  }
-  for(const row of rows){
-   if(!['patient','nurse','mentor'].includes(row.role)||!guardSpeech.mark(patientId,row.id))continue;
-   seenNpcMessages.add(row.id);
-   if(row.role==='patient')lastPatientSpeechAt=window.performance.now();
-   world.showNpcMessage(row.speakerKind==='companion'?'companion':row.role,row.text,window.performance.now(),patientId);
-   hospitalAudio.speech(row.role);
-   if(row.role==='nurse'&&row.text.includes('solicitado; pendiente de resultado'))hospitalAudio.cue('studyOrder');
-   if(row.role==='nurse'&&row.text.includes('resultado disponible'))hospitalAudio.cue('studyReady');
-  }
-  const actors=[...world.snapshot().others,world.snapshot().player];
-  for(const row of rows){
-   if(row.role!=='player'||!guardSpeech.mark(patientId,row.id))continue;
-   seenGuardMessages.add(row.id);
-   const actorId=social.state().user?.id;
-   const author=actors.find(a=>row.id.startsWith('player:'+a.id+':'));
-   if(actorId&&row.id.startsWith('player:'+actorId+':'))
-    world.showGuardMessage('local-player',row.text,window.performance.now());
-   else if(author)world.showGuardMessage(author.id,row.text,window.performance.now());
-   else if(!coopRoomId)world.showGuardMessage('local-player',row.text,window.performance.now());
-  }
-  if(seenGuardMessages.size>800)for(const id of [...seenGuardMessages].slice(0,seenGuardMessages.size-500))
-   seenGuardMessages.delete(id);
-  // The final sentence is derived from one authenticated clinical receipt.
-  const farewell=finalNurseMessage(clinicalState);
-  if(farewell&&(!coopRoomId||nearBed)&&guardSpeech.mark(patientId,farewell.id)){
-   seenNpcMessages.add(farewell.id);
-   world.showNpcMessage('nurse',farewell.text,window.performance.now());
-   hospitalAudio.speech('nurse');
-  }
-  const confirmed=visibleClinicalRows(wardChatHistory.read(chatContext,rows),{concluded});
-  const pendingOrders=(durableClient?.pendingCommands()||[])
-   .filter(order=>channel.active==='team'?order.channel==='team':order.channel!=='team'&&order.targetPatientUid===patientId);
-  const pending=pendingOrders.map(order=>({id:'pending:'+order.id,name:'ATRIA',role:'system',text:'Pendiente de confirmación · '+order.text}));
-  const showFarewell=farewell&&(!coopRoomId||nearBed||clinicalState.patient.closure?.actorId===self);
-  const display=channel.active==='team'?clinicalState.communication.team:
-   channel.active==='activity'?guardActivityRows(clinicalState.communication.activity):
-   [...confirmed,...nurseCueRows,...(showFarewell?[farewell]:[])];
-  transcript.replace([...display,...(channel.active==='activity'?[]:pending)]);
+  const clinicalState=guardSession.read();
+  const patientId=presentGuardConversation({clinicalState,world,social,coopRoomId,guardChannels,ui,window,
+   guardSpeech,seenGuardMessages,seenNpcMessages,seenNurseCues,nurseCueRows,speechTiming,hospitalAudio,
+   wardChatHistory,durableClient,transcript});
   clinicalUI.render();
   const closure=clinicalState.caseReward||clinicalState.patient.closure;
   const doctor=clinicalState.hintBinding?.actorId;
@@ -885,22 +813,8 @@ export async function createApplication({document,window,content,signal,offline=
  }
  function updateHud(){
   const s=world.snapshot(),guard=s.phase==='guard',clinical=guardSession?.read();
-  const activeUids=new Set((clinical?.shift?.patients||localAdmissions?.records()||[]).map(p=>p.uid));
-  if(clinical?.patient?.uid)activeUids.add(clinical.patient.uid);
-  const scorePenalties=(clinical?.progress?.penalties||[]).filter(p=>activeUids.has(p.patientUid));
-  const scoreHost=ui('guardScoreboard');
-  if(scoreHost){
-   scoreHost.hidden=!guard;
-   if(guard){
-    const score=guardScoreboardHTML(guardScoreModelV5({
-     mode:s.mode,patient:clinical?.caseReward?{...clinical.patient,closure:clinical.caseReward}:clinical?.patient,
-     players:s.mode==='competitive'?(social.state().room?.members||[]).map(p=>({id:p.userId,name:p.name})):[],
-     ownerId:clinical?.competition?.ownerId||null,
-     outcomes:clinical?.shift?.outcomes||localShift.outcomes(),penalties:scorePenalties,
-      hintCount:clinical?.readOnly||clinical?.canEdit===false?0:clinical?.hintCount}));
-    if(score!==scoreMarkup){scoreHost.innerHTML=score;scoreMarkup=score;}
-   }else{scoreMarkup='';scoreHost.replaceChildren();}
-  }
+  presentScoreboard({s,guard,clinical,localRecords:localAdmissions?.records(),
+   localOutcomes:()=>localShift.outcomes(),roomMembers:s.mode==='competitive'?social.state().room?.members:undefined});
   audioPatient=guard?clinical?.patient??null:null;
   autocompleteCaseId=guard?clinical?.patient?.caseId??null:null;
   const elapsed=clinical?.shift?.elapsedSeconds??localAdmissions?.elapsed()??
@@ -1102,15 +1016,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(world.snapshot().phase==='guard')return;
   if(['coop','competitive'].includes(draftMode))socialEnabled=true;
   let savedLocal=null,localSaveError=null;try{savedLocal=localGuardStore.read();}catch(error){localSaveError=error.message;}
-  open(`<h2>Hacer guardia</h2>${offline?'<p class="note">'+esc(offline.label)+' · Sin conexión. Aprendiz y Solitario disponibles; los modos de equipo requieren servidor.</p>':localLab?'<p class="note">'+esc(localLab.label)+' · Cuatro casos V2; sin cuentas reales ni servicios externos.</p>':''}${savedLocal?'<p>Guardia local guardada: '+esc(savedLocal.savedAt)+' · '+esc(savedLocal.mode)+'</p><button class="primary" data-action="resume-local-guard">Retomar guardia guardada</button>':''}${localSaveError?'<p>Hay un guardado incompatible o dañado. Se conserva: '+esc(localSaveError)+'</p>':''}<p>Elegí la modalidad y el caso de práctica. ${savedLocal?'Una guardia nueva reemplazará este guardado cuando elijas Guardar y salir.':''}</p><div class="modes">
-   <button class="mode ${draftMode==='apprentice'?'active':''}" data-mode="apprentice"><b>Aprendiz</b><small>Con Dr. Vega. Navegación disponible; tutor clínico en migración.</small></button>
-   <button class="mode ${draftMode==='solo'?'active':''}" data-mode="solo"><b>Solitario</b><small>Explorá el hospital con los recursos originales.</small></button>
-   <button class="mode ${draftMode==='coop'?'active':''}" data-mode="coop"><b>Cooperativo</b><small>2–4 médicos comparten la misma atención.</small></button>
-   <button class="mode ${draftMode==='competitive'?'active':''}" data-mode="competitive"><b>Competitivo</b><small>2–4 médicos · el primero que atiende al paciente lo controla; los demás observan.</small></button></div>
-   ${renderGuardBanners(content.cases,playableIds,{offline:!!offline})}
-   ${['coop','competitive'].includes(draftMode)?'<p>Invitar colegas conectados</p><div id="coopDoctors"></div>':''}
-   <p class="note">${playableIds.size} casos clínicos con evaluación, estudios, tratamientos y decisión de destino (alta, observación, sala, UTI, procedimiento o quirófano). El cierre requiere las condiciones clínicas de cada caso; una derivación no equivale a una operación realizada.</p>
-   <div class="actions"><button data-action="close">Cancelar</button><button class="primary" data-action="start-guard">Entrar a la guardia</button></div>`);refreshGuardBanners(dialog);renderSocialLists();
+  open(guardSetupHTML({offline,localLab,savedLocal,localSaveError,draftMode,content,playableIds}));refreshGuardBanners(dialog);renderSocialLists();
  }
  function updateTypingAssistance(){
   if(!chatSuggestions)return;
@@ -1718,7 +1624,7 @@ export async function createApplication({document,window,content,signal,offline=
    const interaction=world.takeInteraction();if(interaction)activateEntity(interaction);
    if(guardSession&&now-lastPanelUpdate>=1000){
     lastPanelUpdate=now;updateHud();clinicalUI.render();
-    if(now-lastNurseCueAt>=28000&&now-lastPatientSpeechAt>=12000){
+    if(now-speechTiming.lastNurseCueAt>=28000&&now-speechTiming.lastPatientSpeechAt>=12000){
      const s=guardSession.read(),cue=clinicalWorkflow(s)?.cue;
      if(cue&&!seenNurseCues.has(s.patient.uid+':'+cue.id))renderGuardCommunication();
     }
