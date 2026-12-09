@@ -10,7 +10,7 @@ import {createWelcomeFlow} from '../ui/welcome-flow.js';
 import {createPresentationTimeline} from '../render/presentation-timeline.js';
 import {createGuardSession} from '../clinical/guard-session.js';
 import {isExaminationCommand} from '../clinical/exam-contract.js';
-import {formatGuardTime} from '../ui/guard-time.js';
+import {presentGuardClock} from '../ui/guard-clock-presenter.js';
 import {playableClinicalCaseIds} from '../content/clinical-cases.js';
 import {eligibleGuardCases,guardCaseSequence} from '../clinical/guard-selection-policy.js';
 import {refreshGuardBanners,selectGuardBanner} from '../ui/guard-banners.js';
@@ -52,6 +52,7 @@ import {createPatientClinicalOverlay} from '../ui/diagnostic-impression.js';
 import {createClinicalChecklist} from '../ui/clinical-checklist.js';
 import {guardSetupHTML} from '../ui/guard-setup-view.js';
 import {createLobbyDirectory} from '../ui/lobby-directory.js';
+import {friendStatus,lobbyCardState,presentLobbyNotifications,presentInvitationNotice} from '../ui/lobby-notifications.js';
 import {playerProfileCardHTML} from '../ui/player-profile-card.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -281,28 +282,8 @@ export async function createApplication({document,window,content,signal,offline=
    if(pendingCoopLeave&&outcomeDelivered())enterLobby(true);},
   onPacket:receiveCooperativePacket,onRoomSpeech:showWardSpeech,onClose:()=>{if(durableClient)return;if(coopRoomId&&!guardSession?.read().patient.caseEnded)enterLobby(false);}});
  function renderSocialLists(){lobbyDirectory.render(social.state());}
- function renderNotifications(s){
-  const incoming=s.requests?.incoming||[],invites=s.invites||[];
-  const number=incoming.length+invites.length,count=ui('notificationsCount');
-  count.textContent=number>99?'99+':String(number);count.hidden=number===0;
-  ui('notificationsButton').setAttribute('aria-label','Notificaciones'+(number?' ('+number+' pendientes)':''));
-  renderInvitationNotice(s);
-  const notice=ui('friendRequestNotice'),request=incoming[0];
-  notice.hidden=world.snapshot().phase!=='lobby'||!request;
-  if(request){
-   ui('friendRequestSender').textContent=request.name||'Otro médico';
-   notice.dataset.user=request.id;
-  }else delete notice.dataset.user;
- }
- function renderInvitationNotice(s){
-  const notice=ui('coopInviteNotice');
-  const invitation=s.invites?.find(x=>x.roomId!==s.room?.id);
-  notice.hidden=world.snapshot().phase!=='lobby'||!!coopRoomId||!invitation;
-  if(!notice.hidden){
-   ui('coopInviteSender').textContent=invitation.host?.name||'Otro médico';
-   notice.dataset.room=invitation.roomId;
-  }else delete notice.dataset.room;
- }
+ function renderNotifications(s){presentLobbyNotifications({ui,state:s,phase:world.snapshot().phase,roomId:coopRoomId});}
+ function renderInvitationNotice(s){presentInvitationNotice({ui,state:s,phase:world.snapshot().phase,roomId:coopRoomId});}
  async function acceptCooperativeInvitation(roomId){
   if(!roomId||coopRoomId)return;
   cancelSharedIntent();
@@ -317,15 +298,6 @@ export async function createApplication({document,window,content,signal,offline=
   }
  }
  function showPeople(){socialEnabled=true;open('<h2>Personas</h2><p>Colegas conectados: <strong id="onlineDoctorsCount">0</strong> · tocá para agregar o invitar</p><div id="friendRequests"></div><div id="coopInvitations"></div><div id="lobbyContacts"></div><p>Invitación múltiple (hasta 3 colegas)</p><div id="coopDoctors"></div><div class="actions"><button data-action="close">Cerrar</button></div>','people');renderSocialLists();}
- function friendStatus(s,id){
-  return s.friends?.some(x=>x.id===id)?'friend':
-   s.requests?.incoming?.some(x=>x.id===id)?'incoming':
-   s.requests?.outgoing?.some(x=>x.id===id)?'outgoing':'stranger';
- }
- function lobbyCardState(s,id){
-  const doctor=s.roster.find(x=>x.userId===id);
-  return JSON.stringify([friendStatus(s,id),doctor?doctor.status||'disponible':'desconectado']);
- }
  async function showLobbyPlayerCard(userId,walkPoint=null){
   // Keep profile access and an explicit route to a tile occupied by a colleague.
   const moveAction=world.snapshot().phase==='guard'&&Array.isArray(walkPoint)&&walkPoint.length===2&&walkPoint.every(Number.isFinite)?
@@ -819,21 +791,7 @@ export async function createApplication({document,window,content,signal,offline=
   autocompleteCaseId=guard?clinical?.patient?.caseId??null:null;
   const elapsed=clinical?.shift?.elapsedSeconds??localAdmissions?.elapsed()??
    localShift.totalMinutes(clinical?.clock?.gameMinute||0);
-  const localTurnElapsed=localAdmissions?elapsed-(localAdmissions.duration()-1440):elapsed;
-  const clock=formatGuardTime(clinical?.shift?.turn?.elapsedSeconds??localTurnElapsed),minute=Math.floor(elapsed),total=8*60+15+minute;
-  const clockSlot=ui('hudClockSlot');
-  const timeBadge=ui('guardTime');
-  if(clockSlot&&timeBadge&&timeBadge.parentElement!==clockSlot)clockSlot.append(timeBadge);
-  if(timeBadge){
-   timeBadge.hidden=!guard;
-   if(guard){
-    ui('guardTimeNow').textContent=clock.displayTime;
-    ui('guardTimeProgress').textContent=clock.progress;
-    timeBadge.setAttribute('aria-label',clock.accessible);
-    timeBadge.dataset.ended=String(clock.ended);
-   }
-  }
-  ui('status').textContent=guard&&clinical?.patient.patientDied?'Caso finalizado · Paciente fallecido':guard?(s.mode==='competitive'?'Competitivo':s.mode==='coop'?'Cooperativo':s.mode==='apprentice'?'Aprendiz':'Solitario')+' · '+String(Math.floor(total/60)%24).padStart(2,'0')+':'+String(total%60).padStart(2,'0')+' · 5.0':social.state().user?'Lobby social · 5.0 experimental':'Lobby local · 5.0 experimental';
+  presentGuardClock({ui,guard,scene:s,clinical,elapsed,localDuration:localAdmissions?.duration(),socialUser:()=>social.state().user});
   if(guard)patientClinical.update(s.patients.find(p=>p.uid===clinical?.patient.uid),clinical);else patientClinical.hide();
   if(guard)clinicalChecklist.update(clinical);else clinicalChecklist.hide();
   const receptionPatients=(clinical?.shift||localReceptionSnapshot())?.patients||[];

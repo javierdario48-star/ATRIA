@@ -16,3 +16,17 @@ test('authoring rejects missing branches, duplicate nodes, duplicate terminal an
  g=copy();delete g.evolutionFamilies.E4;assert(validateV2GraphStructure(g,c).some(e=>e.includes('E4')));
  g=copy();delete g.destinations.uti;assert(validateV2GraphStructure(g,c).some(e=>e.includes('uti')));
 });
+
+test('rejects contradictory destination metadata and receiver bypass in authored graph',()=>{
+ for(const c of stagedV2Candidates){
+  const graph=structuredClone(c.clinicalGraph),d=c.clinicalPolicy.closure.destinations[0];
+  graph.destinations[d]='unsupported';
+  assert(validateV2GraphStructure(graph,c).some(e=>e.includes('contradictory destination declaration '+d)));
+  const edge=graph.edges.find(e=>e.when===d);edge.from=edge.from==='accepted'?'reassessment':'accepted';
+  assert(validateV2GraphStructure(graph,c).some(e=>e.includes('invalid unique native closure edge '+d)));
+ }
+});
+test('authoring rejects duplicate common edges even when the first edge is valid',()=>{
+ const c=stagedV2Candidates[0],graph=structuredClone(c.clinicalGraph);graph.edges.push({...graph.edges[0]});
+ assert(validateV2GraphStructure(graph,c).some(e=>e.includes('duplicate or missing graph edge identity')));
+});

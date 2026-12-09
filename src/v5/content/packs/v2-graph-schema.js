@@ -39,17 +39,21 @@ export function validateV2GraphStructure(graph,caseData){
  if(graph?.id!==caseData?.id+'@v2:clinical-graph:1')errors.push('wrong V2 graph identity');
  if(!nonblank(graph?.semantics))errors.push('missing observational semantics');
  const ns=Array.isArray(graph?.nodes)?graph.nodes:[],es=Array.isArray(graph?.edges)?graph.edges:[];
- const uniqueNodes=new Set(ns.map(n=>n.id));
- if(uniqueNodes.size!==ns.length||ns.some(n=>!nonblank(n.id)||!nonblank(n.label)))errors.push('duplicate or unlabeled graph nodes');
+ const uniqueNodes=new Set(ns.map(n=>n?.id));
+ const uniqueEdges=new Set(es.map(e=>e?.id));
+ if(uniqueEdges.size!==es.length||es.some(e=>!nonblank(e?.id)))errors.push('duplicate or missing graph edge identity');
+ if(uniqueNodes.size!==ns.length||ns.some(n=>!nonblank(n?.id)||!nonblank(n?.label)))errors.push('duplicate or unlabeled graph nodes');
  for(const id of requiredNodes.keys())if(!uniqueNodes.has(id))errors.push('missing common node '+id);
- for(const [id,expected] of requiredEdges){const actual=es.find(e=>e.id===id);
+ for(const [id,expected] of requiredEdges){const actual=es.find(e=>e?.id===id);
   if(!actual||actual.from!==expected[1]||actual.to!==expected[2]||actual.when!==expected[3])errors.push('missing or incompatible common edge '+id);
  }
  for(const d of destinations){
-  if(!nonblank(graph?.destinations?.[d]))errors.push('missing destination declaration '+d);
-  const terminal=es.filter(e=>e.when===d);
+  const expected=allowed.includes(d)?'native-safety-and-closure':(['alta','observacion'].includes(d)?'unsafe':'unsupported');
+  if(graph?.destinations?.[d]!==expected)errors.push('missing or contradictory destination declaration '+d);
+  const terminal=es.filter(e=>e?.when===d);
   if(allowed.includes(d)){
-   if(terminal.length!==1||terminal[0].id!==terminalIds[d]||terminal[0].to!==d)errors.push('invalid unique native closure edge '+d);
+   const source=caseData.clinicalPolicy.closure.consult?.[d]?.length?'accepted':'reassessment';
+   if(terminal.length!==1||terminal[0].id!==terminalIds[d]||terminal[0].to!==d||terminal[0].from!==source)errors.push('invalid unique native closure edge '+d);
   }else if(terminal.length)errors.push('unsupported terminal '+d);
  }
  for(const k of ['E0','E1','E2','E3','E4'])if(!nonblank(graph?.evolutionFamilies?.[k]))errors.push('missing evolution family '+k);
