@@ -31,6 +31,23 @@ export function makeV2Graph(c,{labels={},evolutionFamilies,treatmentFamilies}){
   edges:[...edges,...allowed.map(d=>[terminalIds[d],c.clinicalPolicy.closure.consult?.[d]?.length?'accepted':'reassessment',d,d])].map(([id,from,to,when])=>({id,from,to,when}))};
 }
 
+// Historical descriptive labels are frozen for reproducible revision bytes.
+// Classify these exact authored labels, never infer authority from prose.
+// New graphs use only the three canonical declarations in makeV2Graph.
+const destinationDeclarationKinds=Object.freeze({
+ 'native-safety-and-closure':'native-safety-and-closure',
+ 'blind-receiver-and-native-closure':'native-safety-and-closure',
+ 'native-gastro-receiver; procedure-not-performed':'native-safety-and-closure',
+ 'native-uti-receiver; bleeding-not-cured':'native-safety-and-closure',
+ 'native-cardiovascular-receiver; surgery-not-performed':'native-safety-and-closure',
+ 'unsafe':'unsafe',
+ 'unsafe-during-active-hemorrhage':'unsafe',
+ 'unsafe-during-shock':'unsafe',
+ 'unsupported':'unsupported',
+ 'reject-unless-public-evidence-supports-another-protocol':'unsupported',
+ 'unsupported-without-new-public-evidence':'unsupported',
+ 'receiver-and-unstable-transfer-gate':'unsupported'
+});
 const nonblank=v=>typeof v==='string'&&v.trim().length>0;
 /** Stronger authoring gate; historical graph bytes remain unchanged. */
 export function validateV2GraphStructure(graph,caseData){
@@ -49,7 +66,7 @@ export function validateV2GraphStructure(graph,caseData){
  }
  for(const d of destinations){
   const expected=allowed.includes(d)?'native-safety-and-closure':(['alta','observacion'].includes(d)?'unsafe':'unsupported');
-  if(graph?.destinations?.[d]!==expected)errors.push('missing or contradictory destination declaration '+d);
+  if(!Object.hasOwn(destinationDeclarationKinds,graph?.destinations?.[d])||destinationDeclarationKinds[graph.destinations[d]]!==expected)errors.push('missing or contradictory destination declaration '+d);
   const terminal=es.filter(e=>e?.when===d);
   if(allowed.includes(d)){
    const source=caseData.clinicalPolicy.closure.consult?.[d]?.length?'accepted':'reassessment';

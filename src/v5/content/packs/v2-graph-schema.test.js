@@ -30,3 +30,13 @@ test('authoring rejects duplicate common edges even when the first edge is valid
  const c=stagedV2Candidates[0],graph=structuredClone(c.clinicalGraph);graph.edges.push({...graph.edges[0]});
  assert(validateV2GraphStructure(graph,c).some(e=>e.includes('duplicate or missing graph edge identity')));
 });
+
+test('historical destination prose is accepted only in its semantic class',()=>{
+ for(const c of stagedV2Candidates){
+  const g=structuredClone(c.clinicalGraph),d=c.clinicalPolicy.closure.destinations[0];
+  g.destinations[d]='reject-unless-public-evidence-supports-another-protocol';
+  assert(validateV2GraphStructure(g,c).some(e=>e.includes('contradictory destination declaration '+d)));
+  g.destinations[d]='unrecognized arbitrary label';
+  assert(validateV2GraphStructure(g,c).some(e=>e.includes('contradictory destination declaration '+d)));
+ }
+});
