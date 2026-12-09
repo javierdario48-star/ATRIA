@@ -5,7 +5,7 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {browserHarness} from './browser-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
 import {clinical,send} from './cooperative-ui.mjs';
-const mode=process.env.V5_LAB_MODE||'solo',shared=['coop','competitive'].includes(mode);
+const mode=process.env.V5_LAB_MODE||'solo',shared=['coop','competitive'].includes(mode),sweep=process.env.V5_MULTIPLAYER_BUTTONS==='1';
 assert(['solo','apprentice','coop','competitive'].includes(mode));
 const cases=['RESP-01','VARIX-001','CARD-08','NEUR-01'],out='qa/v5-local-v2-platform-results/'+mode;
 const report={sha:process.env.GITHUB_SHA||null,mode,realBrowser:true,physicalDevice:false,server:'temporary local SQLite',cases:[]};
@@ -30,7 +30,7 @@ async function frameSample(page){
  });
 }
 for(const [index,caseId] of cases.entries()){
- const players=shared?[2,3,4,4][index]:1,apiLatency=shared?[0,150,300,150][index]:0;
+ const players=shared?[2,3,4,4][index]:1,apiLatency=sweep?0:shared?[0,150,300,150][index]:0;
  let h;const browsers=[],contexts=[],pages=[],errors=[];
  let stage='boot';const result={caseId,players,apiLatency,passed:false};
  try{
@@ -101,6 +101,38 @@ for(const [index,caseId] of cases.entries()){
     const s=await clinical(guest);
     if(s.patient.uid===uid)assert(!s.patient.administrationLog?.length&&s.canEdit===false,'rival clinical chart must remain private');
    }
+  }
+  if(sweep){
+   stage='actual public clinical buttons';result.buttonChecks=[];
+   // Test every clinical chart surface. Read-only opening is not a claim
+   // that its associated medication, study, or disposition was executed.
+   for(const [action,selector] of [['examination','#examRegions'],['clinical-history','#fullClinicalHistory'],['studies','#studyChoice'],['treatment','#therapyOrder']]){
+    await clickHudAction(host,'peopleButton');await host.locator('[data-action="'+action+'"]').click();
+    await host.locator(selector).waitFor({state:'visible'});
+    if(action==='examination'){
+     await host.locator('#examRegions [data-exam-region="general"]').click();
+    }
+    await host.locator('#modalClose').click();result.buttonChecks.push(action);
+   }
+   await clickHudAction(host,'peopleButton');await host.locator('[data-action="record-vitals"]').click();
+   if(await host.locator('#modalClose').isVisible())await host.locator('#modalClose').click();
+   result.buttonChecks.push('record-vitals');
+   const tapPatient=async()=>{
+    const xy=await host.evaluate(uid=>{
+     const p=atriaV5.snapshot().patients.find(x=>x.uid===uid),r=atriaV5.diagnostics().renderer,b=document.getElementById('game').getBoundingClientRect();
+     return {x:b.left+(p.x-r.camera.x)*r.scale+r.anchorX,y:b.top+(p.y-r.camera.y)*r.scale+r.anchorY};
+    },uid);
+    await host.mouse.click(xy.x,xy.y);await host.locator('#patientWheel').waitFor({state:'visible'});
+   };
+   for(const [action,selector] of [['diagnosis','#diagnosisInput'],['patient','#caseClosureOptions']]){
+    await tapPatient();await host.locator('#patientWheel [data-patient-action="'+action+'"]').click();
+    await host.locator(selector).waitFor({state:'visible'});await host.locator('#modalClose').click();result.buttonChecks.push(action);
+   }
+   await tapPatient();await host.locator('#patientWheel [data-patient-action="hint"]').click();
+   await host.locator('#vegaClinicalHint').waitFor({state:'visible'});
+   await host.waitForFunction(()=>atriaV5.snapshot().clinical.hintCount>=1);
+   await host.locator('#vegaClinicalHint button').click();result.buttonChecks.push('hint');
+   await host.screenshot({path:out+'/'+caseId+'-buttons.png'});
   }
   stage='sample frame cadence';
   result.frames=await Promise.all(pages.map(frameSample));assert(result.frames.every(x=>x.oneFrameLoop&&x.frameErrors===0));

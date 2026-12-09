@@ -1,0 +1,114 @@
+name: ATRIA V2 Multiplayer Combinations
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - 'qa/v5/v2-multiplayer-*.mjs'
+      - '.github/workflows/atria-v5-v2-multiplayer-matrix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: v2-multiplayer-combinations-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [RESP-01, VARIX-001, CARD-08, NEUR-01]
+        mode: [coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/v2-multiplayer-combinations.mjs
+        env:
+          V5_MATRIX_CASE: ${{ matrix.case }}
+          V5_MATRIX_MODE: ${{ matrix.mode }}
+          V5_MATRIX_PILOT: '1'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-multi-pilot-${{ matrix.case }}-${{ matrix.mode }}
+          path: qa/v5-multiplayer-combinations/
+          retention-days: 14
+  combinations:
+    needs: pilot
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [RESP-01, VARIX-001, CARD-08, NEUR-01]
+        mode: [coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/v2-multiplayer-combinations.mjs
+        env:
+          V5_MATRIX_CASE: ${{ matrix.case }}
+          V5_MATRIX_MODE: ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-multi-combinations-${{ matrix.case }}-${{ matrix.mode }}
+          path: qa/v5-multiplayer-combinations/
+          retention-days: 14
+  clinical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        case: [RESP-01, VARIX-001, CARD-08, NEUR-01]
+        mode: [coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/v2-multiplayer-clinical-paths.mjs
+        env:
+          V5_MATRIX_CASE: ${{ matrix.case }}
+          V5_MATRIX_MODE: ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-multi-clinical-${{ matrix.case }}-${{ matrix.mode }}
+          path: qa/v5-multiplayer-clinical/
+          retention-days: 14
+  buttons:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-browser" --no-save --ignore-scripts playwright@1.58.2
+      - run: node qa/v5/local-v2-platform-browser.mjs
+        env:
+          V5_LAB_MODE: ${{ matrix.mode }}
+          V5_MULTIPLAYER_BUTTONS: '1'
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-browser/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: v2-multi-buttons-${{ matrix.mode }}
+          path: qa/v5-local-v2-platform-results/
+          retention-days: 14
