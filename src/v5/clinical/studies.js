@@ -218,14 +218,16 @@ export function createStudyService(cases,checkpoint=null){
    if(!study||!native&&id!=='troponina'&&isTroponinStudy(study))return rejected(patient,eventId,'unknown-study');
    const definition=materializeStudy(native||study,caseDef);
    const requestedCount=quantity??collection?.requiredCount,
-    label=studyOrderLabel(definition,{control,quantity:requestedCount}),
+    partial=caseDef.studyPartialCoverage?.[id],
+    label=studyOrderLabel(definition,{control,quantity:requestedCount})+(partial?.label?' · '+partial.label:''),
     acquisition={id,label,type:definition.type,patientUid:patient.uid,requestedAtMinute:atMinute,sourceEventId:eventId,actorId,
      ...(control?{control:true}:{})};
    // A known but unmodeled control has a terminal request record, with no
    // specimen time or report. A pending baseline still matures on its own.
-   const unavailable=baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
-   const order=unavailable?{...acquisition,status:'unavailable',reason:'study-control-unavailable',
-    message:'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
+   const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native;
+   const unavailable=unmodeled||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
+   const order=unavailable?{...acquisition,status:'unavailable',reason:unmodeled?'study-result-unmodeled':'study-control-unavailable',
+    message:unmodeled?'Informe no modelado para este paciente y protocolo. No puede interpretarse como normal.':'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
     {...acquisition,result:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
      currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):definition.result,
     sampledAtNativeMinute:sampleMinute,
@@ -239,6 +241,8 @@ export function createStudyService(cases,checkpoint=null){
     const captured=captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:order.result,eventId});
     if(captured){order.result=captured.result;if(captured.visual)order.visual=captured.visual;}
    }
+   // Partial protocols provide only the authored component, never unrelated evidence.
+   if(!unavailable&&partial&&typeof order.result==='string')order.result+=' '+partial.note;
    if(series)startSeries(order,native,{eventId,actorId,atMinute});
    patient.orders.push(order);
    events.set(eventId,{fingerprint,sourceEventId:eventId,studyId:id,...(series?{series:true}:{}),...(control?{control:true}:{})});
