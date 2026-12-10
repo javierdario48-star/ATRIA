@@ -2,7 +2,6 @@
 import {offlineV2Packs} from './offline-v2-packs.js';
 import {obstructiveV2Packs} from './obstructive-v2-candidates.js';
 import {cardiacVisualV2Packs} from './cardiac-visual-v2-candidates.js';
-import {embolicPleuralV2Packs,embolicPleuralVisualRules} from './embolic-pleural-v2-candidates.js';
 // Explicit study-level declarations. No normal surrogate for an authored
 // abnormal finding without an approved equivalent. Unknown imaging is text-only.
 const rules={
@@ -15,11 +14,10 @@ const rules={
  'CARD-01':{ecgFallback:'none',chestFallback:'none',studies:{g_card01_ecg:{kind:'ecg',pattern:'stemi-anterior'},g_card01_v2_cxr:{kind:'image',asset:'cxr-normal-v1',episode:{id:'card01-v2-pulmonary-edema',asset:'cxr-edema-v1',report:'Opacidades intersticioalveolares bilaterales compatibles con edema pulmonar cardiogénico.'}},g_card01_echo:{kind:'text'}}},
  'CARD-03':{ecgFallback:'none',chestFallback:'none',studies:{g_card03_ecg:{kind:'ecg',pattern:'lvh-voltage'},g_card03_xray:{kind:'image',asset:'cxr-edema-v1'},g_card03_lungus:{kind:'text'}}}
 };
-const attachVisual=(packs,declaredRules)=>Object.freeze(packs.map(pack=>({...pack,cases:pack.cases.map(c=>{
+export const attachVisual=(packs,declaredRules)=>Object.freeze(packs.map(pack=>({...pack,cases:pack.cases.map(c=>{
  const visualStudies=declaredRules[c.id];if(!visualStudies)throw Error('missing visual authoring contract '+c.id);
  for(const id of Object.keys(visualStudies.studies))if(!c.studies.some(s=>s.id===id))throw Error('unknown visual study '+id);
  return {...c,visualStudies:structuredClone(visualStudies)};
 })})));
 
 export const visualV2Packs=attachVisual([...offlineV2Packs,...obstructiveV2Packs,...cardiacVisualV2Packs],rules);
-export const tenVisualV2Packs=Object.freeze([...visualV2Packs,...attachVisual(embolicPleuralV2Packs,embolicPleuralVisualRules)]);
