@@ -4,7 +4,7 @@ import {clinicalContent} from '../server/content.js';
 import {visualV2Packs} from '../content/packs/visual-v2-packs.js';
 import {stageOfflineV2Packs} from '../content/packs/offline-v2-packs.js';
 import {createStudyService} from './studies.js';
-import {diagnosticEcgSvg,diagnosticVisualHTML} from '../ui/diagnostic-visuals.js';
+import {diagnosticEcgSample,diagnosticEcgSvg,diagnosticVisualHTML} from '../ui/diagnostic-visuals.js';
 const candidates=visualV2Packs.flatMap(p=>p.cases),iam=candidates.find(c=>c.id==='CARD-01');
 test('eight revisions compile without changing certified 55 case identities',()=>{
  const v1=clinicalContent.cases,staged=stageOfflineV2Packs(v1.slice(0,25),v1.slice(25),visualV2Packs);
@@ -40,4 +40,27 @@ test('fallback ECG is adjusted to captured rate and absent abnormal asset never 
  const cxr=c.studies.find(x=>x.id==='g_resp04_cxr');
  service.request(p,request(cxr.id,'r',2));service.advance(p,100,100);
  assert.equal(diagnosticVisualHTML(p.orders[1],{'cxr-normal-v1':'data:image/jpeg;base64,AAAA'}),'');
+});
+
+test('ECG numerical morphology: limb identities, regional ST, LVH voltage and capture',()=>{
+ for(const pattern of ['sinus','stemi-anterior','lvh-voltage'])for(const hr of [35,60,104,180])for(const t of [0,.025,.08,.2,.51]){
+  const s=lead=>diagnosticEcgSample(pattern,hr,t,lead);
+  assert(Math.abs(s('III')-(s('II')-s('I')))<1e-10);
+  assert(Math.abs(s('aVR')+(s('I')+s('II'))/2)<1e-10);
+  assert(Math.abs(s('aVL')-(s('I')-s('II')/2))<1e-10);
+  assert(Math.abs(s('aVF')-(s('II')-s('I')/2))<1e-10);
+ }
+ const delta=lead=>diagnosticEcgSample('stemi-anterior',60,.085,lead)-diagnosticEcgSample('sinus',60,.085,lead);
+ assert(delta('V2')>.2&&delta('V3')>.2&&delta('V4')>.2);
+ assert(delta('III')<-.1&&delta('aVF')<-.08);
+ const s=diagnosticEcgSample('lvh-voltage',60,.025,'V1');
+ const r=diagnosticEcgSample('lvh-voltage',60,0,'V5');
+ assert(-s+r>=3.5);
+ assert(diagnosticEcgSample('sinus',0,0,'I')===null);
+ const hf=candidates.find(c=>c.id==='CARD-03'),service=createStudyService([hf]);
+ const p={uid:'hf',caseId:hf.id,orders:[],liveVitals:{hr:118}};
+ service.request(p,request('g_card03_ecg','h1',1));
+ assert.equal(p.orders[0].visual.pattern,'lvh-voltage');
+ assert.equal(p.orders[0].visual.hr,118);
+ assert.equal((diagnosticEcgSvg(p.orders[0].visual).match(/data-lead=/g)||[]).length,13);
 });
