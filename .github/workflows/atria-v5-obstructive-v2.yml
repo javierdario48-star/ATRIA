@@ -1,0 +1,85 @@
+name: ATRIA V2 Obstructive Respiratory Candidates
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - 'src/v5/content/packs/obstructive-v2-candidates*'
+      - 'qa/v5/obstructive-v2-*.mjs'
+      - '.github/workflows/atria-v5-obstructive-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/v5/content/packs/obstructive-v2-candidates.test.js src/v5/content/packs/v2-graph-schema.test.js src/v5/clinical/clinical-graph-observer.test.js
+  paired:
+    needs: structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mode: [solo, apprentice, coop, competitive]
+        case: [RESP-03, RESP-04]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/obstructive-v2-comparison.mjs
+        env:
+          OBSTRUCTIVE_MODE: ${{ matrix.mode }}
+          OBSTRUCTIVE_CASE: ${{ matrix.case }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: obstructive-pairs-${{ matrix.case }}-${{ matrix.mode }}
+          path: qa/v5-obstructive-results/
+          retention-days: 30
+  personality:
+    needs: structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/obstructive-v2-personality.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: obstructive-personality
+          path: qa/v5-obstructive-personality/
+  candidate-html:
+    needs: structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-builder" --no-save esbuild@0.25.12 sharp@0.34.5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-browser" --no-save --ignore-scripts playwright@1.58.2
+      - run: node scripts/build-v5-solo-compact.mjs --six-v2-candidates
+        env:
+          ATRIA_ESBUILD_MODULE: ${{ runner.temp }}/atria-html-builder/node_modules/esbuild
+      - run: node qa/v5/obstructive-v2-offline-smoke.mjs
+        env:
+          ATRIA_PLAYWRIGHT_MODULE: ${{ runner.temp }}/atria-html-browser/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: atria-six-v2-candidates-html
+          path: out-solo-html/
+          retention-days: 30
