@@ -1,0 +1,20 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {clinicalContent} from '../server/content.js';
+import {tenVisualV2Packs} from '../content/packs/ten-visual-v2-packs.js';
+import {visualV2Packs} from '../content/packs/visual-v2-packs.js';
+import {stageOfflineV2Packs} from '../content/packs/offline-v2-packs.js';
+test('ten-candidate lab compiles exactly 55 IDs without touching eight or active V1',()=>{
+ const v1=clinicalContent.cases,staged=stageOfflineV2Packs(v1.slice(0,25),v1.slice(25),tenVisualV2Packs);
+ const cases=[...staged.baseCases,...staged.additionalCases];
+ assert.equal(cases.length,55);assert.equal(new Set(cases.map(c=>c.id)).size,55);
+ assert.equal(cases.filter(c=>c.visualStudies).length,10);
+ assert.equal(visualV2Packs.flatMap(p=>p.cases).length,8);
+ assert(v1.every(c=>!c.visualStudies));
+ const pe=cases.find(c=>c.id==='RESP-05'),ptx=cases.find(c=>c.id==='RESP-07');
+ assert.deepEqual(pe.clinicalPolicy.closure.destinations,['sala']);
+ assert.equal(pe.visualStudies.studies.g_resp05_ctpa.asset,'ctpa-segmental-bilateral-pending');
+ assert.deepEqual(ptx.clinicalPolicy.closure.requiredStudies,[]);
+ assert(ptx.clinicalPolicy.doNotDelay.needle_decompression.includes('g_resp07_cxr'));
+ assert.equal(ptx.visualStudies.studies.g_resp07_cxr.kind,'text');
+});
