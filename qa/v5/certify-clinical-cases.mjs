@@ -156,7 +156,7 @@ export function treatmentCommand(c,content,id){
  const molecule=id==='vasopressor'?' noradrenalina':'';
  return '/tratamiento '+id+molecule+(dose?' '+dose.amount+' '+unit:'')+(route?' '+route:'');
 }
-function roomForScenario(c,mode,seed,profile){
+function roomForScenario(c,mode,seed,profile,targetComplicationId=null){
  const prefix='cert:'+mode+':'+c.id+':'+hash(String(seed)).slice(0,12);
  if(profile!=='complication-rescue'||!c.variation||!c.clinicalPolicy?.complications?.length)return prefix;
  // Select a documented deterministic candidate by searching ordinary patient
@@ -164,7 +164,7 @@ function roomForScenario(c,mode,seed,profile){
  for(let ordinal=0;ordinal<256;ordinal++){
   const roomId=prefix+':'+ordinal,uid=roomId+':patient';
   const variation=generatePatientVariation(c.variation,uid+':'+c.id,{guardSeed:roomId,patientIndex:0});
-  if(variation.complicationCandidates.length)return roomId;
+  if(variation.complicationCandidates.some(x=>!targetComplicationId||x.id===targetComplicationId))return roomId;
  }
  return prefix;
 }
@@ -474,13 +474,19 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
   if(!Array.isArray(omittedStudyIds)||omittedStudyIds.some(id=>!plan.studyIds.includes(id))||
    !Array.isArray(unsafeIndications)||unsafeIndications.some(id=>!plan.treatmentIds.includes(id)))throw Error('unknown QA omission/indication');
   plan.studyIds=plan.studyIds.filter(id=>!omittedStudyIds.includes(id));
+  // Explicit adversarial QA only: natural selected patient, no injected episode.
+  const targetEpisode=perturb.targetComplicationId??null,serialStudy=perturb.serialStudyId??null,delayIds=perturb.deferTreatmentUntilEpisode??[];
+  if(targetEpisode!==null&&(profile!=='complication-rescue'||!c.clinicalPolicy?.complications?.some(x=>x.id===targetEpisode)))throw Error('invalid QA target episode');
+  if(!Array.isArray(delayIds)||delayIds.some(id=>!targetEpisode||!c.interventions.some(x=>x.id===id)))throw Error('invalid QA delayed intervention');
+  if(serialStudy!==null){if(!targetEpisode||!c.studies.some(x=>x.id===serialStudy&&x.repeatable))throw Error('invalid QA serial study');plan.studyIds=unique([...plan.studyIds,serialStudy]);}
+  let serialRequested=false;
   row.plan=copy(plan);
   // The authored receiving surgical pathway is a handoff, not an operation
   // performed at the bedside. Keep the native complication active until an
   // actual procedural receipt exists; never queue that operation across transfer.
   const transferredProcedures=plan.destination==='quirofano'?
    (c.clinicalPolicy?.definitiveInterventions||[]).filter(id=>treatmentDefinition(content,id,c)?.kind==='procedure'):[];
-  const seeded=random(seed),roomId=roomForScenario(c,mode,seed,profile);
+  const seeded=random(seed),roomId=roomForScenario(c,mode,seed,profile,targetEpisode);
   const members=mode==='coop'||mode==='competitive'?
    [{id:'host',name:'Certificación anfitrión'},{id:'doctor',name:'Certificación médico'}]:[{id:'doctor',name:'Certificación médico'}];
   const hostId=members[0].id,actorId='doctor';let nowMs=1700000000000,sequence=0;
@@ -507,6 +513,7 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
   const definitions=c.clinicalPolicy?.complications||[];
   const selectedCandidates=new Set((initialView.clinical.patient.variation?.complicationCandidates||[]).map(x=>x.id));
   const selectedComplications=definitions.filter(definition=>selectedCandidates.has(definition.id));
+  if(targetEpisode&&!selectedCandidates.has(targetEpisode))throw Error('no naturally selected target episode candidate');
   const complicationObservationMinute=Math.max(c.clinicalPolicy?.trajectory?.lateEnd??0,...selectedComplications.map(definition=>definition.minMinute));
   row.observations.push(row.initial);
   const observe=force=>{
@@ -602,6 +609,7 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
   const requestRescue=async(id,complicationId)=>{
    const state=view.clinical,issuedAtNativeMinute=state.clock.nativeMinute;
    if(rescueUnderway(state,id)||!availableRescue(state,id))return;
+   if(targetEpisode&&delayIds.includes(id)&&!state.patient.policyState?.complications?.some(e=>e.id===targetEpisode))return;
    if(requiresVenousAccess(c,content,id)&&!actualTreatment(state.patient,'iv',issuedAtNativeMinute)){
     if(!treatmentPending(state,'iv')){
      const access=await action(treatmentCommand(c,content,'iv'));firstOrder??=access;
@@ -623,6 +631,7 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
     const done=new Set(p.orders.filter(x=>x.status==='done').map(x=>x.id));
     for(const id of plan.treatmentIds){
      if(requested.has(id)||id==='iv')continue;
+     if(targetEpisode&&delayIds.includes(id)&&!p.policyState?.complications?.some(e=>e.id===targetEpisode))continue;
      const eligibility=c.clinicalPolicy.eligibility?.[id];
      const deliberatelyUnsafe=unsafeIndications.includes(id);
      if((eligibility?.requiredStudies||[]).some(x=>!done.has(x)&&!(deliberatelyUnsafe&&omittedStudyIds.includes(x))))continue;
@@ -655,6 +664,10 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
    // Rescue is triggered by an observed native complication. No seed, flag,
    // physiology or complication candidate is assigned to force it to occur.
    if(competent&&c.clinicalPolicy){
+    if(serialStudy&&!serialRequested&&view.clinical.patient.policyState?.complications?.some(e=>e.id===targetEpisode&&['active','recovering'].includes(e.status))){
+     // A second real order at onset; the first sample remains immutable.
+     await action('/estudio '+serialStudy);serialRequested=true;
+    }
     for(const episode of view.clinical.patient.policyState?.complications||[]){
      if(episode.status==='recovered')continue;
      const def=definitions.find(x=>x.id===episode.id);
@@ -700,11 +713,13 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
     allStudies&&(!c.clinicalPolicy||allTreatments);
    // Observe selected candidates through the authored trajectory window. The
    // normal closure owner may accept a patient who never met an onset gate.
-   const complicationObservationComplete=profile!=='complication-rescue'||selectedComplications.every(definition=>{
+   const targetObserved=!targetEpisode||current.patient.policyState?.complications?.some(e=>e.id===targetEpisode);
+   const serialDone=!serialStudy||current.patient.orders.filter(o=>o.id===serialStudy&&o.status==='done').length>=2;
+   const complicationObservationComplete=targetObserved&&serialDone&&(profile!=='complication-rescue'||selectedComplications.every(definition=>{
     const episode=current.patient.policyState?.complications.find(x=>x.id===definition.id);
     return episode?episode.status==='recovered'||transferredRescueIds(definition,transferredProcedures).length>0:
      current.clock.nativeMinute>=complicationObservationMinute;
-   });
+   }));
    // A competent physician must not spam premature alta/observacion while
    // the clinical requirements remain unmet. Other dispositions may need an
    // early request to start asynchronous receiver acceptance. Bad-choice
