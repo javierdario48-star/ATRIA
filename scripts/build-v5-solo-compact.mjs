@@ -25,7 +25,7 @@ const raw={};for(const [key,name] of Object.entries(names))raw[key]=JSON.parse(a
 async function uri(file){let mime=file.endsWith('.webp')?'image/webp':file.endsWith('.png')?'image/png':file.endsWith('.avif')?'image/avif':file.endsWith('.wav')?'audio/wav':'audio/mp4';return 'data:'+mime+';base64,'+(await fs.readFile(base+file)).toString('base64');}
 const assets={};for(const [key,value] of Object.entries(raw.assets))assets[key]=await uri(value.path);
 assets.wardrobe=await uri('assets/player-wardrobe.avif');
-if(visual)for(const id of ['cxr-normal-v1','cxr-edema-v1'])assets[id]='data:image/jpeg;base64,'+(await fs.readFile('out-diagnostic-assets/'+id+'.jpg')).toString('base64');
+if(visual)for(const id of ['cxr-normal-v1','cxr-edema-v1','cxr-copd-lateral-v1'])assets[id]='data:image/jpeg;base64,'+(await fs.readFile('out-diagnostic-assets/'+id+'.jpg')).toString('base64');
 // Embed the shared palette as pixels; local content:// documents can prohibit
 // runtime canvas readback. Preview and hospital use the identical bitmap.
 const sharp=createRequire(process.env.ATRIA_ESBUILD_MODULE+'/package.json')('sharp');
