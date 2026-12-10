@@ -1,7 +1,7 @@
 // Capture once at the existing specimen acquisition. No clinical writer.
 // Only enum data is persisted, never external URLs or generated image bytes.
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const patterns=new Set(['sinus','stemi-anterior']);
+const patterns=new Set(['sinus','stemi-anterior','lvh-voltage']);
 const active=new Set(['active','recovering']);
 export function captureStudyVisual({caseData:c,patient:p,definition:d,native,minute,result,eventId}){
  const rules=c.visualStudies;if(!rules)return null;
@@ -15,7 +15,7 @@ export function captureStudyVisual({caseData:c,patient:p,definition:d,native,min
   const hr=Math.round(p.liveVitals?.hr);
   if(!patterns.has(rule.pattern)||!Number.isFinite(hr)||hr<35||hr>180)return null;
   // No conversion of an explicit pathological rhythm into a normal trace.
-  if(rule.pattern==='sinus'&&p.ecg?.rhythm&&!['sinus','sinus_tachycardia','sinus_bradycardia'].includes(p.ecg.rhythm))return null;
+  if(['sinus','lvh-voltage'].includes(rule.pattern)&&p.ecg?.rhythm&&!['sinus','sinus_tachycardia','sinus_bradycardia'].includes(p.ecg.rhythm))return null;
   return {visual:{...common,kind:'ecg',pattern:rule.pattern,hr},
    result:rule.pattern==='sinus'?'Ritmo sinusal a '+hr+'/min. Sin cambios agudos específicos modelados en este registro.':result};
  }
