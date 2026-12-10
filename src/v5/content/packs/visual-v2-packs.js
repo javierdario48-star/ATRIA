@@ -9,7 +9,7 @@ const rules={
  'VARIX-001':{ecgFallback:'sinus',chestFallback:'cxr-normal-v1',studies:{}},
  'CARD-08':{ecgFallback:'none',chestFallback:'none',studies:{g_card08_ecg:{kind:'text'},g_card08_cta:{kind:'image',asset:'cta-dissection-a-pending'},g_card08_tee:{kind:'image',asset:'tee-dissection-a-pending'}}},
  'NEUR-01':{ecgFallback:'sinus',chestFallback:'cxr-normal-v1',studies:{g_neur01_ecg:{kind:'ecg',pattern:'sinus'},g_neur01_ct:{kind:'image',asset:'ct-aspects9-pending'},g_neur01_cta:{kind:'text'}}},
- 'RESP-03':{ecgFallback:'sinus',chestFallback:'none',studies:{g_resp03_ecg:{kind:'ecg',pattern:'sinus'},g_resp03_cxr:{kind:'image',asset:'cxr-hyperinflation-pending'}}},
+ 'RESP-03':{ecgFallback:'sinus',chestFallback:'none',studies:{g_resp03_ecg:{kind:'ecg',pattern:'sinus'},g_resp03_cxr:{kind:'image',asset:'cxr-copd-lateral-v1'}}},
  'RESP-04':{ecgFallback:'sinus',chestFallback:'none',studies:{g_resp04_cxr:{kind:'image',asset:'cxr-hyperinflation-pending'}}},
  'CARD-01':{ecgFallback:'none',chestFallback:'none',studies:{g_card01_ecg:{kind:'ecg',pattern:'stemi-anterior'},g_card01_v2_cxr:{kind:'image',asset:'cxr-normal-v1',episode:{id:'card01-v2-pulmonary-edema',asset:'cxr-edema-v1',report:'Opacidades intersticioalveolares bilaterales compatibles con edema pulmonar cardiogénico.'}},g_card01_echo:{kind:'text'}}},
  'CARD-03':{ecgFallback:'none',chestFallback:'none',studies:{g_card03_ecg:{kind:'ecg',pattern:'lvh-voltage'},g_card03_xray:{kind:'image',asset:'cxr-edema-v1'},g_card03_lungus:{kind:'text'}}}
