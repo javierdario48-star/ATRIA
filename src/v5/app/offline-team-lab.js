@@ -38,31 +38,47 @@ export async function createOfflineTeamLab({content,mode='coop',caseId,roomId,ch
    await pump();
   }
  };
- const send=(actor,text,{channel='clinical',uid=null,latency=0}={})=>run(async()=>{
+ const enqueue=async(actor,text,{channel='clinical',uid=null,latency=0}={})=>{
   validateActor(actor);
   if(typeof text!=='string'||!text.trim()||text.length>500||!['clinical','team'].includes(channel)||!Number.isFinite(latency)||latency<0||latency>10000)throw Error('invalid lab packet');
   if(channel==='clinical'&&!uid)throw Error('choose a specific patient');
   const packet={actor,envelope:{id:nextId(),text,...(channel==='team'?{channel:'team'}:{targetPatientUid:uid})},at:nowMs+Math.round(latency),order:seq};
   queue.push(packet);await pump();return {id:packet.envelope.id,queued:queue.some(q=>q.order===packet.order),ack:last?.packet?.order===packet.order?structuredClone(last.ack):null};
- });
+ };
+ const send=(actor,text,options)=>run(()=>enqueue(actor,text,options));
+ const approach=async(actor,uid)=>{
+   validateActor(actor);if(disconnected.has(actor))return false;
+   const record=view(actor).clinical.shift.patients.find(p=>p.uid===uid);
+   const bed=content.beds.find(b=>b.id===record?.bedId);if(!bed||record.closed||record.patientDied)return false;
+   if(mode==='competitive'&&record.ownerId&&record.ownerId!==actor)return false;
+   const target=nav.center(...bed.approach);
+   if(!runtime.motion(actor,[target.x,target.y]))return false;
+   for(let n=0;n<120;n++){if(runtime.claim(actor,uid))return true;await advance(.25);}
+   return false;
+ };
  return Object.freeze({
   members:structuredClone(members),mode,caseId,roomId,
   view,
   transport:()=>({nowMs,disconnected:[...disconnected],pending:queue.map(p=>({actor:p.actor,id:p.envelope.id,at:p.at})),last:structuredClone(last)}),
-  approach:(actor,uid)=>run(async()=>{
-   validateActor(actor);if(disconnected.has(actor))return false;
-   const record=view(actor).clinical.shift.patients.find(p=>p.uid===uid);
-   const bed=content.beds.find(b=>b.id===record?.bedId);if(!bed||record.closed)return false;
-   const target=nav.center(...bed.approach);
-   if(!runtime.motion(actor,[target.x,target.y]))return false;
-   // Simulated walking still consumes the native clock and uses real proximity.
-   for(let n=0;n<120;n++){if(runtime.claim(actor,uid))return true;await advance(.25);}
-   return false;
-  }),
+  approach:(actor,uid)=>run(()=>approach(actor,uid)),
   send,advance:seconds=>run(()=>advance(seconds)),
   connect:(actor,connected)=>run(async()=>{validateActor(actor);if(connected)disconnected.delete(actor);else disconnected.add(actor);await pump();}),
   replay:()=>run(async()=>{if(!last)throw Error('no delivered packet');const p=structuredClone(last.packet);if(disconnected.has(p.actor))throw Error('actor disconnected');await deliver(p);return structuredClone(last.ack);}),
-  botAssess:(uid,latency=0)=>send('local-bot','/signos',{uid,latency}),
+  // A deterministic assessment strategy only; no fabricated treatments or XP.
+  // In competition the bot chooses an unowned/own patient and never reads a
+  // rival chart. In coop the operator may designate an existing patient.
+  botAssess:(uid,latency=0)=>run(async()=>{
+   const actor='local-bot',state=view(actor).clinical;
+   const candidates=state.shift.patients.filter(p=>!p.closed&&!p.patientDied&&(mode==='coop'||!p.ownerId||p.ownerId===actor));
+   const target=candidates.find(p=>p.uid===uid)||candidates[0];
+   if(!target||disconnected.has(actor))return {status:'unavailable'};
+   if(!await approach(actor,target.uid))return {status:'unreachable'};
+   const actions=['/signos','¿Desde cuándo empezó?','¿Tiene alergias?','¿Qué medicación toma?','/reevaluar'];
+   const receipts=[];
+   for(const text of actions)receipts.push(await enqueue(actor,text,{uid:target.uid,latency}));
+   if(mode==='coop')receipts.push(await enqueue(actor,'Valoración inicial solicitada en '+target.bedId+'.',{channel:'team',latency}));
+   return {status:'submitted',patientUid:target.uid,receipts};
+  }),
   turn:(actor,op)=>run(()=>{validateActor(actor);if(disconnected.has(actor))throw Error('actor disconnected');return runtime.shiftControl(actor,{op,requestId:nextId(),turnId:view(actor).clinical.shift.turn.id});}),
   checkpoint:()=>run(async()=>({version:1,seq,queue:structuredClone(queue),last:structuredClone(last),disconnected:[...disconnected],runtime:await runtime.checkpoint()})),
   restore:()=>run(async()=>{const cp=await runtime.checkpoint();const before=JSON.stringify(cp);
