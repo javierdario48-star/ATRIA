@@ -7,6 +7,8 @@ on:
       - 'src/v5/content/packs/ten-visual-v2-packs.js'
       - 'src/v5/content/packs/visual-v2-packs.js'
       - 'src/v5/clinical/ten-visual-v2.test.js'
+      - 'src/v5/app/offline-team-lab*'
+      - 'src/v5/ui/offline-team-lab-view.js'
       - 'src/v5/clinical/study-visual-snapshot*'
       - 'src/v5/ui/diagnostic-visuals.js'
       - 'qa/v5/certify-clinical-cases.mjs'
@@ -31,7 +33,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test src/v5/clinical/ten-visual-v2.test.js src/v5/clinical/study-visual-snapshot.test.js src/v5/clinical/studies.test.js src/v5/content/packs/v2-graph-schema.test.js
+      - run: node --test src/v5/app/offline-team-lab.test.js src/v5/clinical/ten-visual-v2.test.js src/v5/clinical/study-visual-snapshot.test.js src/v5/clinical/studies.test.js src/v5/content/packs/v2-graph-schema.test.js
   paired:
     needs: structure
     runs-on: ubuntu-latest
