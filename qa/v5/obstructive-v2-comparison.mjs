@@ -1,5 +1,6 @@
 // Paired native clinical trajectories. No injected physiology or terminal receipts.
 import assert from 'node:assert/strict';
+import {isDeepStrictEqual} from 'node:util';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {clinicalContent} from '../../src/v5/server/content.js';
 import {obstructiveV2Candidates} from '../../src/v5/content/packs/obstructive-v2-candidates.js';
@@ -20,7 +21,7 @@ for(const profile of profiles){
   const causes=new Map();
   try{
    const run=await runClinicalCaseScenario(c,{content,mode,profile,seed:'obstructive-paired:'+mode+':'+caseId+':'+profile,
-    horizon:1440,recovery:true,traceEvery:60,wrongMedicationCommand:treatmentCommand(c,content,'morphine'),
+    horizon:1440,recovery:true,traceEvery:60,wrongMedicationCommand:'Enfermera morfina 4 mg IV',
     onObservation:s=>{graph?.observe(s);for(const x of observedDeteriorationCauses({patient:s.patient,caseData:c}).causes)causes.set(x.origin+':'+x.sourceId,x);},
     source:{kind:'paired-obstructive-native',revision}});
    const issues=[];
@@ -50,7 +51,7 @@ for(const profile of profiles){
  const [a,z]=pair,keys=['name','age','personality','opening','backgroundHistory','allergies','severeAllergies'];
  // Rescue searches a seed independently in each revision: never claim those
  // two native trajectories are matched if their UIDs/clinical identities differ.
- const samePatient=a.patientUid===z.patientUid&&!!a.identity&&!!z.identity&&keys.every(k=>JSON.stringify(a.identity[k])===JSON.stringify(z.identity[k]));
+ const samePatient=a.patientUid===z.patientUid&&!!a.identity&&!!z.identity&&keys.every(k=>isDeepStrictEqual(a.identity[k],z.identity[k]));
  report.pairs.push({profile,samePatient,comparable:samePatient,initialVitalsEqual:JSON.stringify(a.initialVitals)===JSON.stringify(z.initialVitals),v1:a.outcome,v2:z.outcome,v1Score:a.score,v2Score:z.score,v1XP:a.xp,v2XP:z.xp});
 }
 report.executed=rows.length;report.passed=rows.filter(x=>x.passed).length;report.review=rows.length-report.passed;

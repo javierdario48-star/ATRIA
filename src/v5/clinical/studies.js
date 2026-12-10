@@ -4,6 +4,7 @@ import {isPhysicianExamStudy} from './exam-contract.js';
 import {confirmedClinicalTreatment,isDeliveredClinicalAdministration} from './receipts.js';
 import {readRespiratoryObservation,readNeurologicalState} from './patient-observations.js';
 import {studyEvidenceId} from './study-evidence.js';
+import {captureStudyVisual} from './study-visual-snapshot.js';
 import {authoredTroponinSeries,isRepeatableStudy,isTroponinStudy,normalizeStudyOrder,studyOrderLabel} from './study-order-vocabulary.js';
 import {studyCollectionDefinition,studyCollectionResult,validStudyQuantity} from './study-collections.js';
 
@@ -234,6 +235,10 @@ export function createStudyService(cases,checkpoint=null){
     ...(collection?{collection:{unit:collection.unit,requestedCount,collectedCount:0,status:'pending',
      microbiologyStatus:'pending',explicitQuantity:quantity!==undefined,additional,
      collectedAtMinute:null,collectedAtNativeMinute:null}}:{})};
+   if(!unavailable&&!collection&&!series){
+    const captured=captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:order.result,eventId});
+    if(captured){order.result=captured.result;if(captured.visual)order.visual=captured.visual;}
+   }
    if(series)startSeries(order,native,{eventId,actorId,atMinute});
    patient.orders.push(order);
    events.set(eventId,{fingerprint,sourceEventId:eventId,studyId:id,...(series?{series:true}:{}),...(control?{control:true}:{})});

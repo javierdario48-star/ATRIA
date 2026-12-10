@@ -89,7 +89,7 @@ export function physicalExamRows(caseId,p,technique,regionId=null,atNativeMinute
    thoracic?f.inspection:v.rr>=26?'Respiración rápida, '+Math.round(v.rr)+' por minuto.':null),
   row('abdomen','Abdomen',thoracic?f.abdomenInspection:f.inspection),row('perineum','Periné',f.perineum)];
  if(technique==='auscultation')rows=[row('abdomen','Intestino / abdomen',f.bowel),row('thorax','Corazón',f.heart),
-  row('thorax','Pulmones',fatigue>=.75&&bronchospasm?'Entrada de aire mínima bilateral: tórax silente o casi silente; dato de alarma por agotamiento ventilatorio.':
+  row('thorax','Pulmones',readClinicalComplications(p,atNativeMinute).some(e=>e.type==='pulmonary-edema')?'Crepitantes bilaterales de nueva aparición, compatibles con congestión pulmonar; valorar esfuerzo ventilatorio.':fatigue>=.75&&bronchospasm?'Entrada de aire mínima bilateral: tórax silente o casi silente; dato de alarma por agotamiento ventilatorio.':
    fatigue>=.4?(f.lungs?f.lungs+' ':'')+'Menor ventilación útil y signos de fatiga ventilatoria.':
    seizureControlled?'Sin convulsión motora durante esta evaluación; reevaluar entrada de aire y protección de vía aérea.':f.lungs)];
  if(technique==='percussion')rows=[...(thoracic?[row('thorax','Tórax',f.percussion)]:[]),

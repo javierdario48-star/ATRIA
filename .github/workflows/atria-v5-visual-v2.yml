@@ -1,0 +1,72 @@
+name: ATRIA V2 Cardiac and Diagnostic Visual Candidates
+on:
+  push:
+    branches: [atria-5.0-core-rebuild-experimental]
+    paths:
+      - 'src/v5/content/packs/cardiac-visual-v2-candidates.js'
+      - 'src/v5/content/packs/visual-v2-packs.js'
+      - 'src/v5/clinical/study-visual-snapshot*'
+      - 'src/v5/ui/diagnostic-visuals.js'
+      - 'qa/v5/cardiac-visual-v2-comparison.mjs'
+      - '.github/workflows/atria-v5-visual-v2.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  structure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/v5/clinical/study-visual-snapshot.test.js src/v5/clinical/studies.test.js src/v5/content/packs/v2-graph-schema.test.js src/v5/content/packs/obstructive-v2-candidates.test.js
+  paired:
+    needs: structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mode: [solo, apprentice, coop, competitive]
+        case: [CARD-01, CARD-03]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node qa/v5/cardiac-visual-v2-comparison.mjs
+        env:
+          CARDIAC_MODE: ${{ matrix.mode }}
+          CARDIAC_CASE: ${{ matrix.case }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cardiac-visual-${{ matrix.case }}-${{ matrix.mode }}
+          path: qa/v5-cardiac-visual-results/
+  offline:
+    needs: structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/fetch-v5-diagnostic-assets.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-builder" --no-save esbuild@0.25.12 sharp@0.34.5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-browser" --no-save --ignore-scripts playwright@1.58.2
+      - run: node scripts/build-v5-solo-compact.mjs --eight-v2-visual
+        env:
+          ATRIA_ESBUILD_MODULE: ${{ runner.temp }}/atria-html-builder/node_modules/esbuild
+      - run: node qa/v5/visual-v2-offline-smoke.mjs
+        env:
+          ATRIA_PLAYWRIGHT_MODULE: ${{ runner.temp }}/atria-html-browser/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: atria-eight-v2-visual-html
+          path: out-solo-html/

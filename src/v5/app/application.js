@@ -261,7 +261,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(fromRecovery)returnFromGuardRecovery();
  }
  const clinicalUI=createClinicalInterface({document,session:()=>guardSession,open,close,send:(text,options)=>submitText(text,{...options,clinical:true}),notify:toast,cases:content.cases,
-  onTalk:uid=>selectRecipient('patient',uid),therapies:content.therapies,revealDiagnosis,
+  onTalk:uid=>selectRecipient('patient',uid),therapies:content.therapies,assetUrls:content.assetUrls,revealDiagnosis,
    onMonitorOpen:()=>hospitalAudio.cue('monitorOpen')});
  const social=createCooperativeLink({window,profile,storageOverride:localLab?storage:null,onAccount:value=>account.accept(value),
   onSocial:()=>{if(destroyed)return;const s=social.state();renderNotifications(s);if(world.snapshot().phase==='lobby'){

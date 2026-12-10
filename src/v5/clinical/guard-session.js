@@ -39,7 +39,7 @@ const copy=value=>structuredClone(value);
 const pendingStudyKey=(source,series)=>series?JSON.stringify(['series',source]):source;
 function hideUnreportedStudyResults(orders){
  for(const order of orders){
-  if(order.status!=='done')delete order.result;
+  if(order.status!=='done'){delete order.result;delete order.visual;}
   for(const sample of order.samples||[])if(sample.status!=='done')delete sample.result;
  }
  return orders;

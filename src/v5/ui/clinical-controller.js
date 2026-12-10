@@ -5,6 +5,7 @@ import {clinicalWorkflow} from './clinical-workflow.js';
 import {closureDecisionHTML} from './clinical-closure-panel.js';
 import {setHTML} from './render-content.js';
 import {ecgPresentation} from '../clinical/ecg-morphology.js';
+import {diagnosticVisualHTML} from './diagnostic-visuals.js';
 import {caseDebriefHTML} from './case-debrief.js';
 import {createEcgSweep} from './ecg-sweep.js';
 import {monitorOrderExamples,distinctOrderSuggestions} from './monitor-order-suggestions.js';
@@ -15,7 +16,7 @@ import {diagnosisEditorHTML,diagnosisSuggestionsHTML,destinationButtonsHTML} fro
 /** UI state only. Every clinical action keeps its explicit UID and uses send().
  * The app owns the dialog and event listener; this controller owns neither timers nor listeners.
  */
-export function createClinicalInterface({document,session,open,close,send,onTalk,notify,revealDiagnosis,cases=[],therapies=[],onMonitorOpen=()=>{}}){
+export function createClinicalInterface({document,session,open,close,send,onTalk,notify,revealDiagnosis,cases=[],therapies=[],assetUrls={},onMonitorOpen=()=>{}}){
  const ui=id=>document.getElementById(id);
  let patientUid=null,regionId='general',flippedRegion=null,examBusy=false,examFeedback=null,showOrderHints=false,lastEcgAt=-Infinity,lastMonitorOrderId=null,lastClosureMarkup='';
  let diagnosisEditorVersion=0,diagnosisSessionVersion=0;
@@ -354,7 +355,7 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
    (order.samples?order.samples.map((sample,index)=>'<p>Muestra '+(index+1)+' · '+(sample.status==='scheduled'?'Pendiente de toma':
     'Tomada al minuto '+esc(sample.sampledAtNativeMinute.toLocaleString('es',{maximumFractionDigits:2}))+
     (sample.status==='done'?': '+esc(sample.result):' · pendiente de resultado'))+'</p>').join(''):
-    order.status==='done'?'<p>'+esc(order.result)+'</p>':order.status==='unavailable'?'<p>'+esc(order.message)+'</p>':'')+'</div>').join(''):'<p>Todavía no solicitaste estudios.</p>');
+    order.status==='done'?diagnosticVisualHTML(order,assetUrls)+'<p>'+esc(order.result)+'</p>':order.status==='unavailable'?'<p>'+esc(order.message)+'</p>':'')+'</div>').join(''):'<p>Todavía no solicitaste estudios.</p>');
   if(!p.liveVitals)return;
   setHTML(ui('clinicalVitals'),vitalsHTML(p));
   const ecg=ecgPresentation(p);
