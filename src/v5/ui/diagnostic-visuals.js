@@ -7,7 +7,7 @@ const chest={
  V3:[.11,-.05,.75,-.65,.30],V4:[.12,-.08,1.15,-.35,.33],
  V5:[.11,-.08,1.25,-.18,.30],V6:[.10,-.07,.95,-.12,.23]};
 const limbI=[.10,-.07,.72,-.15,.22],limbII=[.13,-.08,1.05,-.20,.29];
-const anterior={V2:.30,V3:.30,V4:.30,V5:.22};
+const anterior={V2:.30,V3:.30,V4:.30,V5:.30};
 const lvhChest={V1:[.045,-.02,.18,-1.65,-.10],V2:[.09,-.025,.35,-1.7,.22],V3:[.11,-.05,.75,-1.1,.30],V4:[.12,-.08,1.6,-.40,.33],V5:[.11,-.08,2.1,-.18,.30],V6:[.10,-.07,1.95,-.12,.23]};
 const g=(x,c,w)=>Math.exp(-.5*((x-c)/w)**2);
 const sigmoid=x=>1/(1+Math.exp(-x));
@@ -18,7 +18,7 @@ export function diagnosticEcgSample(pattern,hr,t,lead){
  const qrs=.16,tw=Math.min(.34,cycle-.045),widthT=Math.min(.045,cycle*.10);
  const waveform=(a,st)=>a[0]*g(phase,qrs-.115,.021)+a[1]*g(phase,qrs-.023,.008)+a[2]*g(phase,qrs,.011)+a[3]*g(phase,qrs+.025,.012)+a[4]*g(phase,tw,widthT)+st*(sigmoid((phase-qrs-.047)/.006)-sigmoid((phase-tw-.04)/.011));
  const st=pattern==='stemi-anterior';
- const i=waveform(limbI,st?.15:0),ii=waveform(limbII,st?-.045:0);
+ const i=waveform(limbI,st ? .15 : 0),ii=waveform(limbII,st ? -.02 : 0);
  if(lead==='I')return i;if(lead==='II')return ii;if(lead==='III')return ii-i;
  if(lead==='aVR')return -(i+ii)/2;if(lead==='aVL')return i-ii/2;if(lead==='aVF')return ii-i/2;
  return waveform((pattern==='lvh-voltage'?lvhChest:chest)[lead],st?(anterior[lead]||0):0);
@@ -40,6 +40,7 @@ export function diagnosticEcgSvg(v){
  '<path d="M2 152h2v-10h5v10h2" stroke="#222" fill="none" stroke-width=".35"/><text x="15" y="152" font-size="3.3">25 mm/s · 10 mm/mV · '+Math.round(v.hr)+' lpm · trazado simulado</text></svg>';
 }
 const assets={
+ 'cxr-copd-lateral-v1':{label:'James Heilman, MD · CC BY-SA 3.0 · versión retocada de Hellerhoff, sin cambios adicionales',source:'https://commons.wikimedia.org/wiki/File:Barrowchest.JPG'},
  'cxr-normal-v1':{label:'Mikael Häggström · CC0 1.0',source:'https://commons.wikimedia.org/wiki/File:Normal_posteroanterior_(PA)_chest_radiograph_(X-ray).jpg'},
  'cxr-edema-v1':{label:'Frank Gaillard · CC BY-SA 3.0 · original sin cambios',source:'https://commons.wikimedia.org/wiki/File:Pulmonary_oedema.jpg'}
 };
@@ -51,5 +52,5 @@ export function diagnosticVisualHTML(order,urls={}){
  // Only a known bundled JPEG can be displayed. Never load a URL from an
  // order, never substitute a normal image for a missing pathological asset.
  if(v.kind!=='image'||!meta||typeof url!=='string'||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(url))return '';
- return '<figure style="margin:8px 0"><img alt="Radiografía docente representativa" style="width:100%;max-width:680px;height:auto" src="'+url+'"><figcaption style="font-size:11px">Imagen docente representativa · <a href="'+meta.source+'" target="_blank" rel="noopener noreferrer">'+meta.label+'</a></figcaption></figure>';
+ return '<figure style="margin:8px 0"><img alt="Imagen diagnóstica docente representativa" style="width:100%;max-width:680px;height:auto" src="'+url+'"><figcaption style="font-size:11px">Imagen docente representativa · <a href="'+meta.source+'" target="_blank" rel="noopener noreferrer">'+meta.label+'</a></figcaption></figure>';
 }
