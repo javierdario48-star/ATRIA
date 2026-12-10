@@ -18,3 +18,35 @@ test('ten-candidate lab compiles exactly 55 IDs without touching eight or active
  assert(ptx.clinicalPolicy.doNotDelay.needle_decompression.includes('g_resp07_cxr'));
  assert.equal(ptx.visualStudies.studies.g_resp07_cxr.kind,'text');
 });
+
+import {createStudyService} from './studies.js';
+import {studyEvidenceId} from './study-evidence.js';
+test('V2 chest panel reports native chest component and reuses the same acquisition; no fabricated microbiology',()=>{
+ const cases=clinicalContent.cases.map(c=>tenVisualV2Packs.flatMap(p=>p.cases).find(v=>v.id===c.id)||c);
+ const c=cases.find(c=>c.id==='RESP-01'),s=createStudyService(cases);
+ const p={uid:'resp01-audit',caseId:c.id,orders:[],liveVitals:c.vitals,baselineVitals:c.vitals};
+ const order=(id,eventId)=>s.request(p,{id,eventId,actorId:'doctor',atMinute:1,atNativeMinute:1});
+ assert.equal(order('peri_rx','panel').status,'pending');
+ assert.match(p.orders[0].result,/Consolidación segmentaria basal derecha/);
+ assert.match(p.orders[0].result,/abdominal no está modelada/);
+ assert.equal(studyEvidenceId(c,p.orders[0].id),'g_resp01_cxr');
+ assert.equal(order('g_resp01_cxr','native').sourceEventId,'panel');
+ assert.equal(p.orders.length,1);
+ assert.equal(order('g_resp02_cultures','foreign').reason,'study-result-unmodeled');
+ assert.equal(p.orders[1].status,'unavailable');
+ assert.equal(p.orders[1].result,undefined);
+ assert.equal(order('g_resp02_cultures','foreign').reason,'study-result-unmodeled');
+ assert.equal(p.orders.length,2);
+ s.advance(p,100,100);
+ assert.equal(p.orders[0].status,'done');
+ assert.equal(p.orders[1].status,'unavailable');
+});
+test('V2 asthma gasometry panel never fabricates normality or a lactate',()=>{
+ const cases=clinicalContent.cases.map(c=>tenVisualV2Packs.flatMap(p=>p.cases).find(v=>v.id===c.id)||c);
+ const c=cases.find(c=>c.id==='RESP-04'),s=createStudyService(cases);
+ const p={uid:'asthma-audit',caseId:c.id,orders:[],liveVitals:c.vitals,baselineVitals:c.vitals};
+ assert.equal(s.request(p,{id:'gasometria',eventId:'panel',actorId:'doctor',atMinute:1,atNativeMinute:1}).status,'pending');
+ assert.match(p.orders[0].result,/PaO2 51/);
+ assert.match(p.orders[0].result,/no acredita un lactato/);
+ assert.equal(studyEvidenceId(c,p.orders[0].id),'g_resp04_gas');
+});
