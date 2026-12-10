@@ -758,7 +758,7 @@ export async function createApplication({document,window,content,signal,offline=
     toast('Recepción: nuevo ingreso en '+r.bedId+'. Consultá el tablero.');
    }
    for(const session of localSessions.values()){
-    const state=session.read(undefined,{includeChecklist:false}),closure=state.caseReward||state.patient.closure;
+    const closure=session.terminalRead().closure;
     if(closure?.closed)settleLocalPatient(closure);
    }
    if(localAdmissions.ended()&&!shiftEndedAnnounced){
@@ -766,7 +766,7 @@ export async function createApplication({document,window,content,signal,offline=
     open(guardTurnDialogHTML(null),'shift-finished');
    }
   }else guardSession.advance(delta,{typing:clinicalTyping});
-  announceDeath(guardSession.read(undefined,{includeChecklist:false})?.patient);
+  announceDeath((guardSession.terminalRead?.()??guardSession.read(undefined,{includeChecklist:false}))?.patient);
  }
  function animateExperience(eventId,delta){
   if(!eventId||!Number.isSafeInteger(delta)||!delta||animatedExperience.has(eventId))return false;

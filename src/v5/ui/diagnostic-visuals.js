@@ -23,8 +23,11 @@ export function diagnosticEcgSample(pattern,hr,t,lead){
  if(lead==='aVR')return -(i+ii)/2;if(lead==='aVL')return i-ii/2;if(lead==='aVF')return ii-i/2;
  return waveform((pattern==='lvh-voltage'?lvhChest:chest)[lead],st?(anterior[lead]||0):0);
 }
+const ecgSvgCache=new Map();
 export function diagnosticEcgSvg(v){
  if(v?.kind!=='ecg'||diagnosticEcgSample(v.pattern,v.hr,0,'I')===null)return '';
+ const cacheKey=v.pattern+':'+v.hr;
+ if(ecgSvgCache.has(cacheKey))return ecgSvgCache.get(cacheKey);
  const scale=25,gain=10;
  const beat=(t,lead)=>diagnosticEcgSample(v.pattern,v.hr,t,lead);
  const trace=(lead,start,duration,x,y)=>{
@@ -36,8 +39,10 @@ export function diagnosticEcgSvg(v){
  let paths='';for(let i=0;i<12;i++){const lead=leads[i],col=i%4,row=Math.floor(i/4),x=5+62.5*col,y=25+35*row;
   paths+='<text x="'+x+'" y="'+(y-12)+'" font-size="3.1" fill="#222">'+lead+'</text>'+trace(lead,col*2.5,2.5,x,y);}
  paths+='<text x="5" y="117" font-size="3.1">II</text>'+trace('II',0,10,5,131);
- return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" role="img" aria-label="ECG educativo de 12 derivaciones" style="width:100%;min-width:620px;height:auto;display:block;background:#fff9f7"><rect width="260" height="156" fill="#fff9f7"/>'+grid+paths+
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" role="img" aria-label="ECG educativo de 12 derivaciones" style="width:100%;min-width:620px;height:auto;display:block;background:#fff9f7"><rect width="260" height="156" fill="#fff9f7"/>'+grid+paths+
  '<path d="M2 152h2v-10h5v10h2" stroke="#222" fill="none" stroke-width=".35"/><text x="15" y="152" font-size="3.3">25 mm/s · 10 mm/mV · '+Math.round(v.hr)+' lpm · trazado simulado</text></svg>';
+ if(ecgSvgCache.size>=16)ecgSvgCache.delete(ecgSvgCache.keys().next().value);
+ ecgSvgCache.set(cacheKey,svg);return svg;
 }
 const assets={
  'cxr-copd-lateral-v1':{label:'James Heilman, MD · CC BY-SA 3.0 · versión retocada de Hellerhoff, sin cambios adicionales',source:'https://commons.wikimedia.org/wiki/File:Barrowchest.JPG'},

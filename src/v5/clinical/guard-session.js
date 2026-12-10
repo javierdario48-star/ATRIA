@@ -496,6 +496,9 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   hintBinding(doctorId=actorId){return {roomId,encounterId,patientUid:nativePatient.uid,actorId:doctorId};},
   hintCount:doctorId=>hintLedger.count(doctorId),
   closureReceipt:()=>copy(nativePatient.closure),
+  // Hot-loop projection: no room transcript, medication summaries, or closure audit.
+  terminalRead(){return {patient:{uid:nativePatient.uid,patientDied:!!nativePatient.patientDied},
+   closure:nativePatient.closure?.closed?rewardFor(nativePatient.closure,actorId):null};},
   rewardFor,
   progressRead:()=>progress.read(),
   async hint(request,authenticatedCredentials=credentials){

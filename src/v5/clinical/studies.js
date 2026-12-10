@@ -5,6 +5,7 @@ import {confirmedClinicalTreatment,isDeliveredClinicalAdministration} from './re
 import {readRespiratoryObservation,readNeurologicalState} from './patient-observations.js';
 import {studyEvidenceId} from './study-evidence.js';
 import {captureStudyVisual} from './study-visual-snapshot.js';
+import {v2SupplementalCatalog,v2SupplementalResult} from './v2-supplemental-studies.js';
 import {authoredTroponinSeries,isRepeatableStudy,isTroponinStudy,normalizeStudyOrder,studyOrderLabel} from './study-order-vocabulary.js';
 import {studyCollectionDefinition,studyCollectionResult,validStudyQuantity} from './study-collections.js';
 
@@ -107,7 +108,7 @@ export function createStudyService(cases,checkpoint=null){
  const localTiming=new Map(definitions.flatMap(c=>(c.studies||[])
   .filter(s=>String(s.id).startsWith('g_')&&Number.isFinite(s.delay)&&s.delay>=5&&s.delay<=1440)
   .map(s=>[s.id,s.delay])));
- const catalog=buildStudyCatalog(definitions).filter(s=>!isPhysicianExamStudy(s.id)),events=new Map(copy(checkpoint?.events??[]));
+ const catalog=v2SupplementalCatalog(buildStudyCatalog(definitions),definitions).filter(s=>!isPhysicianExamStudy(s.id)),events=new Map(copy(checkpoint?.events??[]));
  const patientValid=p=>identity(p?.uid)&&byCase.has(p.caseId)&&Array.isArray(p.orders);
  const rejected=(p,eventId,reason)=>({status:'rejected',patientUid:p?.uid??null,eventId:eventId??null,reason});
  const turnaround=definition=>localTiming.get(definition.id)??studyTurnaroundMinutes(definition);
@@ -224,12 +225,15 @@ export function createStudyService(cases,checkpoint=null){
      ...(control?{control:true}:{})};
    // A known but unmodeled control has a terminal request record, with no
    // specimen time or report. A pending baseline still matures on its own.
-   const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native;
+   const supplemental=!native?v2SupplementalResult(caseDef,id):null;
+   // Explicit visual rules are case-authored coverage, not an unmodeled report.
+   const fallbackVisual=!native&&['electrocardiograma','rx_torax'].includes(id)?captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:definition.result,eventId}):null;
+   const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native&&!supplemental&&!fallbackVisual?.visual;
    const unavailable=unmodeled||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
    const order=unavailable?{...acquisition,status:'unavailable',reason:unmodeled?'study-result-unmodeled':'study-control-unavailable',
     message:unmodeled?'Informe no modelado para este paciente y protocolo. No puede interpretarse como normal.':'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
     {...acquisition,result:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
-     currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):definition.result,
+     currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):supplemental??definition.result,
     sampledAtNativeMinute:sampleMinute,
     resultSource:definition.nativeResult?'native':'universal-fallback',
     nativeResult:definition.nativeResult,universalFallback:definition.universalFallback,
@@ -238,7 +242,7 @@ export function createStudyService(cases,checkpoint=null){
      microbiologyStatus:'pending',explicitQuantity:quantity!==undefined,additional,
      collectedAtMinute:null,collectedAtNativeMinute:null}}:{})};
    if(!unavailable&&!collection&&!series){
-    const captured=captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:order.result,eventId});
+    const captured=fallbackVisual??captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:order.result,eventId});
     if(captured){order.result=captured.result;if(captured.visual)order.visual=captured.visual;}
    }
    // Partial protocols provide only the authored component, never unrelated evidence.

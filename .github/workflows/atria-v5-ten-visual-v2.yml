@@ -15,6 +15,11 @@ on:
       - 'qa/v5/cardiac-directed-rescue.mjs'
       - 'qa/v5/embolic-pleural-v2-comparison.mjs'
       - 'qa/v5/visual-v2-offline-smoke.mjs'
+      - 'qa/v5/mobile-performance-compare.mjs'
+      - 'src/v5/clinical/v2-supplemental-studies.js'
+      - 'src/v5/clinical/studies.js'
+      - 'src/v5/clinical/guard-session.js'
+      - 'src/v5/app/application.js'
       - 'scripts/fetch-v5-diagnostic-assets.mjs'
       - 'scripts/build-v5-solo-compact.mjs'
       - '.github/workflows/atria-v5-ten-visual-v2.yml'
@@ -106,3 +111,44 @@ jobs:
         with:
           name: atria-ten-v2-visual-html
           path: out-solo-html/
+
+  mobile-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix "$RUNNER_TEMP/atria-perf-builder" --no-save esbuild@0.25.12 sharp@0.34.5 playwright@1.58.2
+      - run: node scripts/fetch-v5-diagnostic-assets.mjs
+      - name: Build previous, latest-before-fix and corrected versions
+        env:
+          ATRIA_ESBUILD_MODULE: ${{ runner.temp }}/atria-perf-builder/node_modules/esbuild
+        run: |
+          set -euo pipefail
+          for entry in 'old f2bf428398a8f029aa7cf2b4184b4a684614727b' 'recent 1f3cbd43589a137f001c8ec33ef25a52a834efbf'; do
+            read -r name sha <<< "$entry"
+            git fetch --depth=1 origin "$sha"
+            git worktree add --detach "$RUNNER_TEMP/atria-$name" "$sha"
+            if [ "$name" = recent ]; then
+              cp -r out-diagnostic-assets "$RUNNER_TEMP/atria-$name/"
+              (cd "$RUNNER_TEMP/atria-$name" && GITHUB_SHA="$sha" node scripts/build-v5-solo-compact.mjs --ten-v2-visual)
+            else
+              (cd "$RUNNER_TEMP/atria-$name" && GITHUB_SHA="$sha" node scripts/build-v5-solo-compact.mjs --all-v2)
+            fi
+          done
+          node scripts/build-v5-solo-compact.mjs --ten-v2-visual
+      - name: Pixel 5 browser bots; paired frame timing and compound studies
+        env:
+          ATRIA_PLAYWRIGHT_MODULE: ${{ runner.temp }}/atria-perf-builder/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+          ATRIA_PERF_OLD: ${{ runner.temp }}/atria-old/out-solo-html/ATRIA-5-V2-Laboratorio.html
+          ATRIA_PERF_RECENT: ${{ runner.temp }}/atria-recent/out-solo-html/ATRIA-5-V2-Diez-Visual.html
+          ATRIA_PERF_FIXED: out-solo-html/ATRIA-5-V2-Diez-Visual.html
+        run: node qa/v5/mobile-performance-compare.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atria-mobile-performance-comparison
+          path: qa/v5-mobile-performance-results/
