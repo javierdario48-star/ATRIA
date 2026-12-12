@@ -37,6 +37,31 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
      end if;
      return public.atria_guard_cas(p_room_id,p_expected_revision,p_state);
     end;$fn$;
+    create schema atria_private;
+    grant usage on schema atria_private to service_role;
+    create table public.atria_v5_accounts(actor_id text primary key,auth_user_id uuid not null,active_guard_id text,controller_session_id uuid,updated_at timestamptz default now());
+    create table public.atria_v5_released_guards(actor_id text,room_id text,primary key(actor_id,room_id));
+    create table public.test_auth_sessions(auth_user_id uuid,session_id uuid,primary key(auth_user_id,session_id));
+    create table public.test_account_writes(actor_id text);
+    insert into public.atria_v5_accounts(actor_id,auth_user_id) values('doctor','00000000-0000-4000-8000-000000000010');
+    insert into public.test_auth_sessions values('00000000-0000-4000-8000-000000000010','00000000-0000-4000-8000-000000000001');
+    grant select,update on public.atria_v5_accounts to service_role;
+    grant select on public.atria_v5_released_guards,public.test_auth_sessions to service_role;
+    grant select,insert on public.test_account_writes to service_role;
+    create function public.count_test_account_write() returns trigger language plpgsql set search_path='' as $fn$
+    begin insert into public.test_account_writes values(new.actor_id);return new;end;
+    $fn$;
+    create trigger test_account_write after update on public.atria_v5_accounts for each row execute function public.count_test_account_write();
+    create function atria_private.account_session_active(p_auth_user_id uuid,p_session_id uuid)
+    returns boolean language sql stable security invoker set search_path='' as $fn$
+     select exists(select 1 from public.test_auth_sessions where auth_user_id=p_auth_user_id and session_id=p_session_id);
+    $fn$;
+    create function atria_private.guard_cas_atomic(p_room_id text,p_expected_revision bigint,p_state jsonb)
+    returns bigint language sql security invoker set search_path='' as $fn$
+     select public.atria_guard_cas(p_room_id,p_expected_revision,p_state);
+    $fn$;
+    revoke all on function atria_private.account_session_active(uuid,uuid),atria_private.guard_cas_atomic(text,bigint,jsonb) from public,anon,authenticated;
+    grant execute on function atria_private.account_session_active(uuid,uuid),atria_private.guard_cas_atomic(text,bigint,jsonb) to service_role;
     create table public.test_controllers(actor text primary key,room text,session uuid);
     insert into public.test_controllers values('doctor','cas-room','00000000-0000-4000-8000-000000000001');
     grant select on public.test_controllers to service_role;
@@ -57,16 +82,22 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
    has_function_privilege('authenticated','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as authenticated,
    has_function_privilege('service_role','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as service_role`)).rows[0];
   assert.deepEqual(casPerms,{anon:false,authenticated:false,service_role:true});
+  const boundPerms=(await db.query(`select has_function_privilege('anon','public.atria_v5_guard_cas_bound(text,bigint,jsonb,text,uuid)','execute') as anon,
+   has_function_privilege('authenticated','public.atria_v5_guard_cas_bound(text,bigint,jsonb,text,uuid)','execute') as authenticated,
+   has_function_privilege('service_role','public.atria_v5_guard_cas_bound(text,bigint,jsonb,text,uuid)','execute') as service_role`)).rows[0];
+  assert.deepEqual(boundPerms,{anon:false,authenticated:false,service_role:true});
   const observePerms=(await db.query(`select has_function_privilege('anon','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as anon,
    has_function_privilege('authenticated','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as authenticated,
    has_function_privilege('service_role','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as service_role`)).rows[0];
   assert.deepEqual(observePerms,{anon:false,authenticated:false,service_role:true});
   await db.exec('set role service_role');
   try{
-   const invoke=(revision,state,actor='doctor')=>db.query('select public.atria_guard_cas_memo($1,$2,$3,$4,$5) as value',['cas-room',revision,JSON.stringify(state),actor,'00000000-0000-4000-8000-000000000001']);
-   const initial=(await invoke(null,{x:1})).rows[0].value;assert.equal(initial.revision,1);
+   const stateFor=x=>({...x,runtime:{members:[{id:'doctor'}]}});
+   const invoke=(revision,state,actor='doctor')=>db.query('select public.atria_guard_cas_memo($1,$2,$3,$4,$5) as value',['cas-room',revision,JSON.stringify(stateFor(state)),actor,'00000000-0000-4000-8000-000000000001']);
+   const writes=async()=>Number((await db.query('select count(*) as n from public.test_account_writes')).rows[0].n);
+   const initial=(await invoke(null,{x:1})).rows[0].value;assert.equal(initial.revision,1);assert.equal(await writes(),1,'initial admission binds account');
    assert.equal((await invoke(null,{bad:true})).rows[0].value,null);
-   const next=(await invoke(1,{x:2})).rows[0].value;assert.equal(next.revision,2);
+   const next=(await invoke(1,{x:2})).rows[0].value;assert.equal(next.revision,2);assert.equal(await writes(),1,'same controller does not rewrite account');
    const match=(await db.query('select public.atria_guard_read_delta($1,$2,$3) as value',['cas-room',2,next.updated_at])).rows[0].value;
    assert.equal(match.unchanged,true);
    const observe=async(actor='doctor',room='cas-room')=>(await db.query('select public.atria_v5_guard_observe_delta($1,$2,$3,$4,$5) as value',[room,2,next.updated_at,actor,'00000000-0000-4000-8000-000000000001'])).rows[0].value;
@@ -74,8 +105,16 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
    await assert.rejects(observe('outsider'),e=>e.code==='42501');
    await assert.rejects(observe('doctor','other-room'),e=>e.code==='42501');
    await assert.rejects(invoke(2,{bad:true},'outsider'),e=>e.code==='42501');
-   assert.deepEqual((await db.query("select state from public.atria_clinical_guards where room_id='cas-room'")).rows[0].state,{x:2});
+   assert.deepEqual((await db.query("select state from public.atria_clinical_guards where room_id='cas-room'")).rows[0].state,stateFor({x:2}));assert.equal(await writes(),1);
   }finally{await db.exec('reset role');}
+  await db.exec("insert into public.atria_v5_released_guards values('doctor','cas-room')");
+  const deniedWrite=()=>db.query('select public.atria_guard_cas_memo($1,$2,$3,$4,$5)',['cas-room',2,JSON.stringify({runtime:{members:[{id:'doctor'}]}}),'doctor','00000000-0000-4000-8000-000000000001']);
+  await db.exec('set role service_role');
+  try{await assert.rejects(deniedWrite(),e=>e.code==='42501');}finally{await db.exec('reset role');}
+  await db.exec("delete from public.atria_v5_released_guards;delete from public.test_auth_sessions");
+  await db.exec('set role service_role');
+  try{await assert.rejects(deniedWrite(),e=>e.code==='42501');}finally{await db.exec('reset role');}
+  assert.equal(Number((await db.query('select count(*) as n from public.test_account_writes')).rows[0].n),1);
   await db.exec("delete from public.test_controllers where actor='doctor'");
   await db.exec('set role service_role');
   try{await assert.rejects(db.query("select public.atria_v5_guard_observe_delta('cas-room',null,null,'doctor','00000000-0000-4000-8000-000000000001')"),e=>e.code==='42501');}
