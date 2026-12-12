@@ -9,6 +9,9 @@ on:
       - 'src/v5/server/checkpoint-read-memo.js'
       - 'src/v5/server/postgres-guard-store.js'
       - 'docs/migration/R10U_checkpoint_read_delta_candidate.sql'
+      - 'qa/v5/account-wire-fixture.mjs'
+      - 'qa/v5/account-fixture.mjs'
+      - 'qa/v5/r10u-full-guard-benchmark.mjs'
 permissions:
   contents: read
 jobs:
@@ -18,7 +21,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [plain, delta]
+        include:
+          - mode: plain
+            cold: '0'
+          - mode: delta
+            cold: '0'
+          - mode: delta
+            cold: '100'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -32,10 +41,12 @@ jobs:
           ATRIA_BENCHMARK_VARIANT: optimized
           ATRIA_BENCHMARK_SECONDS: '1440'
           ATRIA_BENCHMARK_POSTGRES_WIRE: ${{ matrix.mode }}
+          ATRIA_BENCHMARK_ACCOUNT_WIRE: '1'
+          ATRIA_BENCHMARK_POSTGRES_COLD_EVERY: ${{ matrix.cold }}
         run: node qa/v5/r10u-full-guard-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r10u-postgres-wire-${{ matrix.mode }}
+          name: r10u-postgres-wire-${{ matrix.mode }}-cold-${{ matrix.cold }}
           path: qa/r10u-benchmark-results/
           retention-days: 7

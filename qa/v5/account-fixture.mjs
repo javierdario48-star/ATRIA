@@ -1,13 +1,14 @@
 import {createAccountGateway} from '../../src/v5/server/account-gateway.js';
 import {createV5QaSocialServer} from '../../src/v5/social/room-membership-store.js';
-export function accountGatewayFixture({socialOptions}={}){
+import {createAccountWireFixture} from './account-wire-fixture.mjs';
+export function accountGatewayFixture({socialOptions,accountWire=false}={}){
  const canonical=x=>String(x).normalize('NFKD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ').toLowerCase();
- const data=new Map(),storage={get:async k=>data.get(k),set:async(k,v)=>data.set(k,structuredClone(v)),delete:async k=>data.delete(k)};
- const legacy=createV5QaSocialServer(storage,socialOptions),rows=new Map(),sessions=new Map(),released=new Set();let serial=0,guardStore=null;
+ const data=new Map(),cache={get:async k=>data.get(k),set:async(k,v)=>data.set(k,structuredClone(v)),delete:async k=>data.delete(k)};
+ const rows=new Map(),sessions=new Map(),released=new Set();let serial=0,guardStore=null;
  const sessionActive=(account,sessionId)=>!!account&&[...sessions.values()].some(session=>session.userId===account.auth_user_id&&session.sessionId===sessionId);
  const member=(value,actorId)=>value?.runtime?.members?.some(row=>row.id===actorId);
  const releaseKey=(actorId,roomId)=>JSON.stringify([actorId,roomId]);
- const backend={
+ const model={
   byActor:async id=>[...rows.values()].find(x=>x.actor_id===id)||null,
   byAuth:async id=>rows.get(id)||null,
   byUsername:async u=>[...rows.values()].find(x=>x.username===u)||null,
@@ -15,7 +16,9 @@ export function accountGatewayFixture({socialOptions}={}){
   resolveLogin:async name=>{const list=[...rows.values()].filter(x=>canonical(x.name)===canonical(name)||canonical(x.username)===canonical(name));return list.length===1?list[0]:null;},
   async createIdentity(username,password){return {id:'auth-'+(++serial)};},
   async passwordSession(username,password){const row=await this.byUsername(username);if(!row||password!=='safe-test-password-123')throw Object.assign(Error('invalid credentials'),{status:401});
-   const token='access-'+(++serial),sessionId='session-'+serial;sessions.set(token,{userId:row.auth_user_id,sessionId});return {access_token:token,refresh_token:'refresh-'+serial,expires_in:3600};},
+   const n=++serial,sessionId='session-'+n;
+   const token=accountWire?'synthetic.'+Buffer.from(JSON.stringify({exp:Math.floor(Date.now()/1000)+3600,sub:row.auth_user_id,session_id:sessionId})).toString('base64url')+'.signature':'access-'+n;
+   sessions.set(token,{userId:row.auth_user_id,sessionId});return {access_token:token,refresh_token:'refresh-'+n,expires_in:3600};},
   async validateSession(tokens){const s=sessions.get(tokens.access_token);if(!s)throw Object.assign(Error('expired'),{status:401});return {...s,tokens};},
   async logout(tokens){sessions.delete(tokens.access_token);},
   async insertAccount(row){if(await this.byActor(row.actor_id)||await this.byUsername(row.username)||!(await this.nameStatus(row.name)).available)throw Object.assign(Error('conflict'),{status:409});row.character_name_key=canonical(row.name);rows.set(row.auth_user_id,structuredClone(row));return row;},
@@ -65,6 +68,8 @@ export function accountGatewayFixture({socialOptions}={}){
    throw Error('unsupported account fixture RPC: '+name);
   }
  };
+ const wire=accountWire?createAccountWireFixture({model,rows,sessions,cache}):null;
+ const backend=wire?.backend||model,storage=wire?.storage||cache,legacy=createV5QaSocialServer(storage,socialOptions);
  const gate=createAccountGateway({backend,legacy,storage});
  const request=(path,body,headers={})=>gate.route({method:body?'POST':'GET',path,body:body||{},headers});
  function bindGuardStore(store){guardStore=store;}
@@ -81,12 +86,12 @@ export function accountGatewayFixture({socialOptions}={}){
    get requiresAdmission(){return !identity.account.active_guard_id||identity.account.controller_session_id!==identity.sessionId;},
    read:roomId=>guardStore.read(roomId),
    async observe(roomId){
-    if(!await backend.rpc('atria_v5_can_control_guard',{p_actor_id:identity.actorId,p_room_id:roomId,p_session_id:identity.sessionId}))
+    if(!await model.rpc('atria_v5_can_control_guard',{p_actor_id:identity.actorId,p_room_id:roomId,p_session_id:identity.sessionId}))
      throw forbidden('No se pudo verificar el acceso a esta guardia.');
     return guardStore.read(roomId);
    },
    async compareAndSwap(roomId,etag,value){
-    const account=await backend.byActor(identity.actorId),previous=await guardStore.read(roomId);
+    const account=await model.byActor(identity.actorId),previous=await guardStore.read(roomId);
     canWrite(account,roomId);
     if(!member(value,identity.actorId)||previous&&!member(previous.value,identity.actorId))throw forbidden('account is not a guard member');
     const next=await guardStore.compareAndSwap(roomId,etag,value);
@@ -95,5 +100,5 @@ export function accountGatewayFixture({socialOptions}={}){
    }
   };
  }
- return {data,storage,legacy,rows,sessions,released,backend,gate,request,bindGuardStore,scopedGuardStore};
+ return {data,storage,legacy,rows,sessions,released,backend,model,gate,request,bindGuardStore,scopedGuardStore,accountWire:()=>wire?.stats()??null};
 }

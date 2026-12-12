@@ -3,10 +3,11 @@
 // The SQL delta contract is tested independently against actual PGlite.
 import {createPostgresGuardStore} from '../../src/v5/server/postgres-guard-store.js';
 import {createCheckpointReadMemo} from '../../src/v5/server/checkpoint-read-memo.js';
-export function createPostgresWireFixture({mode,store,accounts}){
+export function createPostgresWireFixture({mode,store,accounts,coldEvery=0}){
  if(!['plain','delta'].includes(mode)||!store||!accounts)throw Error('isolated account CAS wire fixture required');
- const memo=mode==='delta'?createCheckpointReadMemo():null;
- const stats={mode,calls:0,requestBytes:0,responseBytes:0,unchanged:0,byPath:{}};
+ let memo=mode==='delta'?createCheckpointReadMemo():null;
+ let scopeCount=0;
+ const stats={mode,coldEvery,coldRestarts:0,calls:0,requestBytes:0,responseBytes:0,unchanged:0,byPath:{}};
  const stamp=record=>new Date(1700000000000+Number(record.etag)).toISOString();
  const count=(path,body,raw)=>{
   const row=stats.byPath[path]??={calls:0,requestBytes:0,responseBytes:0};
@@ -15,6 +16,7 @@ export function createPostgresWireFixture({mode,store,accounts}){
   stats.calls++;stats.requestBytes+=sent;stats.responseBytes+=received;
  };
  function storeFor(identity){
+  if(memo&&coldEvery>0&&++scopeCount%coldEvery===0){memo=createCheckpointReadMemo();stats.coldRestarts++;}
   const scoped=identity?accounts.scopedGuardStore(identity):store;
   const fetchImpl=async(url,options)=>{
    let status=200,value;const path=url.pathname,body=options.body?JSON.parse(options.body):{};
@@ -25,7 +27,7 @@ export function createPostgresWireFixture({mode,store,accounts}){
     }else if((path.endsWith('/atria_guard_read_delta')||path.endsWith('/atria_v5_guard_observe_delta'))&&options.method==='POST'){
      if(path.endsWith('/atria_v5_guard_observe_delta')){
       if(!identity||body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId||
-       !await accounts.backend.rpc('atria_v5_can_control_guard',body))throw Object.assign(Error('controller required'),{status:403,code:'42501'});
+       !await (accounts.model||accounts.backend).rpc('atria_v5_can_control_guard',body))throw Object.assign(Error('controller required'),{status:403,code:'42501'});
      }
      const record=await store.read(body.p_room_id);
      if(!record)value=null;
@@ -37,7 +39,7 @@ export function createPostgresWireFixture({mode,store,accounts}){
      }
     }else if(path.endsWith('/atria_v5_can_control_guard')){
      if(!identity||body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId)throw Object.assign(Error('identity mismatch'),{status:403,code:'42501'});
-     value=await accounts.backend.rpc('atria_v5_can_control_guard',body);
+     value=await (accounts.model||accounts.backend).rpc('atria_v5_can_control_guard',body);
     }else if(path.endsWith('/atria_guard_cas')||path.endsWith('/atria_v5_guard_cas')||path.endsWith('/atria_guard_cas_memo')){
      if(identity&&(body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId))throw Object.assign(Error('identity mismatch'),{status:403,code:'42501'});
      const revision=await scoped.compareAndSwap(body.p_room_id,body.p_expected_revision===null?null:String(body.p_expected_revision),body.p_state);
