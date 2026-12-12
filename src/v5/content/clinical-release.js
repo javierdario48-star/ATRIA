@@ -11,9 +11,9 @@ import {retainPreviousClinicalContents,previousClinicalContents} from './clinica
 import {applyR10UReferenceMetadata} from './r10u-reference-metadata.js';
 import {applyR10UDialogue} from './packs/r10u-dialogue.js';
 
-// Uncertified candidates remain opt-in. Never change this default until the
-// clinical, browser and online release gates have passed.
-export const ACTIVE_CLINICAL_RELEASE='certified';
+// Owner authorized the private R10U candidate. Production promotion still
+// requires the exact release gate and compatible database schema.
+export const ACTIVE_CLINICAL_RELEASE='r10u-ten-staging';
 export const R10U_PILOT_RELEASE='r10u-resp01-pilot';
 export const R10U_STAGING_RELEASE='r10u-ten-staging';
 // Rollback selects certified new admissions but retains this exact R10U catalog for existing checkpoints.

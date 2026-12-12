@@ -35,5 +35,8 @@
       ]
     }
   ],
-  "keep_vars": true
+  "keep_vars": true,
+  "vars": {
+    "ATRIA_CHECKPOINT_DELTA_ENABLED": "1"
+  }
 }

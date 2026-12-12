@@ -2,11 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loadContent} from '../content/load.js';
-import {clinicalContent,createServerClinicalContent} from './content.js';
+import {createServerClinicalContent} from './content.js';
 import {R10U_PILOT_RELEASE,R10U_STAGING_RELEASE,R10U_ROLLBACK_RELEASE} from '../content/clinical-release.js';
 import {previousClinicalContents} from '../content/clinical-content.js';
 import {createGuardRuntime,clinicalContentHash} from '../clinical/guard-runtime.js';
 
+const clinicalContent=createServerClinicalContent({release:'certified'});
 const options={release:R10U_PILOT_RELEASE};
 const members=[{id:'a',name:'A'},{id:'b',name:'B'}];
 test('R10U: real browser loader and server composition agree on the isolated pilot and all 55 identities',async()=>{

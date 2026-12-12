@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/atria-private-release-rehearsal.yml'
       - 'qa/v5/private-release-rehearsal.mjs'
+      - 'src/v5/content/clinical-release.js'
+      - 'cloudflare/worker.js'
+      - 'wrangler.jsonc'
 permissions:
   contents: read
 jobs:
@@ -19,17 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Rehearse activation in disposable checkout only
+      - name: Verify exact activated candidate and saved guard compatibility
         run: |
-          node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          import assert from 'node:assert/strict';
-          const path='src/v5/content/clinical-release.js';
-          const source=fs.readFileSync(path,'utf8');
-          const old="export const ACTIVE_CLINICAL_RELEASE='certified';";
-          assert.equal(source.split(old).length,2,'review source-owned release selection before rehearsal');
-          fs.writeFileSync(path,source.replace(old,"export const ACTIVE_CLINICAL_RELEASE='r10u-ten-staging';"));
-          NODE
           npm run build:v5
           node qa/v5/private-release-rehearsal.mjs
       - name: Gate and HTTP adapter tests
@@ -41,5 +35,5 @@ jobs:
       - name: Record exact rehearsal source and build manifest
         run: |
           git rev-parse HEAD
-          git diff -- src/v5/content/clinical-release.js
+          git diff --exit-code -- src/v5/content/clinical-release.js
           sha256sum out-v5/manifest.json

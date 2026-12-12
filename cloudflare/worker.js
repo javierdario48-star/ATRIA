@@ -1,4 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
+import {ACTIVE_CLINICAL_RELEASE} from '../src/v5/content/clinical-release.js';
 import {createSqlCache} from './cache.js';
 import {createBetaServer} from './server.js';
 import {betaConfigured,betaConfigChecks,isSameOrigin,json} from './http.js';
@@ -46,7 +47,7 @@ export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
     if(path==='/api/health'){
-      const health={service:'atria-cloudflare-beta',configured:ready(env),storage:'postgres-cas',transport:'http',accessProtected:gateConfigured(env)};
+      const health={service:'atria-cloudflare-beta',configured:ready(env),storage:'postgres-cas',transport:'http',clinicalRelease:ACTIVE_CLINICAL_RELEASE,checkpointDelta:env.ATRIA_CHECKPOINT_DELTA_ENABLED==='1',accessProtected:gateConfigured(env)};
       if(new URL(request.url).searchParams.get('details')==='1')health.checks=betaConfigChecks(env);
       return json(200,health);
     }
