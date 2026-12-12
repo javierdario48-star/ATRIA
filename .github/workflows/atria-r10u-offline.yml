@@ -1,0 +1,36 @@
+name: ATRIA R10U modular offline candidate
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - 'scripts/build-v5-solo-compact.mjs'
+      - 'qa/v5/r10u-offline-browser.mjs'
+      - '.github/workflows/atria-r10u-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/fetch-v5-diagnostic-assets.mjs
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-builder" --no-save esbuild@0.25.12 sharp@0.34.5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-html-browser" --no-save --ignore-scripts playwright@1.58.2
+      - run: node scripts/build-v5-solo-compact.mjs --r10u
+        env:
+          ATRIA_ESBUILD_MODULE: ${{ runner.temp }}/atria-html-builder/node_modules/esbuild
+      - run: node qa/v5/r10u-offline-browser.mjs
+        env:
+          ATRIA_PLAYWRIGHT_MODULE: ${{ runner.temp }}/atria-html-browser/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: atria-r10u-offline-staging
+          path: out-solo-html/
+          retention-days: 7

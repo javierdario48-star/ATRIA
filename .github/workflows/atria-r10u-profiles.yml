@@ -19,6 +19,7 @@ on:
       - 'src/v5/ui/clinical-controller.js'
       - 'src/v5/ui/study-presentation-cache*'
       - 'src/v5/server/r10u-profile.test.js'
+      - 'src/v5/server/r10u-ten-content.test.js'
       - '.github/workflows/atria-r10u-profiles.yml'
   workflow_dispatch:
 permissions:
