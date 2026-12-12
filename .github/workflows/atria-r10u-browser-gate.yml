@@ -1,0 +1,79 @@
+name: ATRIA R10U isolated browser invitation gate
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - '.github/workflows/atria-r10u-browser-gate.yml'
+      - 'cloudflare/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-browser:
+    if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test cloudflare/access.test.js cloudflare/adapter.test.js
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-browser" --no-save --ignore-scripts playwright@1.58.2
+      - name: Test real form navigation against isolated workerd
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.173.1 dev --local --ip 127.0.0.1 --port 8788 --var ATRIA_CLOUDFLARE_BETA_ENABLED:0 --var ATRIA_BETA_INVITE_CODE:synthetic_test_code_only_0123456789abcdef >/tmp/atria-r10u-gate.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill "$WORKER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 40); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8788/api/health >/tmp/atria-r10u-health.json; then break; fi
+            sleep 2
+          done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {createRequire} from 'node:module';
+          import {join} from 'node:path';
+          const require=createRequire(import.meta.url);
+          const {chromium}=require(join(process.env.RUNNER_TEMP,'atria-browser','node_modules','playwright'));
+          const base='http://127.0.0.1:8788';
+          const health=await (await fetch(base+'/api/health')).json();
+          assert.equal(health.configured,false);
+          assert.equal(health.accessProtected,true);
+          const browser=await chromium.launch({executablePath:'/usr/bin/google-chrome',headless:true,args:['--no-sandbox']});
+          try {
+            for(const [name,settings] of [
+              ['desktop',{viewport:{width:1280,height:800}}],
+              ['android-emulated',{viewport:{width:411,height:891},isMobile:true,hasTouch:true,deviceScaleFactor:2.625}]
+            ]){
+              const context=await browser.newContext(settings);
+              try{
+                const page=await context.newPage();
+                const gate=await page.goto(base+'/');
+                assert.equal(gate.status(),200);
+                assert.equal(await gate.headerValue('referrer-policy'),'same-origin');
+                await page.locator('#code').fill('incorrect');
+                const [bad]=await Promise.all([page.waitForResponse(r=>r.url()===base+'/beta/access'&&r.request().method()==='POST'),page.locator('form button').click()]);
+                assert.equal(bad.status(),401);
+                assert.equal(await bad.request().headerValue('origin'),base);
+                await page.locator('#code').fill('synthetic_test_code_only_0123456789abcdef');
+                const [good]=await Promise.all([page.waitForResponse(r=>r.url()===base+'/beta/access'&&r.request().method()==='POST'),page.locator('form button').click()]);
+                assert.equal(good.status(),303);
+                assert.equal(await good.request().headerValue('origin'),base);
+                await page.waitForURL(base+'/');
+                await page.locator('#code').waitFor({state:'detached'});
+                const cookie=(await context.cookies()).find(c=>c.name==='__Host-atria_beta_access');
+                assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==='Strict');
+                assert.equal((await context.request.post(base+'/api/clinical',{data:{}})).status(),503);
+                console.log('PASS: '+name+' actual form, origin, 401, 303, cookie and disabled API');
+              } finally { await context.close(); }
+            }
+          } finally { await browser.close(); }
+          NODE
