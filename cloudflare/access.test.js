@@ -31,6 +31,8 @@ test('invite body is limited and rejects duplicate fields',async()=>{
 test('gate page is private, CSP-restricted and contains no secret',async()=>{
   const r=gatePage();assert.equal(r.headers.get('cache-control'),'private, no-store');
   assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+  // no-referrer makes Chromium serialize Origin as null for HTML form POSTs.
+  assert.equal(r.headers.get('referrer-policy'),'same-origin');
   const page=await r.text();assert.match(page,/action="\/beta\/access"/);assert.ok(!page.includes(env.ATRIA_BETA_INVITE_CODE));
 });
 function makeStorage(){
