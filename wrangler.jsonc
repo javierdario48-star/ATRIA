@@ -11,6 +11,10 @@
     "directory": "./out-v5",
     "binding": "ASSETS",
     "run_worker_first": [
+      "/",
+      "/index",
+      "/index.html",
+      "/beta/access",
       "/api",
       "/api/*"
     ]
