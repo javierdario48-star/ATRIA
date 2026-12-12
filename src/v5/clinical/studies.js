@@ -4,6 +4,7 @@ import {isPhysicianExamStudy} from './exam-contract.js';
 import {confirmedClinicalTreatment,isDeliveredClinicalAdministration} from './receipts.js';
 import {readRespiratoryObservation,readNeurologicalState} from './patient-observations.js';
 import {studyEvidenceId} from './study-evidence.js';
+import {chestAcquisition} from './r10u-chest-acquisition.js';
 import {captureStudyVisual} from './study-visual-snapshot.js';
 import {v2SupplementalCatalog,v2SupplementalResult} from './v2-supplemental-studies.js';
 import {authoredTroponinSeries,isRepeatableStudy,isTroponinStudy,normalizeStudyOrder,studyOrderLabel} from './study-order-vocabulary.js';
@@ -186,7 +187,8 @@ export function createStudyService(cases,checkpoint=null){
     bound=source||prior?.sourceEventId&&patient.orders.find(o=>sourceOf(o,prior.sourceEventId)),
     sampleMinute=atNativeMinute??(minute(patient.policyState?.nativeMinute)?patient.policyState.nativeMinute:atMinute),
     matching=patient.orders.filter(o=>o.patientUid===patient.uid&&studyEvidenceId(caseDef,o.id)===evidenceId),
-    baselineOnly=repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic||caseDef.r10uStudyRevision&&!native.dynamic),
+    phase=chestAcquisition(native,patient,sampleMinute,control,matching),
+    baselineOnly=!phase&&repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic||caseDef.r10uStudyRevision&&!native.dynamic),
     outdated=baselineOnly&&!native.requiresCompletedTreatments?.length&&pleuralBaselineOutdated(native,caseDef,patient,sampleMinute);
    if(caseDef.studyOrderGroups?.[evidenceId])return rejected(patient,eventId,'study-panel-requires-components');
    if(series&&(!caseDef.clinicalPolicy||!authoredTroponinSeries(native)))return rejected(patient,eventId,'study-series-unavailable');
@@ -195,12 +197,12 @@ export function createStudyService(cases,checkpoint=null){
    // A stale snapshot must not rebind an old event to a newer sample.
    if(prior?.sourceEventId&&!bound)return rejected(patient,eventId,'study-order-missing');
    let existing=bound;
-   if(!existing&&!additional&&!outdated&&!(control&&baselineOnly)){
+   if(!existing&&!additional&&!outdated&&!phase?.unavailable&&!(control&&baselineOnly)){
     // An explicit control can share the acquisition at this native minute.
     // An older pending report does not satisfy a later explicit control.
-    existing=repeatable&&!collection?matching.find(o=>o.status==='pending'&&o.sampledAtNativeMinute===sampleMinute):undefined;
+    existing=repeatable&&!collection?matching.find(o=>o.status==='pending'&&o.sampledAtNativeMinute===sampleMinute&&(!phase||o.acquisitionPhase===phase.key)):undefined;
     if(!existing&&!control)existing=matching.find(o=>o.status!=='unavailable'&&(!repeatable||o.status==='pending')&&
-     (!collection||quantity===undefined||(o.collection?.requestedCount??collection.requiredCount)===quantity));
+     (!collection||quantity===undefined||(o.collection?.requestedCount??collection.requiredCount)===quantity)&&(!phase||o.acquisitionPhase===phase.key));
    }
    if(existing){
     if(existing.patientUid!==patient.uid)return rejected(patient,eventId,'study-patient-mismatch');
@@ -230,10 +232,10 @@ export function createStudyService(cases,checkpoint=null){
    // Explicit visual rules are case-authored coverage, not an unmodeled report.
    const fallbackVisual=!native&&['electrocardiograma','rx_torax'].includes(id)?captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:definition.result,eventId}):null;
    const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native&&!supplemental&&!fallbackVisual?.visual;
-   const unavailable=unmodeled||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
+   const unavailable=unmodeled||phase?.unavailable||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
    const order=unavailable?{...acquisition,status:'unavailable',reason:unmodeled?'study-result-unmodeled':'study-control-unavailable',
-    message:unmodeled?'Informe no modelado para este paciente y protocolo. No puede interpretarse como normal.':'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
-    {...acquisition,result:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
+    message:unmodeled?'Informe no modelado para este paciente y protocolo. No puede interpretarse como normal.':phase?.message||'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
+    {...acquisition,...(phase?{acquisitionPhase:phase.key}:{}),result:phase?phase.result:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
      currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):supplemental??definition.result,
     sampledAtNativeMinute:sampleMinute,
     resultSource:definition.nativeResult?'native':'universal-fallback',

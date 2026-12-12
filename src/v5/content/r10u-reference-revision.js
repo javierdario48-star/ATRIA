@@ -25,5 +25,10 @@ export function referenceStudyRevision(base,reference){
   row.aliases=row.aliases.filter(a=>!componentTerms.has(norm(a))||norm(a)===norm(row.label));
   if(!row.aliases.length)row.aliases=[row.label];
  }
+ // These authored mappings reproduce R10U and do not substitute normal
+ // imagery for missing pathological assets.
+ const normal=c.studies.find(s=>s.chestAcquisition?.kind==='baseline'&&s.id.startsWith('g_v2_cxr_'));
+ if(normal)c.visualStudies={...c.visualStudies,studies:{...c.visualStudies.studies,[normal.id]:{kind:'image',asset:'cxr-normal-v1'}}};
+ if(c.id==='RESP-03')c.visualStudies.studies.g_resp03_cxr={kind:'image',asset:'cxr-hyperinflation-pending'};
  return installR10UProfile(c,R10U_PROFILES[c.id]);
 }
