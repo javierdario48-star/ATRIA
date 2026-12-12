@@ -2,28 +2,74 @@ import {DurableObject} from 'cloudflare:workers';
 import {createSqlCache} from './cache.js';
 import {createBetaServer} from './server.js';
 import {betaConfigured,isSameOrigin,json} from './http.js';
+import {gateConfigured,gatePage,sessionId,readInvite,codeMatches,issueSession} from './access.js';
+import {createBudget,limitedResponse} from './budget.js';
 
-// Beta uses one shared social cache namespace to preserve current lobby semantics.
-// Clinical state remains atomic in PostgreSQL. Per-room WebSockets are a later phase.
+const ENTRY=new Set(['/','/index','/index.html']);
+const isApi=path=>path==='/api'||path.startsWith('/api/');
+const ready=env=>gateConfigured(env)&&betaConfigured(env);
+const unavailable=()=>json(503,{error:'ATRIA beta not configured'});
+const denied=()=>json(401,{error:'Se requiere invitación de la beta.',code:'beta-access-required'});
+const samePostOrigin=request=>request.headers.get('origin')===new URL(request.url).origin;
+const redirect=cookie=>new Response(null,{status:303,headers:{Location:'/', 'Set-Cookie':cookie,'Cache-Control':'private, no-store'}});
+
+// A single durable admission ledger protects all API calls before contacting
+// Supabase. Account authentication and clinical authority remain independent.
 export class AtriaSocial extends DurableObject {
   constructor(ctx,env){
     super(ctx,env);
-    this.handle=createBetaServer(env,createSqlCache(ctx.storage.sql));
+    this.env=env;
+    this.budget=createBudget(ctx.storage);
+    this.handle=ready(env)?createBetaServer(env,createSqlCache(ctx.storage.sql)):unavailable;
   }
-  fetch(request){return this.handle(request);}
+  async fetch(request){
+    const env=this.env,path=new URL(request.url).pathname;
+    if(path==='/beta/access'){
+      if(!gateConfigured(env))return unavailable();
+      if(request.method!=='POST'||!samePostOrigin(request))return json(403,{error:'Origen no permitido'});
+      const quota=this.budget.take('login');
+      if(!quota.allowed)return limitedResponse(quota.retryAfter);
+      const code=await readInvite(request);
+      return codeMatches(env,code)?redirect(issueSession(env)):gatePage(401,'Código de invitación incorrecto.');
+    }
+    if(!isApi(path))return json(404,{error:'Not found'});
+    if(!isSameOrigin(request))return json(403,{error:'Origen no permitido'});
+    if(!ready(env))return unavailable();
+    const id=sessionId(request,env);
+    if(!id)return denied();
+    const quota=this.budget.take('api',id);
+    if(!quota.allowed)return limitedResponse(quota.retryAfter);
+    return this.handle(request);
+  }
 }
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
-    if(path==='/api/health')return json(200,{service:'atria-cloudflare-beta',configured:betaConfigured(env),storage:'postgres-cas',transport:'http'});
-    if(path==='/api'||path.startsWith('/api/')){
-      if(!isSameOrigin(request))return json(403,{error:'Origen no permitido'});
-      if(!betaConfigured(env))return json(503,{error:'ATRIA beta not configured'});
-      try{
-        const stub=env.ATRIA_SOCIAL.get(env.ATRIA_SOCIAL.idFromName('beta-social-v1'));
-        return await stub.fetch(request);
-      }catch{return json(503,{error:'Servicio no disponible'});}
+    if(path==='/api/health')return json(200,{service:'atria-cloudflare-beta',configured:ready(env),storage:'postgres-cas',transport:'http',accessProtected:gateConfigured(env)});
+    if(ENTRY.has(path)){
+      if(!gateConfigured(env)&&env.ATRIA_CLOUDFLARE_BETA_ENABLED==='1')return unavailable();
+      if(gateConfigured(env)&&!sessionId(request,env))return gatePage();
+      const asset=await env.ASSETS.fetch(request);
+      if(!gateConfigured(env))return asset;
+      const headers=new Headers(asset.headers);
+      headers.set('Cache-Control','private, no-store');
+      return new Response(asset.body,{status:asset.status,statusText:asset.statusText,headers});
     }
-    return env.ASSETS.fetch(request);
+    if(path==='/beta/access'){
+      if(!gateConfigured(env))return unavailable();
+      if(request.method==='GET')return gatePage();
+      if(request.method!=='POST'||!samePostOrigin(request))return json(403,{error:'Origen no permitido'});
+    }else if(isApi(path)){
+      if(!isSameOrigin(request))return json(403,{error:'Origen no permitido'});
+      if(gateConfigured(env)&&!sessionId(request,env))return denied();
+      if(!ready(env))return unavailable();
+    }else{
+      // Public, cacheable client assets. All sensitive data/operations go through the gated API.
+      return env.ASSETS.fetch(request);
+    }
+    try{
+      const stub=env.ATRIA_SOCIAL.get(env.ATRIA_SOCIAL.idFromName('beta-social-v1'));
+      return await stub.fetch(request);
+    }catch{return json(503,{error:'Servicio no disponible'});}
   }
 };
