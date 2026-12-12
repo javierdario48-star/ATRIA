@@ -479,13 +479,13 @@ test('differential clinical blocks reconstruct request-local base while changed 
  }finally{client.dispose();}
 });
 
-function passiveCadenceFixture({actorId='colleague',mode='coop',work=false,recovering=false}={}){
+function passiveCadenceFixture({actorId='colleague',mode='coop',work=false,recovering=false,quiet=false}={}){
  let now=0,epoch=0;const sent=[];
  const client=createDurableCooperativeReplica({roomId,clientKey,actorId,window:{
   performance:{now:()=>now},async fetch(_url,options){
    const body=JSON.parse(options.body);sent.push(body);
    return {ok:true,json:async()=>({epoch:++epoch,recovering,clinical:{room:{roomId,mode},
-    patient:{uid:'P',orders:work?[{status:'pending'}]:[]}},
+    patient:{uid:'P',orders:work?[{status:'pending'}]:[]},...(quiet?{shift:{patients:[{uid:'P',closed:true}]}}:{})},
     spatial:{doctors:[{id:'host'},{id:'colleague'}],nurses:[]},
     acknowledgements:(body.commands||[]).map(c=>({commandId:c.id,status:'received'}))})};
   }
@@ -521,5 +521,16 @@ for(const [label,options,cadence] of [
  try{await c.sync();await f.at(0);const count=f.sent.length;
   await f.at(cadence-1);assert.equal(f.sent.length,count);
   await f.at(cadence);assert.equal(f.sent.length,count+1);
+ }finally{c.dispose();}
+});
+
+
+test('quiet cooperative ward reduces passive polling while orders still sync immediately',async()=>{
+ const f=passiveCadenceFixture({quiet:true}),c=f.client;
+ try{
+  await c.sync();await f.at(5999);assert.equal(f.sent.length,1);
+  await f.at(6000);assert.equal(f.sent.length,2);
+  f.setTime(6500);const ack=await c.post({id:'urgent-quiet',text:'Enfermera monitor'});
+  assert.equal(ack.commandId,'urgent-quiet');assert.equal(f.sent.length,3);
  }finally{c.dispose();}
 });

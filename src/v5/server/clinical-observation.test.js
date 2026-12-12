@@ -116,3 +116,19 @@ test('concurrent idle advancement cannot overwrite a committed command or advanc
  assert.equal(a.readOnly,true);const final=await f.authority.observe({roomId:'observe-room',actorId:'a'});assert.equal(final.clinical.clock.gameMinute,b.clinical.clock.gameMinute);assert.equal(final.clinical.room.transcript.filter(row=>row.id==='race').length,1);
  assert.equal(f.read().lease,null);
 });
+
+
+test('cooperative idle colleagues reuse a recent tick but continue the clock without a host',async()=>{
+ const f=await fixture(),initial=f.writes;
+ f.tick(1200);
+ const idle=await f.authority.transact({roomId:'observe-room',actorId:'b'});
+ assert.equal(idle.readOnly,true);assert.equal(f.writes,initial);
+ f.tick(600);
+ const progressed=await f.authority.transact({roomId:'observe-room',actorId:'b'});
+ assert.equal(progressed.epoch,1);assert.equal(progressed.clinical.clock.gameMinute,1.8);
+ assert.equal(f.writes,initial+1);
+ f.tick(100);
+ const command=await f.authority.transact({roomId:'observe-room',actorId:'b',commands:[{id:'urgent',text:'Hola'}]});
+ assert.equal(command.readOnly,undefined);
+ assert.equal(command.clinical.room.transcript.filter(row=>row.id==='urgent').length,1);
+});

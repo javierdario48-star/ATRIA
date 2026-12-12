@@ -61,7 +61,12 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
   const at=now(),leased=record.lease&&record.lease.untilMs>at;
   // Several doctors observing one guard are not several clock writers.
   // A real command still uses the same fenced transaction and receipt lane.
-  if(idle&&mayObserve&&(leased||at-record.runtime.lastWallMs<750&&(record.runtime.pendingQuanta??0)<1000&&!idleCrossesShiftBoundary(record.runtime,at)))return viewRecord(record,roomId,actorId);
+  // In cooperative mode a colleague can reuse a recent host/peer commit
+  // rather than create another clock writer. This never delays commands,
+  // admission, catch-up, or a due shift boundary; a disconnected host is
+  // not required for progress because the window is strictly bounded.
+  const coalesceMs=record.runtime.mode==='coop'&&record.runtime.hostId!==actorId?1800:750;
+  if(idle&&mayObserve&&(leased||at-record.runtime.lastWallMs<coalesceMs&&(record.runtime.pendingQuanta??0)<1000&&!idleCrossesShiftBoundary(record.runtime,at)))return viewRecord(record,roomId,actorId);
   if(leased)throw fail('busy','clinical authority busy; retry the same event');
   const lease={owner:uuid(),untilMs:at+leaseMs},epoch=record.epoch+1;
   const fenced={...record,epoch,committedEpoch:record.committedEpoch??record.epoch,lease};

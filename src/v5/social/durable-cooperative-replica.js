@@ -45,7 +45,7 @@ export function createDurableCooperativeReplica({
   throw Error('invalid durable cooperative credentials');
  const key='atria.v5.durable.pending:'+roomId;
  let disposed=false,current=null,epoch=-1,lastPoll=-Infinity,inflight=null,queuedMotion=null,queuedClaim=null,queuedMotionSequence=null,latestMotionSequence=0,typing=null,lastTyping=null,confirmation=null,confirmationKey=null;
- let observing=null,observationVersion=0,observeAgain=false,desiredFocus=null;
+ let observing=null,observationVersion=0,pendingAdvisoryEpoch=-1,desiredFocus=null;
  let lastSuccessfulSync=-Infinity;
  const patientViews=new Map(),controllers=new Set(),pending=new Map(),pendingHints=new Map(),pendingShifts=new Map();
  const shiftStorageKey=key+':shift-controls';
@@ -164,13 +164,16 @@ export function createDurableCooperativeReplica({
   }).finally(()=>{
    if(observing!==slot)return;
    observing=null;
-   if(observeAgain&&!disposed){observeAgain=false;observe().catch(()=>{});}
+   const pendingEpoch=pendingAdvisoryEpoch;pendingAdvisoryEpoch=-1;
+   // A committed view that already includes the advisory revision does not
+   // need a second read. Never retain an untrusted advisory as a watermark.
+   if(!disposed&&pendingEpoch>epoch)observe().catch(()=>{});
   });
   return slot.promise;
  }
  function invalidate(advisoryEpoch){
   if(!Number.isSafeInteger(advisoryEpoch)||advisoryEpoch<0||advisoryEpoch<=epoch||disposed)return Promise.resolve(null);
-  if(observing){observeAgain=true;return observing.promise;}
+  if(observing){pendingAdvisoryEpoch=Math.max(pendingAdvisoryEpoch,advisoryEpoch);return observing.promise;}
   return observe();
  }
  function flushPending(hasPending){
@@ -267,7 +270,12 @@ export function createDurableCooperativeReplica({
    const doctors=current?.spatial?.doctors;
    const passiveColleague=current?.clinical?.room?.mode==='coop'&&typeof actorId==='string'&&
     doctors?.length>1&&typeof doctors[0]?.id==='string'&&doctors[0].id!==actorId&&doctors.some(d=>d.id===actorId);
-   const cadence=active?900:clinicalWork?1800:passiveColleague?3600:2400;
+   const patients=current?.clinical?.shift?.patients;
+   // Only a fully quiet ward gets a longer passive heartbeat. A live case,
+   // pending nursing work, commands, motion and recovery keep their previous
+   // cadence. Admissions still trigger immediate commit observations.
+   const quietWard=Array.isArray(patients)&&patients.length>0&&patients.every(p=>p.closed||p.departed);
+   const cadence=active?900:clinicalWork?1800:passiveColleague?(quietWard?6000:3600):2400;
    // An immediate command sync already fetched the full authorized view;
    // do not follow it with another purely passive poll. This does not
    // change the active motion/command/recovery lane or its retry cadence.
