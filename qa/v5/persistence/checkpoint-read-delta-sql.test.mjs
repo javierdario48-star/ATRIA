@@ -37,6 +37,15 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
      end if;
      return public.atria_guard_cas(p_room_id,p_expected_revision,p_state);
     end;$fn$;
+    create table public.test_controllers(actor text primary key,room text,session uuid);
+    insert into public.test_controllers values('doctor','cas-room','00000000-0000-4000-8000-000000000001');
+    grant select on public.test_controllers to service_role;
+    create function public.atria_v5_can_control_guard(p_actor_id text,p_room_id text,p_session_id uuid)
+    returns boolean language sql stable security invoker set search_path='' as $fn$
+     select exists(select 1 from public.test_controllers where actor=p_actor_id and room=p_room_id and session=p_session_id);
+    $fn$;
+    revoke all on function public.atria_v5_can_control_guard(text,text,uuid) from public,anon,authenticated;
+    grant execute on function public.atria_v5_can_control_guard(text,text,uuid) to service_role;
     revoke all on function public.atria_guard_cas(text,bigint,jsonb),public.atria_v5_guard_cas(text,bigint,jsonb,text,uuid) from public,anon,authenticated;
     grant execute on function public.atria_guard_cas(text,bigint,jsonb),public.atria_v5_guard_cas(text,bigint,jsonb,text,uuid) to service_role;`);
   await db.exec(readFileSync(new URL('../../../docs/migration/R10U_checkpoint_read_delta_candidate.sql',import.meta.url),'utf8'));
@@ -48,6 +57,10 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
    has_function_privilege('authenticated','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as authenticated,
    has_function_privilege('service_role','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as service_role`)).rows[0];
   assert.deepEqual(casPerms,{anon:false,authenticated:false,service_role:true});
+  const observePerms=(await db.query(`select has_function_privilege('anon','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as anon,
+   has_function_privilege('authenticated','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as authenticated,
+   has_function_privilege('service_role','public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid)','execute') as service_role`)).rows[0];
+  assert.deepEqual(observePerms,{anon:false,authenticated:false,service_role:true});
   await db.exec('set role service_role');
   try{
    const invoke=(revision,state,actor='doctor')=>db.query('select public.atria_guard_cas_memo($1,$2,$3,$4,$5) as value',['cas-room',revision,JSON.stringify(state),actor,'00000000-0000-4000-8000-000000000001']);
@@ -56,9 +69,17 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
    const next=(await invoke(1,{x:2})).rows[0].value;assert.equal(next.revision,2);
    const match=(await db.query('select public.atria_guard_read_delta($1,$2,$3) as value',['cas-room',2,next.updated_at])).rows[0].value;
    assert.equal(match.unchanged,true);
+   const observe=async(actor='doctor',room='cas-room')=>(await db.query('select public.atria_v5_guard_observe_delta($1,$2,$3,$4,$5) as value',[room,2,next.updated_at,actor,'00000000-0000-4000-8000-000000000001'])).rows[0].value;
+   assert.equal((await observe()).unchanged,true);
+   await assert.rejects(observe('outsider'),e=>e.code==='42501');
+   await assert.rejects(observe('doctor','other-room'),e=>e.code==='42501');
    await assert.rejects(invoke(2,{bad:true},'outsider'),e=>e.code==='42501');
    assert.deepEqual((await db.query("select state from public.atria_clinical_guards where room_id='cas-room'")).rows[0].state,{x:2});
   }finally{await db.exec('reset role');}
+  await db.exec("delete from public.test_controllers where actor='doctor'");
+  await db.exec('set role service_role');
+  try{await assert.rejects(db.query("select public.atria_v5_guard_observe_delta('cas-room',null,null,'doctor','00000000-0000-4000-8000-000000000001')"),e=>e.code==='42501');}
+  finally{await db.exec('reset role');}
   await db.query('insert into public.atria_clinical_guards values($1,$2,$3,$4)',['room',1,JSON.stringify({payload:'x'.repeat(300000)}),'2026-12-12T00:00:00Z']);
   let responseBytes=0,requestBytes=0,reads=0;
   const fetchImpl=async(url,opts)=>{

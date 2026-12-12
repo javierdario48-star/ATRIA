@@ -23,10 +23,11 @@ export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fet
   if(!response.ok)throw failure(response,parsed);
   return parsed;
  }
- async function readDelta(roomId){
+ async function readDelta(roomId,authorized=false){
   const key=origin.origin+'\u0000'+roomId,prior=deltaMemo.get(key);
-  const row=await request('POST','/rest/v1/rpc/atria_guard_read_delta',{
-   p_room_id:roomId,p_known_revision:prior?.revision??null,p_known_updated_at:prior?.updated_at??null});
+  const row=await request('POST','/rest/v1/rpc/'+(authorized?'atria_v5_guard_observe_delta':'atria_guard_read_delta'),{
+   p_room_id:roomId,p_known_revision:prior?.revision??null,p_known_updated_at:prior?.updated_at??null,
+   ...(authorized?{p_actor_id:accountSession.actorId,p_session_id:accountSession.sessionId}:{})});
   if(row===null){deltaMemo.delete(key);return null;}
   if(!row||!Number.isSafeInteger(row.revision)||row.revision<1||typeof row.updated_at!=='string'||
      !Number.isFinite(Date.parse(row.updated_at))||typeof row.unchanged!=='boolean')
@@ -54,6 +55,10 @@ export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fet
   get requiresAdmission(){return !!accountSession&&(!accountSession.account?.active_guard_id||
    accountSession.account.controller_session_id!==accountSession.sessionId);},
   async observe(roomId){validRoom(roomId);
+   if(accountSession&&deltaMemo){
+    try{return await readDelta(roomId,true);}
+    catch(error){if(error.code==='42501')throw Object.assign(Error('No se pudo verificar el acceso a esta guardia.'),{status:403,code:'forbidden'});throw error;}
+   }
    if(accountSession){
     const allowed=await request('POST','/rest/v1/rpc/atria_v5_can_control_guard',{
      p_actor_id:accountSession.actorId,p_room_id:roomId,p_session_id:accountSession.sessionId});

@@ -46,4 +46,21 @@ end;
 $cas_memo$;
 revoke all on function public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid) from public,anon,authenticated;
 grant execute on function public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid) to service_role;
+-- Authorize and obtain the exact revision in the same database snapshot.
+-- Never trust the worker memo as proof of account or controller access.
+create or replace function public.atria_v5_guard_observe_delta(
+ p_room_id text,p_known_revision bigint,p_known_updated_at timestamptz,
+ p_actor_id text,p_session_id uuid
+) returns jsonb
+language plpgsql stable security invoker set search_path = ''
+as $observe_delta$
+begin
+ if public.atria_v5_can_control_guard(p_actor_id,p_room_id,p_session_id) is distinct from true then
+  raise exception 'guard controller required' using errcode='42501';
+ end if;
+ return public.atria_guard_read_delta(p_room_id,p_known_revision,p_known_updated_at);
+end;
+$observe_delta$;
+revoke all on function public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid) from public,anon,authenticated;
+grant execute on function public.atria_v5_guard_observe_delta(text,bigint,timestamptz,text,uuid) to service_role;
 commit;

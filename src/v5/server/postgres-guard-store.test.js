@@ -72,9 +72,11 @@ test('delta reads transmit the state only on a changed database stamp and never 
  const deltaMemo=createCheckpointReadMemo();let revision=4,updated_at='2026-12-12 00:00:00+00',state={roomId:'room',payload:'x'.repeat(200000)},allowed=true,exists=true,bytes=0,calls=0,reads=0;
  const fetchImpl=async(url,options)=>{
   const args=JSON.parse(options.body);let value;
-  if(url.pathname.endsWith('atria_v5_can_control_guard')){calls++;value=allowed;}
-  else{
-   assert(url.pathname.endsWith('atria_guard_read_delta'));reads++;
+  assert(url.pathname.endsWith('atria_v5_guard_observe_delta'));
+  assert.equal(args.p_actor_id,'a');assert.equal(args.p_session_id,'session-a');calls++;
+  if(!allowed)return {ok:false,status:403,text:async()=>JSON.stringify({code:'42501'})};
+  {
+   reads++;
    assert.equal(args.p_room_id,'room');
    value=!exists?null:args.p_known_revision===revision&&args.p_known_updated_at===updated_at?
     {revision,updated_at,unchanged:true}:{revision,updated_at,unchanged:false,state};
@@ -86,7 +88,7 @@ test('delta reads transmit the state only on a changed database stamp and never 
  const first=await newStore().observe('room'),initialBytes=bytes;
  first.value.payload='changed locally';
  for(let i=0;i<20;i++)assert.equal((await newStore().observe('room')).value.payload.length,200000);
- assert.equal(calls,21);assert.equal(reads,21);assert(bytes-initialBytes<3000,'unchanged checkpoints must not cross the wire');
+ assert.equal(calls,21,'one combined authorization+read per observation');assert.equal(reads,21);assert(bytes-initialBytes<3000,'unchanged checkpoints must not cross the wire');
  // A recreated row with the same numeric revision must not reuse an old state.
  updated_at='2026-12-12 00:01:00+00';state={roomId:'room',payload:'new'};
  assert.equal((await newStore().observe('room')).value.payload,'new');
@@ -141,4 +143,17 @@ test('successful CAS seeds the exact confirmed checkpoint; conflicts and rejecte
  assert.equal(await make().compareAndSwap('room','1',{next:true}),'2');
  assert.deepEqual(await make().read('room'),{etag:'2',value:{next:true}});
  assert.equal(unchanged,4);
+});
+
+
+test('combined read does not fall back to cached state on permission or database errors',async()=>{
+ const {createCheckpointReadMemo}=await import('./checkpoint-read-memo.js');
+ const deltaMemo=createCheckpointReadMemo();let status=503,calls=0;
+ const store=createPostgresGuardStore({url:'https://atria-example.supabase.co',secretKey:'sb_secret_qa_only',deltaMemo,
+  accountSession:{actorId:'doctor',sessionId:'session'},fetchImpl:async url=>{
+   calls++;assert(url.pathname.endsWith('/atria_v5_guard_observe_delta'));
+   return {ok:false,status,text:async()=>JSON.stringify({code:status===403?'42501':'database-unavailable'})};
+  }});
+ await assert.rejects(store.observe('room'),e=>e.status===503&&e.code==='database-unavailable');
+ status=403;await assert.rejects(store.observe('room'),e=>e.status===403&&e.code==='forbidden');assert.equal(calls,2);
 });

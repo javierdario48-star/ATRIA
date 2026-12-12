@@ -22,7 +22,11 @@ export function createPostgresWireFixture({mode,store,accounts}){
     if(path==='/rest/v1/atria_clinical_guards'&&options.method==='GET'){
      const record=await store.read(url.searchParams.get('room_id').slice(3));
      value=record?[{revision:Number(record.etag),state:record.value}]:[];
-    }else if(path.endsWith('/atria_guard_read_delta')&&options.method==='POST'){
+    }else if((path.endsWith('/atria_guard_read_delta')||path.endsWith('/atria_v5_guard_observe_delta'))&&options.method==='POST'){
+     if(path.endsWith('/atria_v5_guard_observe_delta')){
+      if(!identity||body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId||
+       !await accounts.backend.rpc('atria_v5_can_control_guard',body))throw Object.assign(Error('controller required'),{status:403,code:'42501'});
+     }
      const record=await store.read(body.p_room_id);
      if(!record)value=null;
      else{
