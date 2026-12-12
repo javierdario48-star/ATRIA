@@ -1,7 +1,7 @@
 name: ATRIA Cloudflare runtime smoke
 on:
   push:
-    branches: [atria-5.0-cloudflare-beta]
+    branches: [atria-5.0-cloudflare-beta, atria-5.0-cloudflare-access]
     paths:
       - 'cloudflare/**'
       - 'wrangler.jsonc'
@@ -13,11 +13,11 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: atria-cloudflare-runtime
+  group: atria-cloudflare-runtime-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   smoke:
-    if: github.ref == 'refs/heads/atria-5.0-cloudflare-beta'
+    if: github.ref == 'refs/heads/atria-5.0-cloudflare-beta' || github.ref == 'refs/heads/atria-5.0-cloudflare-access'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -30,6 +30,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: node --test cloudflare/access.test.js
       - run: npm run build:v5
       - name: Start actual local workerd and exercise public HTTP boundary
         shell: bash
@@ -48,7 +49,7 @@ jobs:
           const health=await fetch(base+'/api/health');
           assert.equal(health.status,200);
           assert.equal(health.headers.get('cache-control'),'private, no-store');
-          assert.deepEqual(await health.json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http'});
+          assert.deepEqual(await health.json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',accessProtected:false});
           console.log('PASS: worker runtime health and API disabled by default');
           const page=await fetch(base+'/');
           assert.equal(page.status,200);
@@ -74,4 +75,43 @@ jobs:
           assert.equal(unknown.status,503);
           assert.match(unknown.headers.get('content-type'),/application\/json/);
           console.log('PASS: unknown API routes never fall through to static game');
+          NODE
+      - name: Exercise invitation and Durable Object login boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.173.1 dev --local --ip 127.0.0.1 --port 8788 --var ATRIA_CLOUDFLARE_BETA_ENABLED:0 --var ATRIA_BETA_INVITE_CODE:synthetic_test_code_only_0123456789abcdef > /tmp/atria-gate.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill "$WORKER_PID" 2>/dev/null || true; cat /tmp/atria-gate.log' EXIT
+          for i in $(seq 1 60); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8788/api/health >/tmp/atria-gate-health.json; then break; fi
+            sleep 2
+          done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='http://127.0.0.1:8788';
+          const code='synthetic_test_code_only_0123456789abcdef';
+          assert.deepEqual(await (await fetch(base+'/api/health')).json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',accessProtected:true});
+          const page=await fetch(base+'/');
+          assert.match(await page.text(),/Código de invitación/);
+          assert.equal(page.headers.get('cache-control'),'private, no-store');
+          const denied=await fetch(base+'/api/clinical',{method:'POST',body:'{}'});
+          assert.equal(denied.status,401);
+          const login=(value,origin=base)=>fetch(base+'/beta/access',{method:'POST',redirect:'manual',headers:{origin,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code:value})});
+          assert.equal((await login(code,'https://untrusted.example')).status,403);
+          assert.equal((await login('incorrect')).status,401);
+          const admitted=await login(code);
+          assert.equal(admitted.status,303);
+          const cookie=admitted.headers.get('set-cookie');
+          assert.match(cookie,/HttpOnly; Secure; SameSite=Strict/);
+          const headers={cookie:cookie.split(';')[0]};
+          const game=await fetch(base+'/',{headers});
+          assert.equal(game.status,200);
+          assert.match(await game.text(),/src\/v5\/app\/main\.js/);
+          assert.equal((await fetch(base+'/api/clinical',{method:'POST',body:'{}',headers})).status,503);
+          for(let i=0;i<18;i++)assert.equal((await login('incorrect')).status,401);
+          const limited=await login(code);
+          assert.equal(limited.status,429);
+          assert.ok(Number(limited.headers.get('retry-after'))>0);
+          console.log('PASS: protected root, denied API, valid invitation, real SQLite rate limit and disabled backend');
           NODE
