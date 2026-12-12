@@ -72,3 +72,21 @@ test('catalogue conditional delivery preserves authenticated fresh state and rej
  catalog=[{id:'b'}];const changed=(await sync(first.catalogVersion)).body;assert.deepEqual(changed.catalog,catalog);assert.notEqual(changed.catalogVersion,first.catalogVersion);
  authorized=false;assert.equal((await sync(changed.catalogVersion)).status,403);assert.equal(settlements,3);
 });
+
+test('differential delivery only omits identical authorized sections; patient, ACK and accounting remain current',async()=>{
+ let epoch=0,authorized=true,patient='p',transcript=['first'],progress={xp:0};
+ const route=createClinicalHttp({enabled:true,authority:{transact:async()=>{
+  if(!authorized)throw Object.assign(Error('not a clinical member'),{code:'forbidden'});
+  return {epoch:++epoch,catalog:[],clinical:{patient:{uid:patient},room:{roomId:'room',transcript},progress,competition:{outcomes:[]}},claims:[],acknowledgements:[{commandId:'order-'+epoch}]};
+ }},verifiedRoom:async()=>room,probe:async()=>({}),afterTransact:async()=>({xp:epoch})});
+ const sync=knownFields=>route({method:'POST',body:{action:'sync',clientKey:key,roomId:'room',knownFields}});
+ const legacy=(await sync(undefined)).body;assert(!legacy.fieldVersions);assert(legacy.clinical.room);
+ const first=(await sync({})).body;assert(first.fieldVersions['clinical.room']);
+ const second=(await sync(first.fieldVersions)).body;
+ assert(second.unchangedFields.includes('clinical.room'));assert(!('room' in second.clinical));assert(second.clinical.competition);
+ assert.equal(second.account.xp,3);assert.equal(second.acknowledgements[0].commandId,'order-3');
+ patient='q';transcript=['new patient'];progress={xp:10};
+ const changed=(await sync(first.fieldVersions)).body;
+ assert.equal(changed.clinical.patient.uid,'q');assert.deepEqual(changed.clinical.room.transcript,transcript);assert.deepEqual(changed.clinical.progress,progress);
+ authorized=false;assert.equal((await sync(changed.fieldVersions)).status,403);
+});

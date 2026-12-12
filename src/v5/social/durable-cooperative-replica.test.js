@@ -459,3 +459,19 @@ test('an idle durable client reduces polls but a new motion or order bypasses th
   await client.post({id:'immediate-order',text:'Enfermera monitor'});assert.equal(f.sent.length,count+2);
  }finally{client.dispose();}
 });
+
+test('differential clinical blocks reconstruct request-local base while changed focus and ACKs stay fresh',async()=>{
+ const requests=[];let revision=0;
+ const client=createDurableCooperativeReplica({roomId,clientKey,window:{fetch:async(_url,options)=>{
+  const request=JSON.parse(options.body);requests.push(request);const epoch=++revision;
+  const version=epoch<3?'room-a':'room-b';
+  return {ok:true,json:async()=>({epoch,clinical:{patient:{uid:epoch<3?'P':'Q'},...(request.knownFields['clinical.room']===version?{}:{room:{roomId,transcript:[version]}})},fieldVersions:{'clinical.room':version},unchangedFields:request.knownFields['clinical.room']===version?['clinical.room']:[],acknowledgements:(request.commands||[]).map(c=>({commandId:c.id,status:'received'}))})};
+ }}});
+ try{
+  await client.sync();assert.deepEqual(client.read().room.transcript,['room-a']);
+  const ack=await client.post({id:'next',text:'Enfermera hemograma'});assert.equal(ack.commandId,'next');assert.deepEqual(client.read().room.transcript,['room-a']);
+  await client.sync();assert.equal(client.read().patient.uid,'Q');assert.deepEqual(client.read().room.transcript,['room-b']);
+  await client.sync();assert.deepEqual(client.read().room.transcript,['room-b']);
+  assert.deepEqual(requests.map(r=>r.knownFields['clinical.room']),[undefined,'room-a','room-a','room-b']);
+ }finally{client.dispose();}
+});

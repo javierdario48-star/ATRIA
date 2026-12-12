@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [atria-5.0-r10u-online-integration]
-    paths: ['.github/workflows/atria-r10u-online-performance.yml', 'src/v5/social/cooperative-link.js', 'src/v5/social/room-membership-store.js', 'src/v5/server/durable-guard-authority.js']
+    paths: ['.github/workflows/atria-r10u-online-performance.yml', 'src/v5/social/cooperative-link.js', 'src/v5/social/room-membership-store.js', 'src/v5/server/durable-guard-authority.js', 'src/v5/server/clinical-http.js', 'src/v5/social/durable-cooperative-replica.js', 'qa/v5/r10u-full-guard-benchmark.mjs']
 permissions:
   contents: read
 jobs:
@@ -44,3 +44,26 @@ jobs:
         with:
           node-version: '22'
       - run: node --test src/v5/server/clinical-http.test.js src/v5/server/r10u-profile.test.js src/v5/social/durable-cooperative-replica.test.js src/v5/social/cooperative-link.test.js src/v5/social/room-membership.test.js src/v5/server/clinical-observation.test.js
+  real-time:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Four authenticated bots, paced at actual wall time
+        env:
+          ATRIA_PLAYERS: '4'
+          ATRIA_BENCHMARK_VARIANT: optimized
+          ATRIA_BENCHMARK_SECONDS: '90'
+          ATRIA_BENCHMARK_REALTIME: '1'
+        run: node qa/v5/r10u-full-guard-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: online-performance-realtime
+          path: qa/r10u-benchmark-results/
+          retention-days: 7

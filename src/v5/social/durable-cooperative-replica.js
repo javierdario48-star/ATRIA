@@ -123,7 +123,7 @@ export function createDurableCooperativeReplica({
       value.catalog=clone(known.catalog);delete value.catalogUnchanged;
      }
      if(value.unchangedFields!==undefined){
-      const allowed=new Set(['claims','deaths','dischargePenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure','clinical.competition']);
+      const allowed=new Set(['claims','deaths','dischargePenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure']);
       if(!Array.isArray(value.unchangedFields)||!value.fieldVersions)throw Error('invalid differential response');
       for(const path of value.unchangedFields){
        if(!allowed.has(path)||!fieldBase||fieldBase.versions[path]!==value.fieldVersions[path])

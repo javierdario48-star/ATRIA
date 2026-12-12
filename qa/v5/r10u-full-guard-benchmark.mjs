@@ -12,6 +12,7 @@ import {createWorld} from '../../src/v5/app/world.js';
 const players=Number(process.env.ATRIA_PLAYERS||1),variant=process.env.ATRIA_BENCHMARK_VARIANT||'baseline';
 assert([1,2,3,4].includes(players));
 const mode=players===1?'solo':process.env.ATRIA_BENCHMARK_MODE||'coop';
+const realtime=process.env.ATRIA_BENCHMARK_REALTIME==='1';
 const duration=Number(process.env.ATRIA_BENCHMARK_SECONDS||1440);assert(duration>0&&duration<=1440);
 const content=createServerClinicalContent({release:R10U_STAGING_RELEASE});
 const navigation=createWorld(content,{id:'navigation',name:'Navigation'}).navigation;
@@ -50,7 +51,9 @@ try{
  await bots[0].replica.start('RESP-01',mode,guardSelection);for(const b of bots.slice(1))await b.replica.sync();phase='guard';
  const scripted=['¿Tiene alergias?','¿Desde cuándo comenzó?','¿Qué antecedentes tiene?','¿Puede volver a control?','/signos','/monitor conectar','/examen general','/examen thorax inspection','/examen thorax auscultation','/diagnostico neumonia adquirida en la comunidad','Enfermera, hemograma','/estudio g_resp01_cxr','Enfermera amoxicilina 1000 mg oral','/reevaluar'];
  const setup={httpRequests:http.total,persistence:h.persistence()};
+ const guardWallStart=performance.now();
  for(elapsed=0;elapsed<=duration*1000;elapsed+=250){
+  if(realtime){const delay=guardWallStart+elapsed-performance.now();if(delay>0)await new Promise(resolve=>setTimeout(resolve,delay));}
   for(const b of bots){const p=b.packet,shift=p?.clinical?.shift;if(!shift)continue;const d=p.spatial?.doctors?.find(d=>d.id===b.account.actorId);
    if(elapsed%1000===0&&!shift.ended){
     const open=shift.patients.filter(x=>!x.closed&&!x.departed&&(mode!=='competitive'||!x.ownerId||x.ownerId===b.account.actorId));const patient=mode==='competitive'?open[b.index%Math.max(1,open.length)]:open.at(-1);
@@ -71,7 +74,7 @@ try{
  for(const s of uniqueSessions){const rows=s.patient.orders||[];assert(rows.every(o=>o.patientUid===s.patient.uid));assert.equal(new Set(rows.map(o=>o.sourceEventId)).size,rows.length);}
  assert.deepEqual(errors,[]);
  const cpu=process.cpuUsage(cpuStart),persistence=h.persistence(),requests=h.requests.filter(x=>x.path.startsWith('/api/')),latency=requests.filter(x=>Number.isFinite(x.startedAt)).map(x=>x.finishedAt-x.startedAt).sort((a,b)=>a-b),percentile=(a,q)=>a[Math.max(0,Math.ceil(q*a.length)-1)]||0;
- const report={passed:true,variant,sourceSha:process.env.GITHUB_SHA||null,players,mode,virtualGuardSeconds:duration,clock:shift.elapsedSeconds,admissions:shift.records.length,elapsedMs:performance.now()-wallStart,setup,http,recordedRequests:requests.length,latencyMs:{p50:percentile(latency,.5),p95:percentile(latency,.95),max:latency.at(-1)},processCpuMs:(cpu.user+cpu.system)/1000,peakRssKB:process.resourceUsage().maxRSS,persistence,accountBackendCalls:backendCalls,finalCheckpointBytes:Buffer.byteLength(JSON.stringify(final)),clinical:{orders:orders.length,completedOrders:orders.filter(x=>x.status==='done').length,closed:shift.records.filter(x=>x.closed).length,claims:final.runtime.claims.length,botOrders:bots.map(b=>b.orders),botAcks:bots.map(b=>b.acks)},estimatedWorkerInvocations:http.total,estimatedDoInvocations:http.total,estimatedBudgetRowWrites:3*http.total,caveats:['Virtual time; no live provider usage','Node process CPU includes bot and server work','SQLite and account fixture, not live Supabase or workerd billing','HTTP fallback without RTC','Fixture deliberately does not credit account XP']};
+ const report={passed:true,variant,realtime,sourceSha:process.env.GITHUB_SHA||null,players,mode,virtualGuardSeconds:duration,clock:shift.elapsedSeconds,admissions:shift.records.length,elapsedMs:performance.now()-wallStart,setup,http,recordedRequests:requests.length,latencyMs:{p50:percentile(latency,.5),p95:percentile(latency,.95),max:latency.at(-1)},processCpuMs:(cpu.user+cpu.system)/1000,peakRssKB:process.resourceUsage().maxRSS,persistence,accountBackendCalls:backendCalls,finalCheckpointBytes:Buffer.byteLength(JSON.stringify(final)),clinical:{orders:orders.length,completedOrders:orders.filter(x=>x.status==='done').length,closed:shift.records.filter(x=>x.closed).length,claims:final.runtime.claims.length,botOrders:bots.map(b=>b.orders),botAcks:bots.map(b=>b.acks)},estimatedWorkerInvocations:http.total,estimatedDoInvocations:http.total,estimatedBudgetRowWrites:3*http.total,caveats:['Virtual time; no live provider usage','Node process CPU includes bot and server work','SQLite and account fixture, not live Supabase or workerd billing','HTTP fallback without RTC','Fixture deliberately does not credit account XP']};
  await mkdir('qa/r10u-benchmark-results',{recursive:true});await writeFile('qa/r10u-benchmark-results/'+variant+'-'+players+'-'+mode+'-'+duration+'.json',JSON.stringify(report,null,2));console.log('ATRIA_BENCHMARK '+JSON.stringify(report));
 }catch(e){console.error('ATRIA_BENCHMARK_FAIL '+JSON.stringify({players,mode,phase,elapsed,errors,error:String(e.stack||e),http,persistence:h.persistence()}));throw e;}
 finally{for(const b of bots){b.replica?.dispose();b.social.dispose();}await h.close();}
