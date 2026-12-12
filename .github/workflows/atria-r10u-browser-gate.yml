@@ -71,7 +71,9 @@ jobs:
                 await page.locator('#code').waitFor({state:'detached'});
                 const cookie=(await context.cookies()).find(c=>c.name==='__Host-atria_beta_access');
                 assert.ok(cookie?.httpOnly&&cookie.secure&&cookie.sameSite==='Strict');
-                assert.equal((await context.request.post(base+'/api/clinical',{data:{}})).status(),503);
+                console.log('PASS: '+name+' browser form and signed cookie');
+                const apiStatus=await page.evaluate(async()=> (await fetch('/api/clinical',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}',credentials:'same-origin'})).status);
+                assert.equal(apiStatus,503);
                 console.log('PASS: '+name+' actual form, origin, 401, 303, cookie and disabled API');
               } finally { await context.close(); }
             }
