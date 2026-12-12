@@ -1,0 +1,10 @@
+import c0 from './varix-001.js';
+import c1 from './resp-03.js';
+import c2 from './resp-04.js';
+import c3 from './resp-05.js';
+import c4 from './resp-07.js';
+import c5 from './card-01.js';
+import c6 from './card-03.js';
+import c7 from './card-08.js';
+import c8 from './neur-01.js';
+export const r10uReferenceStudies=Object.freeze([c0,c1,c2,c3,c4,c5,c6,c7,c8]);
