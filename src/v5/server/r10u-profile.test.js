@@ -56,3 +56,17 @@ test('R10U ECG renders inferior and posterior morphology and dedicated right/pos
  assert(diagnosticEcgSample('stemi-inferior',80,.08,'II')>diagnosticEcgSample('sinus',80,.08,'II'));
  assert(diagnosticEcgSample('stemi-posterior',80,.08,'V2')<diagnosticEcgSample('sinus',80,.08,'V2'));
 });
+
+
+test('cached server definitions never share clinical state or study receipts between admissions',async()=>{
+ const base=content.cases.find(c=>c.id==='CARD-01'),uids=[];
+ for(let i=0;uids.length<2;i++){const uid='same-profile-'+i;if(resolveR10UProfile(base,uid).profile.id==='posterior')uids.push(uid);}
+ const sessions=uids.map((uid,i)=>createGuardSession({roomId:'cache-isolation-'+i,mode:'solo',actorId:'a',actorName:'A',patient:{uid,caseId:'CARD-01'},content,resolveContext:()=>({patientUid:uid,focusedNpc:'nurse'})}));
+ try{
+  assert(Object.isFrozen(content));assert(Object.isFrozen(base.studies[0]));
+  const [a,b]=sessions;const order=await a.post({id:'same-event',text:'/estudio g_card01_ecg_posterior'});assert.equal(order.clinical?.[0]?.status,'pending');a.advance(10);await a.flush();
+  assert.equal(b.read().patient.orders.length,0);assert.equal(b.read().room.transcript.length,0);
+  const other=await b.post({id:'same-event',text:'/estudio g_card01_ecg_posterior'});assert.equal(other.clinical?.[0]?.status,'pending');b.advance(10);await b.flush();
+  assert.equal(a.read().patient.orders[0].patientUid,uids[0]);assert.equal(b.read().patient.orders[0].patientUid,uids[1]);
+ }finally{sessions.forEach(s=>s.dispose());}
+});

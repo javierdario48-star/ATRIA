@@ -434,3 +434,28 @@ test('only an explicit committed mutation notice publishes a wakeup',async()=>{
   assert.deepEqual(f.commits,[3]);
  }finally{client.dispose();}
 });
+
+
+test('a conditional catalogue reply rehydrates the exact request-local catalogue, including across focus changes',async()=>{
+ const requests=[];let rev=0;
+ const client=createDurableCooperativeReplica({roomId,clientKey,window:{fetch:async(_url,options)=>{
+  const request=JSON.parse(options.body);requests.push(request);const epoch=++rev;
+  const version=epoch<3?'catalogue-a':'catalogue-b';
+  return {ok:true,json:async()=>({epoch,clinical:{room:{roomId},patient:{uid:epoch<3?'P':'Q'}},catalogVersion:version,
+   ...(request.knownCatalog===version?{catalogUnchanged:true}:{catalog:[version]})})};
+ }}});
+ try{
+  await client.sync();assert.deepEqual(client.catalog(),['catalogue-a']);await client.sync();assert.deepEqual(client.catalog(),['catalogue-a']);
+  await client.sync();assert.deepEqual(client.catalog(),['catalogue-b']);assert.equal(client.read().patient.uid,'Q');await client.sync();assert.deepEqual(client.catalog(),['catalogue-b']);
+  assert.deepEqual(requests.map(r=>r.knownCatalog),[undefined,'catalogue-a','catalogue-a','catalogue-b']);
+ }finally{client.dispose();}
+});
+
+test('an idle durable client reduces polls but a new motion or order bypasses the idle cadence',async()=>{
+ const f=harness(),client=f.client();try{
+  await client.sync();client.maintain(0);await client.flush();const count=f.sent.length;
+  client.maintain(1800);await client.flush();assert.equal(f.sent.length,count);
+  client.motion([12,24],1);client.maintain(1800,{moving:true});await client.flush();assert.equal(f.sent.length,count+1);
+  await client.post({id:'immediate-order',text:'Enfermera monitor'});assert.equal(f.sent.length,count+2);
+ }finally{client.dispose();}
+});

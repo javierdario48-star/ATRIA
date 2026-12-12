@@ -57,3 +57,18 @@ test('a changed authenticated physician is rejected before any native observatio
  assert.equal((await http({method:'POST',body:{action:'sync',clientKey:key,roomId:'room',expectedActorId:'doctor-b'}})).status,200);
  assert.deepEqual(calls,['before','doctor-b','after']);
 });
+
+
+test('catalogue conditional delivery preserves authenticated fresh state and rejects an unauthorized actor',async()=>{
+ let epoch=0,authorized=true,catalog=[{id:'a'}],settlements=0;
+ const route=createClinicalHttp({enabled:true,authority:{transact:async()=>{
+  if(!authorized)throw Object.assign(Error('not a clinical member'),{code:'forbidden'});
+  return {epoch:++epoch,catalog,clinical:{patient:{uid:'p',sequence:epoch}},acknowledgements:[{commandId:'order'}]};
+ }},verifiedRoom:async()=>room,probe:async()=>({}),afterTransact:async()=>({xp:++settlements})});
+ const sync=knownCatalog=>route({method:'POST',body:{action:'sync',roomId:'room',clientKey:key,knownCatalog}});
+ const first=(await sync()).body;assert.deepEqual(first.catalog,catalog);assert.match(first.catalogVersion,/^[a-f0-9]{64}$/);
+ const next=(await sync(first.catalogVersion)).body;
+ assert.equal(next.catalogUnchanged,true);assert(!('catalog' in next));assert.equal(next.clinical.patient.sequence,2);assert.equal(next.account.xp,2);assert.deepEqual(next.acknowledgements,first.acknowledgements);
+ catalog=[{id:'b'}];const changed=(await sync(first.catalogVersion)).body;assert.deepEqual(changed.catalog,catalog);assert.notEqual(changed.catalogVersion,first.catalogVersion);
+ authorized=false;assert.equal((await sync(changed.catalogVersion)).status,403);assert.equal(settlements,3);
+});
