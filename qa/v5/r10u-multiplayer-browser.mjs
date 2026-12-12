@@ -60,7 +60,8 @@ try{
  const traffic=h.requests.slice(index).filter(x=>x.path.startsWith('/api/')),elapsedMs=Date.now()-start,storeEnd=h.persistence();
  report.idle={elapsedMs,requests:traffic.length,byRoute:Object.fromEntries([...new Set(traffic.map(x=>x.path+':'+(x.action||'')))].map(k=>[k,traffic.filter(x=>x.path+':'+(x.action||'')===k).length])),responseBytes:traffic.reduce((n,x)=>n+(x.responseBytes||0),0),writes:storeEnd.writes-storeStart.writes,reads:storeEnd.reads-storeStart.reads,conflicts:storeEnd.conflicts-storeStart.conflicts};
  stage='reconnect';
- await host.close();host=await contexts[0].newPage();pages[0]=host;host.on('pageerror',e=>errors.push(e.message));await host.goto(h.url);await host.waitForFunction(()=>document.body.dataset.boot==='ready');await host.locator('#enterButton').click();
+ await host.close();host=await contexts[0].newPage();pages[0]=host;host.on('pageerror',e=>errors.push(e.message));await host.goto(h.url);await host.waitForFunction(()=>document.body.dataset.boot==='ready');await host.locator('#welcomeContinue').click();
+ await host.locator('[data-action="account-recover"]').click();
  await host.waitForFunction(uid=>atriaV5.snapshot().clinical?.patient.uid===uid&&atriaV5.snapshot().clinical.patient.orders.some(o=>o.id==='g_resp01_cbc'&&o.status==='done'),uid,{timeout:120000});
  assert.equal((await clinical(host)).patient.orders.filter(o=>o.id==='g_resp01_cbc').length,1);
  report.recovered=true;assert.deepEqual(errors,[]);report.passed=true;

@@ -12,6 +12,8 @@ const files=[
  'src/v5/clinical/medication-indication-review.js',
  'src/v5/clinical/native-medication-eligibility.js',
  'src/v5/clinical/study-evidence.js',
+ 'src/v5/clinical/study-batches.js',
+ 'src/v5/clinical/r10u-universal-protocols.js',
  'src/v5/clinical/study-order-vocabulary.js',
  'src/v5/clinical/study-collections.js',
  'src/v5/clinical/gastro-expansion-policies.js',

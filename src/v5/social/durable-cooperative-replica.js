@@ -221,11 +221,12 @@ export function createDurableCooperativeReplica({
   recoverTurn,
   observe,invalidate,
   pendingCommands:()=>[...pending.values()].map(x=>clone(x.envelope)),
-  maintain(now){
+  maintain(now,{moving=false}={}){
    // Physiological advancement and CAS writes are NOT a sprite transport.
    // Movement is visible through the existing room-scoped social presence,
    // so preserve the proven 900ms clinical cadence and avoid write contention.
-   if(disposed||inflight||now-lastPoll<900)return;
+   const active=moving||!current||queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
+   if(disposed||inflight||now-lastPoll<(active?900:1800))return;
    lastPoll=now;synchronize().catch(()=>{/* retain pending events for next frame */});
   },
   post(envelope){

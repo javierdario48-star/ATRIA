@@ -1560,7 +1560,7 @@ export async function createApplication({document,window,content,signal,offline=
   stage='scheduler';
   scheduler.tick(now,{simulate:dt=>{stage='simulation';if(!savingShift)world.step(dt,now);presentation.advance(world.snapshot());},maintain:()=>{stage='maintenance';if(savingShift)return;if(localSessions.size)for(const s of localSessions.values())s.finishNurseArrivals();
    else guardSession?.finishNurseArrivals();
-   const s=world.snapshot();if(s.phase!=='title'&&(socialEnabled||coopRoomId||social.state().recovering))social.maintain(now,{...s.player,phase:s.phase,roomId:coopRoomId});
+   const s=world.snapshot();if(s.phase!=='title'&&(socialEnabled||coopRoomId||social.state().recovering))social.maintain(now,{...s.player,phase:s.phase,roomId:coopRoomId,durable:!!durableClient});
    // Admission can retry while RTC signaling is stalled inside social.poll.
    // The existing RAF/deadline drives it; there is no additional timer.
    if(s.phase==='lobby'&&!guardSession)maybeBeginCooperativeRoom(now);
