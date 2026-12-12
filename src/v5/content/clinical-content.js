@@ -44,3 +44,8 @@ function composeClinicalContent(base,additionalCases,variation){
 // Old guards retain their original content/selection/reward contract. Only an
 // exact hash of a source-owned previous revision may be restored as that revision.
 export const previousClinicalContents=content=>previousContents.get(content)||[];
+
+// Source-owned rollback only: no client-provided catalog or unverified hash.
+export function retainPreviousClinicalContents(content,additional){
+ previousContents.set(content,[...previousClinicalContents(content),...additional]);return content;
+}

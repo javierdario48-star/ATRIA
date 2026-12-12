@@ -22,7 +22,7 @@ export function clinicalActionDescriptor(kind,id,{caseData,content,patient,clock
    topic==='onset'&&aliases.includes('inicio')?'¿A qué hora fue el inicio?':aliases[0]?'¿'+aliases[0]+'?':null;
   if(!command)return null;
   return {...base,id:topic,section:'talk',label:CLINICAL_CONTROLS.talk,command,
-   text:'Abre «'+CLINICAL_CONTROLS.talk+'» y pregunta «'+command+'».'};
+   text:caseData.mentorHistory?.[topic]||'Abre «'+CLINICAL_CONTROLS.talk+'» y pregunta «'+command+'».'};
  }
  if(kind==='examination'){
   const region=id?.split(':')[0]?.replace(/^(?:heart|lungs)$/,'thorax')||'abdomen';

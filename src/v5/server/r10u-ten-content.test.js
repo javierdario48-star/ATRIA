@@ -49,3 +49,13 @@ test('R10U dialogue content preserves authored variation and directed history',(
  const stroke=cases.find(c=>c.id==='NEUR-01');
  assert(stroke.intents.find(i=>i.id==='risk').keys.includes('mrs basal'));
 });
+
+test('R10U authored exam and relevant studies survive native compilation',()=>{
+ const cases=createServerClinicalContent({release:R10U_STAGING_RELEASE}).cases.filter(c=>c.clinicalRevision==='v2-candidate');
+ for(const c of cases){
+  assert(c.studyPartialCoverage.peri_rx.note.includes('no está modelada'));
+  assert((c.clinicalPolicy.closure.relevantStudies||[]).every(id=>c.studies.some(s=>s.id===id)));
+ }
+ for(const id of ['RESP-05','CARD-03','CARD-08','NEUR-01'])assert(cases.find(c=>c.id===id).physicalExam.extremities.palpation);
+ assert(cases.find(c=>c.id==='CARD-03').clinicalPolicy.closure.relevantStudies.includes('g_card03_echo_component'));
+});

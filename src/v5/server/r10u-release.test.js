@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {loadContent} from '../content/load.js';
 import {clinicalContent,createServerClinicalContent} from './content.js';
-import {R10U_PILOT_RELEASE} from '../content/clinical-release.js';
+import {R10U_PILOT_RELEASE,R10U_STAGING_RELEASE,R10U_ROLLBACK_RELEASE} from '../content/clinical-release.js';
 import {previousClinicalContents} from '../content/clinical-content.js';
 import {createGuardRuntime,clinicalContentHash} from '../clinical/guard-runtime.js';
 
@@ -37,4 +37,15 @@ test('R10U: new shared pilot recovers an exact old guard without changing V1 or 
  try{assert.equal((await recovered.checkpoint()).contentHash,baseHash);assert.equal(recovered.view('a').clinical.patient.uid,setup.roomId+':patient');}finally{recovered.dispose();}
  const fresh=await createGuardRuntime({...setup,roomId:'r10u-new',content:pilot});
  try{const checkpoint=await fresh.checkpoint();assert.notEqual(checkpoint.contentHash,baseHash);assert.equal(checkpoint.contentHash,await clinicalContentHash(pilot));assert.equal(fresh.view('a').clinical.patient.caseId,'RESP-01');}finally{fresh.dispose();}
+});
+
+test('R10U rollback admits certified cases and recovers an exact staged guard',async()=>{
+ const staging=createServerClinicalContent({release:R10U_STAGING_RELEASE}),rollback=createServerClinicalContent({release:R10U_ROLLBACK_RELEASE});
+ assert.equal(await clinicalContentHash(rollback),await clinicalContentHash(clinicalContent));
+ assert.equal(rollback.cases.filter(c=>c.clinicalRevision==='v2-candidate').length,0);
+ const setup={roomId:'r10u-rollback-check',caseId:'RESP-01',members,hostId:'a',mode:'coop',nowMs:100000};
+ const original=await createGuardRuntime({...setup,content:staging});
+ let checkpoint;try{checkpoint=await original.checkpoint();}finally{original.dispose();}
+ const recovered=await createGuardRuntime({...setup,content:rollback,checkpoint});
+ try{assert.equal((await recovered.checkpoint()).contentHash,checkpoint.contentHash);assert.equal(recovered.view('a').clinical.patient.uid,setup.roomId+':patient');}finally{recovered.dispose();}
 });
