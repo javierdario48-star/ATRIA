@@ -84,3 +84,41 @@ test('receipt memo expires from the last database read, not the last cache hit',
  const sync=()=>settleClinicalAccount({readOnly:true,claims:[[0,claim]],clinical:{caseReward:{...claim}}},backend,identity,'r');
  await sync();now+=20000;await sync();assert.equal(reads,1);now+=11000;await sync();assert.equal(reads,2);
 });
+
+
+test('unsettled awards retry at bounded intervals, while new claims remain immediately eligible',async t=>{
+ let now=100000,awards=0,rows=[];
+ t.mock.method(Date,'now',()=>now);
+ const backend={creditedGuardReceipts:async()=>structuredClone(rows),
+  award:async()=>{awards++;throw Error('temporary RPC outage');},byAuth:async()=>({xp:0})};
+ const identity={actorId:'a',account:{auth_user_id:'auth-a',xp:0}};
+ const claim=(uid,eventId)=>({kind:'clinical.closure',actorId:'a',patientUid:uid,eventId,closed:true});
+ const p=claim('p','end'),q=claim('q','end2');
+ const sync=async(claims=[p],room='room',readOnly=false)=>{
+  const result={readOnly,claims:claims.map((c,i)=>[i,c]),clinical:{caseReward:{...claims.at(-1)}}};
+  await settleClinicalAccount(result,backend,identity,room);return result.clinical.caseReward;
+ };
+ assert.equal((await sync()).creditStatus,'pending');
+ for(let i=0;i<20;i++){now+=100;assert.equal((await sync()).creditStatus,'pending');}
+ assert.equal(awards,1);
+ assert.equal((await sync([p,q])).creditStatus,'pending');assert.equal(awards,2);
+ await sync([p,q],'other-room');assert.equal(awards,3);
+ now+=3001;await sync([p,q],'room',true);assert.equal(awards,3);
+ await sync([p,q]);assert.equal(awards,4);
+ rows=[{patient_uid:'p',event_id:'end',kind:'clinical.closure',xp_delta:73},
+  {patient_uid:'q',event_id:'end2',kind:'clinical.closure',xp_delta:41}];
+ const settled=await sync([p,q]);assert.equal(settled.creditStatus,'credited');
+ assert.equal(settled.xp,41);assert.equal(awards,4);
+});
+
+test('parallel unsettled syncs do not fan out award RPCs',async()=>{
+ let release,awards=0;
+ const blocked=new Promise(resolve=>{release=resolve;});
+ const backend={creditedGuardReceipts:async()=>[],award:async()=>{awards++;await blocked;},byAuth:async()=>({xp:0})};
+ const identity={actorId:'a',account:{auth_user_id:'auth-a',xp:0}};
+ const claim={kind:'clinical.closure',actorId:'a',patientUid:'p',eventId:'end',closed:true};
+ const sync=()=>settleClinicalAccount({claims:[[0,claim]],clinical:{caseReward:{...claim}}},backend,identity,'room');
+ const first=sync();await Promise.resolve();await Promise.resolve();
+ try{await Promise.all(Array.from({length:20},sync));assert.equal(awards,1);}
+ finally{release();await first;}
+});
