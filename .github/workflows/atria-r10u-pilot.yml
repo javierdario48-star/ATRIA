@@ -1,0 +1,44 @@
+name: ATRIA R10U pilot native integration
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - 'src/v5/**'
+      - 'qa/v5/r10u-*'
+      - '.github/workflows/atria-r10u-pilot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r10u-pilot-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  integration:
+    if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Run shared pilot and original engine regressions
+        run: node --test src/v5/server/r10u-release.test.js src/v5/content/packs/offline-v2-packs.test.js src/v5/content/packs/respiratory-v2-e2e-audit.test.js src/v5/server/durable-guard-authority.test.js
+      - run: npm run build:v5
+      - name: Compile Worker without deployment
+        run: npx --yes wrangler@4.173.1 deploy --dry-run --outdir /tmp/r10u-worker
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Report dependency advisories (no dependency updates)
+        if: always()
+        run: |
+          npm audit --json > /tmp/r10u-npm-audit.json || true
+          npm audit --omit=dev --json > /tmp/r10u-npm-audit-production.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r10u-dependency-audit
+          path: /tmp/r10u-npm-audit*.json
+          retention-days: 7

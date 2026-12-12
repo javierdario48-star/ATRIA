@@ -4,8 +4,19 @@
 import {CLINICAL_TREATMENTS} from './clinical-treatment-definitions.js';
 import {withPatientVariation,withPreviousPatientVariation} from './legacy-patient-variation.js';
 
+import {stageClinicalRevisions} from './stage-clinical-revisions.js';
+
 const previousContents=new WeakMap();
-export function createClinicalContent(base,{additionalCases=[]}={}){
+export function createClinicalContent(base,{additionalCases=[],revisionPacks=[]}={}){
+ if(!Array.isArray(revisionPacks))throw Error('revision packs must be explicit');
+ if(revisionPacks.length){
+  const original=createClinicalContent(base,{additionalCases});
+  const staged=stageClinicalRevisions(base.cases,additionalCases,revisionPacks);
+  const revised=composeClinicalContent({...base,cases:staged.baseCases},staged.additionalCases,withPatientVariation);
+  // Preserve exact pre-integration hashes for existing durable guard recovery.
+  previousContents.set(revised,[original,...previousClinicalContents(original)]);
+  return revised;
+ }
  const content=composeClinicalContent(base,additionalCases,withPatientVariation);
  // Retain the original catalog, the expanded unvaried revisions, and the
  // exact varied revisions from before specialty packs and the PMH correction.
