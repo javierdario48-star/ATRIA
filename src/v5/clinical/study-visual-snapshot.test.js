@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clinicalContent} from '../server/content.js';
+import {createServerClinicalContent} from '../server/content.js';
+const clinicalContent=createServerClinicalContent({release:'certified'});
 import {visualV2Packs} from '../content/packs/visual-v2-packs.js';
 import {stageOfflineV2Packs} from '../content/packs/offline-v2-packs.js';
 import {createStudyService} from './studies.js';

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clinicalContent} from '../../server/content.js';
+import {createServerClinicalContent} from '../../server/content.js';
+const clinicalContent=createServerClinicalContent({release:'certified'});
 import {stageOfflineV2Packs,offlineV2Packs} from './offline-v2-packs.js';
 test('explicit offline lab compiles all four revisions and preserves all other cases',()=>{
  const old=clinicalContent.cases,base=old.slice(0,25),additional=old.slice(25);

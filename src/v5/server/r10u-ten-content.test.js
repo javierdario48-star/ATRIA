@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {createServerClinicalContent,clinicalContent} from './content.js';
+const certifiedContent=createServerClinicalContent({release:'certified'});
 import {R10U_STAGING_RELEASE} from '../content/clinical-release.js';
 import {r10uReferenceStudies} from '../content/packs/r10u-reference-studies/index.js';
 import {projectStudyEvidence} from '../clinical/study-evidence.js';
@@ -10,14 +11,15 @@ import {expandStudyGroupIntents} from '../clinical/study-batches.js';
 test('R10U extracted reference matches the original offline data digest',()=>{
  assert.equal(createHash('sha256').update(JSON.stringify(r10uReferenceStudies)).digest('hex'),'82406279f2eb98513b8163f1f924d83154e1ab1355c449143266d01c0e4e01b6');
 });
-test('R10U staging composes ten candidates through native compiler without changing the certified default',()=>{
+test('R10U staging composes ten candidates through native compiler while retaining the explicit certified catalog',()=>{
  const content=createServerClinicalContent({release:R10U_STAGING_RELEASE});
  const cases=content.cases.filter(c=>c.clinicalRevision==='v2-candidate');
  assert.equal(cases.length,10);
  assert.equal(cases.reduce((n,c)=>n+c.studies.length,0),238);
  assert.equal(content.cases.length,55);
  assert.equal(new Set(content.cases.map(c=>c.id)).size,55);
- assert.equal(clinicalContent.cases.filter(c=>c.clinicalRevision==='v2-candidate').length,0);
+ assert.equal(certifiedContent.cases.filter(c=>c.clinicalRevision==='v2-candidate').length,0);
+ assert.deepEqual(clinicalContent.cases,content.cases,'active release must be the staged catalog');
  for(const ref of r10uReferenceStudies){
   const c=cases.find(x=>x.id===ref.id);
   assert.deepEqual(c.studies.map(x=>x.id),ref.studies.map(x=>x.id),c.id);
@@ -64,5 +66,5 @@ test('R10U reperfusion label is prospective across all three cases and the share
  const candidate=createServerClinicalContent({release:R10U_STAGING_RELEASE});
  for(const id of ['CARD-01','CARD-02','CARD-10'])assert.equal(candidate.cases.find(c=>c.id===id).interventions.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente');
  assert.equal(candidate.therapies.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente');
- assert.equal(clinicalContent.therapies.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente realizada');
+ assert.equal(certifiedContent.therapies.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente realizada');
 });
