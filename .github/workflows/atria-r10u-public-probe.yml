@@ -1,0 +1,29 @@
+name: ATRIA R10U public Worker read-only probe
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-r10u-public-probe.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  read-only:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read public configuration indicator only
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --max-time 20 --fail --silent --show-error 'https://atria.javierdario4878.workers.dev/api/health?details=1' > /tmp/atria-health.json
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const h=JSON.parse(fs.readFileSync('/tmp/atria-health.json','utf8'));
+          assert.equal(h.service,'atria-cloudflare-beta');
+          assert.equal(typeof h.configured,'boolean');
+          assert.equal(typeof h.accessProtected,'boolean');
+          assert.equal(h.transport,'http');
+          console.log('ATRIA_PUBLIC_HEALTH '+JSON.stringify({service:h.service,configured:h.configured,accessProtected:h.accessProtected,storage:h.storage,transport:h.transport}));
+          console.log('Public configuration indicator only; no login, database request, deployment or write.');
+          NODE
