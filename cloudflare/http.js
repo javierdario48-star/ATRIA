@@ -39,10 +39,17 @@ export async function readBody(request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Object.assign(Error('invalid body'), { status: 400 });
   return body;
 }
-export function betaConfigured(env) {
-  if (env.ATRIA_CLOUDFLARE_BETA_ENABLED !== '1' || typeof env.SUPABASE_SECRET_KEY !== 'string' || !env.SUPABASE_SECRET_KEY.startsWith('sb_secret_')) return false;
+// Return booleans only; never expose configuration values or credentials.
+export function betaConfigChecks(env) {
+  const enabled = env.ATRIA_CLOUDFLARE_BETA_ENABLED === '1';
+  const supabaseSecretFormat = typeof env.SUPABASE_SECRET_KEY === 'string' && env.SUPABASE_SECRET_KEY.startsWith('sb_secret_');
+  let supabaseUrlValid = false;
   try {
     const url = new URL(env.SUPABASE_URL);
-    return url.protocol === 'https:' && url.hostname.endsWith('.supabase.co') && url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password && !url.port;
-  } catch { return false; }
+    supabaseUrlValid = url.protocol === 'https:' && url.hostname.endsWith('.supabase.co') && url.pathname === '/' && !url.search && !url.hash && !url.username && !url.password && !url.port;
+  } catch {}
+  return {enabled, supabaseSecretFormat, supabaseUrlValid};
+}
+export function betaConfigured(env) {
+  return Object.values(betaConfigChecks(env)).every(Boolean);
 }
