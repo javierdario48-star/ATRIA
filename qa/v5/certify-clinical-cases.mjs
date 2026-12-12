@@ -20,6 +20,14 @@ export const CLINICAL_CERTIFICATION_PROFILES=Object.freeze([
 ]);
 export const CLINICAL_CERTIFICATION_MODES=Object.freeze(['solo','apprentice','coop','competitive']);
 const checkNames=['history','exam','studies','treatment','trajectory','closure','xp'];
+// Independent QA projection from real patient-bound acquisitions.
+function observedStudyIds(c,ids){
+ const eq=c.clinicalPolicy?.closure?.studyEquivalences||{};
+ const out=new Set(c.r10uStudyRevision?ids.map(id=>eq[id]??id):ids);
+ for(const [parent,children] of Object.entries(c.studyPanelCoverage||{}))
+  if(children.length&&children.every(id=>out.has(id)))out.add(parent);
+ return out;
+}
 const vitalKeys=['temp','hr','rr','sys','dia','spo2'];
 // Changes are compared with the actual initial native patient, never monitor
 // display noise. These thresholds exceed floating-point integration noise.
@@ -346,7 +354,7 @@ function finalEvidence(row,view,checkpoint,c,plan){
   confirmedEventIds:(checkpoint.world.nursing?.tasks||[]).map(([,x])=>x)
    .filter(x=>x.patientUid===p.uid&&x.stage==='confirmed').map(x=>x.eventId)};
  const answered=new Set(row.history.filter(x=>x.patientUid===p.uid&&x.eventId&&x.answer).map(x=>x.id));
- const done=new Set(p.orders.filter(x=>x.patientUid===p.uid&&x.status==='done'&&x.sourceEventId&&x.result&&
+ const done=observedStudyIds(c,p.orders.filter(x=>x.patientUid===p.uid&&x.status==='done'&&x.sourceEventId&&x.result&&
   x.readyAtMinute<=s.clock.clinicalMinute+1e-8).map(x=>x.id));
  const examExecuted=row.examLog.length>0&&row.examLog.every(x=>x.patientUid===p.uid&&x.eventId)&&p.examDone;
  const requiredExams=(c.clinicalPolicy?.closure?.requiredExams||diagnosticRequirements(c).examinations);
@@ -628,7 +636,7 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
     if(profile!=='omit-studies')for(const id of plan.studyIds)if(!requestedStudies.has(id)&&canRequestStudy(id,s)){
      await action('/estudio '+id);requestedStudies.add(id);
     }
-    const done=new Set(p.orders.filter(x=>x.status==='done').map(x=>x.id));
+    const done=observedStudyIds(c,p.orders.filter(x=>x.status==='done'&&(!c.r10uStudyRevision||x.patientUid===p.uid&&x.sourceEventId&&x.result)).map(x=>x.id));
     for(const id of plan.treatmentIds){
      if(requested.has(id)||id==='iv')continue;
      if(targetEpisode&&delayIds.includes(id)&&!p.policyState?.complications?.some(e=>e.id===targetEpisode))continue;
@@ -703,8 +711,9 @@ export async function runClinicalCaseScenario(c,{content,mode='solo',profile='co
    }
    const current=runtime.view(actorId).clinical;
    const continuation=clinicalTransferContinuation(current.patient,c,plan.destination,current.clock.nativeMinute);
-   const allStudies=plan.studyIds.every(id=>continuation.deferredStudyIds.includes(id)||current.patient.orders.some(o=>o.id===id&&
-    (o.status==='done'||plan.pendingStudyIds.includes(id)&&o.status==='pending'&&o.sourceEventId)));
+   const actualStudyIds=observedStudyIds(c,current.patient.orders.filter(o=>o.status==='done'&&(!c.r10uStudyRevision||o.patientUid===current.patient.uid&&o.sourceEventId&&o.result)).map(o=>o.id));
+   const allStudies=plan.studyIds.every(id=>continuation.deferredStudyIds.includes(id)||actualStudyIds.has(id)||current.patient.orders.some(o=>o.id===id&&
+    plan.pendingStudyIds.includes(id)&&o.status==='pending'&&o.sourceEventId));
    const allTreatments=plan.treatmentIds.every(id=>actualTreatment(current.patient,id,current.clock.nativeMinute)||
     continuation.continuingAdministrations.some(row=>row.id===id)||continuation.deferredTreatmentIds.includes(id));
    // Original case owners decide their own native conduct/receipt contract.

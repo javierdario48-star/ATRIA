@@ -4,17 +4,25 @@
 // of false credit/technical corruption, not forcing a happy outcome.
 import {mkdir,writeFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {resp01V2Candidate as c} from '../../src/v5/content/packs/respiratory-v2-candidate.js';
+import {resp01V2Candidate as originalCandidate} from '../../src/v5/content/packs/respiratory-v2-candidate.js';
 import {clinicalCertificationContent,runClinicalCaseScenario} from './certify-clinical-cases.mjs';
 import {createClinicalGraphObserver} from '../../src/v5/clinical/clinical-graph-observer.js';
-const modes=['solo','apprentice','coop','competitive'];
+import {createServerClinicalContent} from '../../src/v5/server/content.js';
+import {R10U_PILOT_RELEASE} from '../../src/v5/content/clinical-release.js';
+const pilot=process.env.ATRIA_R10U_PILOT==='1';
+const allModes=['solo','apprentice','coop','competitive'];
+const selectedMode=process.env.ATRIA_R10U_MODE;
+if(selectedMode&&!allModes.includes(selectedMode))throw Error('Invalid mode');
+const modes=selectedMode?[selectedMode]:allModes;
 const profiles=['competent','slow','complication-rescue','wrong-medication',
  'no-allergy-question','inexperienced','negligent','omit-studies','abandon',
  'wrong-diagnosis'];
-const content=await clinicalCertificationContent([c]);
+const content=pilot?createServerClinicalContent({release:R10U_PILOT_RELEASE}):await clinicalCertificationContent([originalCandidate]);
+const c=pilot?content.cases.find(c=>c.id==='RESP-01'):originalCandidate;
+if(pilot&&c.r10uStudyRevision!==1)throw Error('Pilot content missing');
 const cases=content.cases.filter(x=>x.id===c.id);
 if(cases.length!==1||cases[0].clinicalRevision!=='v2-candidate')throw Error('V2 catalog is not isolated');
-const out=resolve('qa/v5-resp01-v2-modes');await mkdir(out,{recursive:true});
+const out=resolve(pilot?'qa/v5-r10u-resp01-modes':'qa/v5-resp01-v2-modes');await mkdir(out,{recursive:true});
 const summary={schema:'atria.v5.resp01-all-modes.v1',caseId:c.id,revision:c.clinicalRevision,
  modeCount:modes.length,profileCount:profiles.length,scenarioCount:0,errors:[],results:[]};
 for(const mode of modes)for(const profile of profiles){
@@ -90,7 +98,7 @@ await writeFile(resolve(out,'summary.json'),JSON.stringify(summary,null,2)+'\n')
 const covered=[...new Set(summary.results.flatMap(x=>x.graphCovered||[]))];
 await writeFile(resolve(out,'graph-coverage.json'),JSON.stringify({graphId:c.clinicalGraph.id,
  scenarioCount:summary.scenarioCount,covered,uncovered:c.clinicalGraph.edges.filter(e=>!covered.includes(e.id)).map(e=>e.id),
- semantics:c.clinicalGraph.semantics,source:'40 native scenario runs; no fabricated transitions'},null,2)+'\n');
+ semantics:c.clinicalGraph.semantics,source:summary.scenarioCount+' native scenario runs; no fabricated transitions'},null,2)+'\n');
 console.log('ATRIA_V2_FOUR_MODE_SUMMARY '+JSON.stringify({scenarioCount:summary.scenarioCount,
  passed:summary.results.filter(x=>x.passed).length,errors:summary.errors}));
-if(summary.errors.length)process.exitCode=1;
+if(summary.errors.length||summary.scenarioCount!==modes.length*profiles.length)process.exitCode=1;

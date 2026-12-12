@@ -28,7 +28,7 @@ jobs:
         run: node --test src/v5/server/r10u-release.test.js src/v5/server/r10u-study-pilot.test.js src/v5/content/packs/offline-v2-packs.test.js src/v5/content/packs/respiratory-v2-e2e-audit.test.js src/v5/server/durable-guard-authority.test.js
       - run: npm run build:v5
       - name: Compile Worker without deployment
-        run: npx --yes wrangler@4.173.1 deploy --dry-run --outdir /tmp/r10u-worker
+        run: npx --yes wrangler@4.173.1 deploy --dry-run --outdir /tmp/r10u-worker --metafile=/tmp/r10u-worker/bundle-meta.json
         env:
           WRANGLER_SEND_METRICS: 'false'
       - name: Report dependency advisories (no dependency updates)
@@ -36,9 +36,38 @@ jobs:
         run: |
           npm audit --json > /tmp/r10u-npm-audit.json || true
           npm audit --omit=dev --json > /tmp/r10u-npm-audit-production.json || true
+          if test -f /tmp/r10u-worker/bundle-meta.json; then node qa/v5/r10u-dependency-report.mjs; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: r10u-dependency-audit
-          path: /tmp/r10u-npm-audit*.json
+          path: |
+            /tmp/r10u-npm-audit*.json
+            /tmp/r10u-dependency-summary.json
+            /tmp/r10u-worker/bundle-meta.json
+          retention-days: 7
+  clinical-bots:
+    if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        mode: [solo, apprentice, coop, competitive]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run actual shared-content native clinical bots
+        run: node qa/v5/resp01-v2-all-modes.mjs
+        env:
+          ATRIA_R10U_PILOT: '1'
+          ATRIA_R10U_MODE: ${{ matrix.mode }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r10u-resp01-${{ matrix.mode }}
+          path: qa/v5-r10u-resp01-modes/
           retention-days: 7
