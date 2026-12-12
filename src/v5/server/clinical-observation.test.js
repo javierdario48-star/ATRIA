@@ -96,3 +96,23 @@ test('idle coalescing never postpones a due admission or exact guard boundary',(
  runtime.shift={elapsedSeconds:179.75,durationSeconds:1440,nextIndex:1};assert.equal(idleCrossesShiftBoundary(runtime,1250),true);
  runtime.mode='competitive';runtime.shift={elapsedSeconds:179.75,durationSeconds:1440,nextIndex:2};assert.equal(idleCrossesShiftBoundary(runtime,1250),true);
 });
+
+test('authorized idle advancement persists one CAS, but commands retain the durable two-phase fence',async()=>{
+ const f=await fixture();const initial=f.writes;f.tick(900);
+ const idle=await f.authority.transact({roomId:'observe-room',actorId:'a'});
+ assert.equal(idle.epoch,1);assert.equal(f.writes-initial,1);assert.equal(f.read().lease,null);
+ const before=f.writes;await f.authority.transact({roomId:'observe-room',actorId:'a',commands:[{id:'ask',text:'Hola'}]});
+ assert.equal(f.writes-before,2);
+});
+test('concurrent idle advancement cannot overwrite a committed command or advance twice',async()=>{
+ const f=await fixture();f.tick(900);
+ let release;f.hold(new Promise(resolve=>release=resolve));
+ const idle=f.authority.transact({roomId:'observe-room',actorId:'a'});
+ const command=f.authority.transact({roomId:'observe-room',actorId:'b',commands:[{id:'race',text:'Hola'}]});
+ // The fixture holds final CASs, not acquisition of a command fence.
+ while(!f.read().lease)await new Promise(resolve=>setImmediate(resolve));
+ release();const [a,b]=await Promise.all([idle,command]);
+ assert.equal(b.clinical.room.transcript.filter(row=>row.id==='race').length,1);
+ assert.equal(a.readOnly,true);const final=await f.authority.observe({roomId:'observe-room',actorId:'a'});assert.equal(final.clinical.clock.gameMinute,b.clinical.clock.gameMinute);assert.equal(final.clinical.room.transcript.filter(row=>row.id==='race').length,1);
+ assert.equal(f.read().lease,null);
+});

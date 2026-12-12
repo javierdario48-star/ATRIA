@@ -470,6 +470,9 @@ test('differential clinical blocks reconstruct request-local base while changed 
  try{
   await client.sync();assert.deepEqual(client.read().room.transcript,['room-a']);
   const ack=await client.post({id:'next',text:'Enfermera hemograma'});assert.equal(ack.commandId,'next');assert.deepEqual(client.read().room.transcript,['room-a']);
+  // The receipt resolves before the shared in-flight promise settles.
+  // Drain that request before asking for the next distinct frame.
+  await client.flush();
   await client.sync();assert.equal(client.read().patient.uid,'Q');assert.deepEqual(client.read().room.transcript,['room-b']);
   await client.sync();assert.deepEqual(client.read().room.transcript,['room-b']);
   assert.deepEqual(requests.map(r=>r.knownFields['clinical.room']),[undefined,'room-a','room-a','room-b']);

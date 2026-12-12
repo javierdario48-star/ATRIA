@@ -65,7 +65,12 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
   if(leased)throw fail('busy','clinical authority busy; retry the same event');
   const lease={owner:uuid(),untilMs:at+leaseMs},epoch=record.epoch+1;
   const fenced={...record,epoch,committedEpoch:record.committedEpoch??record.epoch,lease};
-  const acquired=await store.compareAndSwap(roomId,before.etag,fenced);
+  // A controller already authorized by the store may optimistically advance
+  // an idle clock. No command, admission, hint or confirmation is present.
+  // All physiological effects and rewards are private until the final CAS.
+  // This avoids persisting a second copy of the entire guard just for a lease.
+  const optimistic=idle&&mayObserve;
+  const acquired=optimistic?before.etag:await store.compareAndSwap(roomId,before.etag,fenced);
   if(!acquired)throw fail('busy','clinical authority changed; retry the same event');
   let runtime;
   try{
@@ -92,7 +97,13 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
    const next={schemaVersion:1,roomId,epoch,committedEpoch:epoch,lease:null,runtime:await runtime.checkpoint()};
    // Every external effect is clinical data in this aggregate. A stale worker
    // can calculate privately but cannot publish, ACK or execute a second dose.
-   if(now()>=lease.untilMs||!await store.compareAndSwap(roomId,acquired,next))throw fail('fenced','previous clinical authority fenced');
+   if(now()>=lease.untilMs)throw fail('fenced','previous clinical authority fenced');
+   if(!await store.compareAndSwap(roomId,acquired,next)){
+    // A simultaneous command/clock writer won the revision. An idle caller
+    // has no mutation to retry; return a fresh authenticated committed view.
+    if(optimistic)return await observe({roomId,actorId});
+    throw fail('fenced','previous clinical authority fenced');
+   }
    const commitNotice=!!(commands.length||claim||hintRequest||shiftRequest||eventRevisions(record.runtime)!==eventRevisions(next.runtime));
    return {epoch,commitNotice,recovering:recovery.recovering,acknowledgements,confirmationAccepted,
     ...(hintRequest?{hintAcknowledgement,hintRequestId:hintRequest.requestId}:{}),
