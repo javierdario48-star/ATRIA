@@ -34,10 +34,10 @@ export function createPostgresWireFixture({mode,store,accounts}){
     }else if(path.endsWith('/atria_v5_can_control_guard')){
      if(!identity||body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId)throw Object.assign(Error('identity mismatch'),{status:403,code:'42501'});
      value=await accounts.backend.rpc('atria_v5_can_control_guard',body);
-    }else if(path.endsWith('/atria_guard_cas')||path.endsWith('/atria_v5_guard_cas')){
+    }else if(path.endsWith('/atria_guard_cas')||path.endsWith('/atria_v5_guard_cas')||path.endsWith('/atria_guard_cas_memo')){
      if(identity&&(body.p_actor_id!==identity.actorId||body.p_session_id!==identity.sessionId))throw Object.assign(Error('identity mismatch'),{status:403,code:'42501'});
      const revision=await scoped.compareAndSwap(body.p_room_id,body.p_expected_revision===null?null:String(body.p_expected_revision),body.p_state);
-     value=revision===null?null:Number(revision);
+     value=revision===null?null:path.endsWith('/atria_guard_cas_memo')?{revision:Number(revision),updated_at:stamp({etag:revision})}:Number(revision);
     }else throw Error('unsupported private REST route');
    }catch(e){status=e.status||503;value={code:e.code||'database-unavailable'};}
    const raw=JSON.stringify(value);count(path,options.body,raw);

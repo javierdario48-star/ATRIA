@@ -107,3 +107,38 @@ test('invalid delta cannot reuse an unverified state; oversized states are not r
   fetchImpl:async()=>({ok:true,status:200,text:async()=>JSON.stringify({revision:1,updated_at:'2026-12-12 00:00:00+00',unchanged:true})})});
  await assert.rejects(store.read('room'),/invalid clinical delta base/);
 });
+
+
+test('successful CAS seeds the exact confirmed checkpoint; conflicts and rejected writes cannot seed it',async()=>{
+ const {createCheckpointReadMemo}=await import('./checkpoint-read-memo.js');
+ let revision=0,state=null,unchanged=0,allowed=true;
+ const stamp=()=>new Date(1700000000000+revision).toISOString();
+ const deltaMemo=createCheckpointReadMemo(),fetchImpl=async(url,opts)=>{
+  const args=JSON.parse(opts.body);let result,status=200;
+  if(url.pathname.endsWith('/atria_guard_cas_memo')){
+   assert.equal(args.p_actor_id,'doctor');assert.equal(args.p_session_id,'session');
+   if(!allowed){status=403;result={code:'42501'};}
+   else if(args.p_expected_revision!==(revision||null))result=null;
+   else{state=structuredClone(args.p_state);revision++;result={revision,updated_at:stamp()};}
+  }else if(url.pathname.endsWith('/atria_guard_read_delta')){
+   assert.equal(args.p_known_revision,revision);assert.equal(args.p_known_updated_at,stamp());
+   unchanged++;result={revision,updated_at:stamp(),unchanged:true};
+  }else throw Error('unexpected route');
+  return {ok:status===200,status,text:async()=>JSON.stringify(result)};
+ };
+ const make=()=>createPostgresGuardStore({url:'https://atria-example.supabase.co',secretKey:'sb_secret_qa_only',fetchImpl,deltaMemo,
+  accountSession:{actorId:'doctor',sessionId:'session'}});
+ const initial={roomId:'room',patient:{uid:'p',orders:[]}};
+ assert.equal(await make().compareAndSwap('room',null,initial),'1');
+ initial.patient.orders.push('mutated after commit');
+ assert.deepEqual((await make().read('room')).value,state);assert.equal(unchanged,1);
+ assert.equal(await make().compareAndSwap('room',null,{bad:true}),null);
+ assert.deepEqual((await make().read('room')).value,state);
+ allowed=false;
+ await assert.rejects(make().compareAndSwap('room','1',{bad:true}),e=>e.code==='42501');
+ assert.deepEqual((await make().read('room')).value,state);
+ allowed=true;
+ assert.equal(await make().compareAndSwap('room','1',{next:true}),'2');
+ assert.deepEqual(await make().read('room'),{etag:'2',value:{next:true}});
+ assert.equal(unchanged,4);
+});

@@ -8,6 +8,7 @@ on:
       - 'qa/v5/postgres-wire-fixture.mjs'
       - 'src/v5/server/checkpoint-read-memo.js'
       - 'src/v5/server/postgres-guard-store.js'
+      - 'docs/migration/R10U_checkpoint_read_delta_candidate.sql'
 permissions:
   contents: read
 jobs:

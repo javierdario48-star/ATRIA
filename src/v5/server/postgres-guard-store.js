@@ -65,11 +65,23 @@ export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fet
    if(etag!==null&&(!/^[1-9][0-9]*$/.test(String(etag))||!Number.isSafeInteger(Number(etag))))
     throw Error('invalid expected clinical revision');
    if(!value||typeof value!=='object'||Array.isArray(value))throw Error('invalid clinical checkpoint');
-   const revision=await request('POST','/rest/v1/rpc/'+(accountSession?'atria_v5_guard_cas':'atria_guard_cas'),{
-    p_room_id:roomId,p_expected_revision:etag===null?null:Number(etag),p_state:value,
+   // Snapshot the exact JSON that will cross the wire before awaiting.
+   // Only a database-confirmed successful CAS may seed the memo. Failed
+   // writes, stale revisions and malformed results never create a new base.
+   const sentState=deltaMemo?JSON.parse(JSON.stringify(value)):value;
+   const result=await request('POST','/rest/v1/rpc/'+(deltaMemo?'atria_guard_cas_memo':accountSession?'atria_v5_guard_cas':'atria_guard_cas'),{
+    p_room_id:roomId,p_expected_revision:etag===null?null:Number(etag),p_state:sentState,
     ...(accountSession?{p_actor_id:accountSession.actorId,p_session_id:accountSession.sessionId}:{})});
-   if(revision===null)return null;
+   if(result===null)return null;
+   const revision=deltaMemo?result?.revision:result;
    if(!Number.isSafeInteger(revision)||revision<1)throw Error('invalid clinical CAS result');
+   if(deltaMemo){
+    if(typeof result.updated_at!=='string'||!Number.isFinite(Date.parse(result.updated_at)))
+     throw Error('invalid clinical CAS stamp');
+    // PostgreSQL can return a response for an older commit after a newer
+    // response; the memo never authorizes reuse without a fresh DB check.
+    deltaMemo.put(origin.origin+'\u0000'+roomId,{revision,updated_at:result.updated_at,state:sentState});
+   }
    return String(revision);
   }
  });

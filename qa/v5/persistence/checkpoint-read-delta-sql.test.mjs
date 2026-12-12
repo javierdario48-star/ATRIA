@@ -13,11 +13,52 @@ test('actual PostgreSQL delta function is service-only and preserves the exact r
     create table public.atria_clinical_guards(room_id text primary key,revision bigint not null,state jsonb not null,updated_at timestamptz not null);
     alter table public.atria_clinical_guards enable row level security;
     grant select on public.atria_clinical_guards to service_role;`);
+  // Local legacy CAS contract: row lock/revision check and authenticated
+  // lane. Full deployed account/reward SQL is tested in the adjacent suite.
+  await db.exec(`grant insert,update on public.atria_clinical_guards to service_role;
+    create function public.atria_guard_cas(p_room_id text,p_expected_revision bigint,p_state jsonb)
+    returns bigint language plpgsql security invoker set search_path='' as $fn$
+    declare r bigint;
+    begin
+     if p_expected_revision is null then
+      insert into public.atria_clinical_guards values(p_room_id,1,p_state,clock_timestamp())
+      on conflict(room_id) do nothing returning revision into r;
+     else
+      update public.atria_clinical_guards set state=p_state,revision=revision+1,updated_at=clock_timestamp()
+      where room_id=p_room_id and revision=p_expected_revision returning revision into r;
+     end if;
+     return r;
+    end;$fn$;
+    create function public.atria_v5_guard_cas(p_room_id text,p_expected_revision bigint,p_state jsonb,p_actor_id text,p_session_id uuid)
+    returns bigint language plpgsql security invoker set search_path='' as $fn$
+    begin
+     if p_actor_id<>'doctor' or p_session_id<>'00000000-0000-4000-8000-000000000001'::uuid then
+      raise exception 'invalid controller' using errcode='42501';
+     end if;
+     return public.atria_guard_cas(p_room_id,p_expected_revision,p_state);
+    end;$fn$;
+    revoke all on function public.atria_guard_cas(text,bigint,jsonb),public.atria_v5_guard_cas(text,bigint,jsonb,text,uuid) from public,anon,authenticated;
+    grant execute on function public.atria_guard_cas(text,bigint,jsonb),public.atria_v5_guard_cas(text,bigint,jsonb,text,uuid) to service_role;`);
   await db.exec(readFileSync(new URL('../../../docs/migration/R10U_checkpoint_read_delta_candidate.sql',import.meta.url),'utf8'));
   const perms=(await db.query(`select has_function_privilege('anon','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as anon,
    has_function_privilege('authenticated','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as authenticated,
    has_function_privilege('service_role','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as service_role`)).rows[0];
   assert.deepEqual(perms,{anon:false,authenticated:false,service_role:true});
+  const casPerms=(await db.query(`select has_function_privilege('anon','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as anon,
+   has_function_privilege('authenticated','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as authenticated,
+   has_function_privilege('service_role','public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid)','execute') as service_role`)).rows[0];
+  assert.deepEqual(casPerms,{anon:false,authenticated:false,service_role:true});
+  await db.exec('set role service_role');
+  try{
+   const invoke=(revision,state,actor='doctor')=>db.query('select public.atria_guard_cas_memo($1,$2,$3,$4,$5) as value',['cas-room',revision,JSON.stringify(state),actor,'00000000-0000-4000-8000-000000000001']);
+   const initial=(await invoke(null,{x:1})).rows[0].value;assert.equal(initial.revision,1);
+   assert.equal((await invoke(null,{bad:true})).rows[0].value,null);
+   const next=(await invoke(1,{x:2})).rows[0].value;assert.equal(next.revision,2);
+   const match=(await db.query('select public.atria_guard_read_delta($1,$2,$3) as value',['cas-room',2,next.updated_at])).rows[0].value;
+   assert.equal(match.unchanged,true);
+   await assert.rejects(invoke(2,{bad:true},'outsider'),e=>e.code==='42501');
+   assert.deepEqual((await db.query("select state from public.atria_clinical_guards where room_id='cas-room'")).rows[0].state,{x:2});
+  }finally{await db.exec('reset role');}
   await db.query('insert into public.atria_clinical_guards values($1,$2,$3,$4)',['room',1,JSON.stringify({payload:'x'.repeat(300000)}),'2026-12-12T00:00:00Z']);
   let responseBytes=0,requestBytes=0,reads=0;
   const fetchImpl=async(url,opts)=>{
