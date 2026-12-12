@@ -73,3 +73,14 @@ test('confirmed receipt memo avoids repeated reads without masking missing/new c
  const count=reads;await settleClinicalAccount(result([first,next],true),backend,{...identity,account:{...identity.account,xp:999}},'room');assert.equal(reads,count);
  const other=result([first],true);await settleClinicalAccount(other,backend,identity,'other-room');assert.equal(reads,count+1);
 });
+
+
+test('receipt memo expires from the last database read, not the last cache hit',async t=>{
+ let now=100000,reads=0;
+ t.mock.method(Date,'now',()=>now);
+ const backend={creditedGuardReceipts:async()=>{reads++;return [{patient_uid:'p',event_id:'e',kind:'clinical.closure',xp_delta:73}];}};
+ const identity={actorId:'a',account:{auth_user_id:'a',xp:73}};
+ const claim={closed:true,actorId:'a',patientUid:'p',eventId:'e',kind:'clinical.closure'};
+ const sync=()=>settleClinicalAccount({readOnly:true,claims:[[0,claim]],clinical:{caseReward:{...claim}}},backend,identity,'r');
+ await sync();now+=20000;await sync();assert.equal(reads,1);now+=11000;await sync();assert.equal(reads,2);
+});

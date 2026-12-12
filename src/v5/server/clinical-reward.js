@@ -59,7 +59,8 @@ export async function settleClinicalAccount(result,backend,identity,roomId){
  if(!hasClosed)return identity.account;
  const readReceipts=()=>backend.creditedGuardReceipts?backend.creditedGuardReceipts(actorId,roomId):backend.creditedGuardRewards(actorId,roomId);
  const competitive=!!clinical.competition;
- let rows=receiptMemo(backend,actorId,roomId,claims,competitive)??await readReceipts().catch(()=>[]),account=identity.account;
+ const memo=receiptMemo(backend,actorId,roomId,claims,competitive);
+ let rows=memo??await readReceipts().catch(()=>[]),account=identity.account;
  const credited=new Set(rows.map(row=>JSON.stringify([row.patient_uid,row.event_id])));
  if(!result.readOnly&&claims.some(claim=>!credited.has(JSON.stringify([claim.patientUid,claim.eventId])))){
   try{
@@ -70,7 +71,7 @@ export async function settleClinicalAccount(result,backend,identity,roomId){
    ]);
   }catch{/* The clinical commit and its ACK stay valid; next sync retries XP. */}
  }
- rememberReceipts(backend,actorId,roomId,claims,rows,competitive);
+ if(!memo)rememberReceipts(backend,actorId,roomId,claims,rows,competitive);
  await attachCreditedCaseReward(clinical,{...backend,creditedGuardRewards:async()=>rows.filter(row=>!row.kind||row.kind==='clinical.closure')},actorId,roomId);
  const debit=death&&rows.find(row=>row.kind==='clinical.death'&&row.patient_uid===death.patientUid&&row.event_id===death.eventId);
  if(debit)clinical.deathReward={...clinical.deathReward,creditStatus:'credited',loss:Math.max(0,-debit.xp_delta)};

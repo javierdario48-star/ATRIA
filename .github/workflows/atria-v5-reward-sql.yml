@@ -11,6 +11,7 @@ on:
       - 'src/v5/clinical/guard-session.js'
       - 'src/v5/clinical/progression.js'
       - 'src/v5/clinical/clinical-hint-ledger.js'
+      - 'src/v5/server/clinical-reward.js'
   workflow_dispatch:
 permissions:
   contents: read
