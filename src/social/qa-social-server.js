@@ -206,6 +206,13 @@ export function createQaSocialServer(storage,{now=()=>Date.now(),uuid=()=>crypto
    const type=safe(query.signal,10),to=safe(query.toPeer,100),from=safe(query.fromPeer,100);
    const self=(await get('presence',bucket(user.id),[])).find(x=>x.userId===user.id&&x.peerId===to&&x.lastSeen>=now()-35000);
    if(!self)return failure(403,'Presencia no verificada');
+   // One authenticated presence verification for the two existing signal
+   // slots. No new signaling data, recipient, or persistence contract.
+   if(type==='offer-ice'||type==='answer-ice'){
+    const descriptionType=type.slice(0,-4);
+    const [description,ice]=await Promise.all([get('signal',idHash(to+':'+from+':'+descriptionType)),get('signal',idHash(to+':'+from+':ice'))]);
+    return success({signals:{description,ice}});
+   }
    return success({signal:await get('signal',idHash(to+':'+from+':'+type))});
   }
   if(method==='GET'&&String(query.roster)==='1')return success({players:await roster()});

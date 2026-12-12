@@ -197,14 +197,20 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    // Established host channels do not need to download the same SDP/ICE.
    // A new remote motion session or failed link still renegotiates above.
    if(durable&&p.link.state()==='open'){await p.link.maintain();continue;}
-   const result=await api('?signal='+(host?'answer':'offer')+'&toPeer='+encodeURIComponent(peerId)+'&fromPeer='+encodeURIComponent(member.peerId),undefined,true,{background:true});
+   const suffix='&toPeer='+encodeURIComponent(peerId)+'&fromPeer='+encodeURIComponent(member.peerId);
+   const type=host?'answer':'offer';
+   // Durable rooms use the existing authenticated mailbox with a batched
+   // read. A legacy backend without the response shape retains old behavior.
+   const bundled=durable?await api('?signal='+type+'-ice'+suffix,undefined,true,{background:true}):null;
+   if(!active())return;
+   const result=bundled?.signals?{signal:bundled.signals.description}:await api('?signal='+type+suffix,undefined,true,{background:true});
    const value=result.signal;
    if(!active())return;
    if(value?.fromUserId===member.userId&&value.fromPeerId===member.peerId&&value.toPeerId===peerId){
     try{await p.link.receive(value.description);}catch{/* stale SDP from the previous connection; next poll/reoffer reconciles */}
    }
    if(!active())return;
-   const ice=await api('?signal=ice&toPeer='+encodeURIComponent(peerId)+'&fromPeer='+encodeURIComponent(member.peerId),undefined,true,{background:true});
+   const ice=bundled?.signals?{signal:bundled.signals.ice}:await api('?signal=ice'+suffix,undefined,true,{background:true});
    if(!active())return;
    if(ice.signal?.fromUserId===member.userId&&ice.signal.fromPeerId===member.peerId&&ice.signal.toPeerId===peerId)await p.link.receive(ice.signal.description);
    if(!active())return;
