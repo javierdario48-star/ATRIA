@@ -7,6 +7,9 @@ on:
       - 'src/v5/content/packs/r10u-profiles.js'
       - 'src/v5/clinical/guard-session.js'
       - 'src/v5/clinical/studies.js'
+      - 'src/v5/clinical/r10u-universal-protocols.js'
+      - 'src/v5/clinical/r10u-stable-controls.js'
+      - 'src/v5/server/r10u-protocol.test.js'
       - 'src/v5/clinical/r10u-chest-acquisition.js'
       - 'src/v5/server/r10u-acquisition.test.js'
       - 'src/v5/ui/diagnostic-visuals.js'
@@ -24,4 +27,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test src/v5/server/r10u-profile.test.js src/v5/server/r10u-acquisition.test.js src/v5/server/r10u-ten-content.test.js src/v5/server/r10u-release.test.js src/v5/clinical/study-visual-snapshot.test.js
+      - run: node --test src/v5/server/r10u-protocol.test.js src/v5/server/r10u-profile.test.js src/v5/server/r10u-acquisition.test.js src/v5/server/r10u-ten-content.test.js src/v5/server/r10u-release.test.js src/v5/clinical/study-visual-snapshot.test.js

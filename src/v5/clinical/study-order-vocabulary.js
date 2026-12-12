@@ -1,3 +1,4 @@
+import {hasR10UProtocols,resolveR10UProtocol,visibleR10UProtocol} from './r10u-universal-protocols.js';
 import {isPhysicianExamStudy} from './exam-contract.js';
 import {studyCollectionDefinition,studyCollectionRequests,studyCollectionPhrase,studyCollectionScanText,validStudyQuantity} from './study-collections.js';
 
@@ -158,7 +159,7 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
  const native=nativeStudies.filter(x=>!isPhysicianExamStudy(x.id)),nativeById=new Map(native.map(x=>[x.id,x]));
  const byId=new Map(nativeById);
  for(const study of studies)if(!byId.has(study.id)&&!isPhysicianExamStudy(study.id)&&
-  (study.id==='troponina'||!isTroponinStudy(study)))byId.set(study.id,study);
+  (!study.universalProtocol||hasR10UProtocols(native))&&(study.id==='troponina'||!isTroponinStudy(study)))byId.set(study.id,study);
  const catalog=[...byId.values()],angiographic=catalog.filter(isAngioCt),
   nativeAngiographic=angiographic.filter(study=>nativeById.has(study.id));
  const controlAliases=new Map();
@@ -171,7 +172,7 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
  const collection=collections.length===1?collections[0]:null;
  const byFamily=new Map();
  const preferred=(family,aliases,candidates=native)=>candidates
-  .map(study=>({study,rank:studyRank(study,family,aliases)})).filter(x=>x.rank)
+  .map(study=>({study,rank:studyRank(study,family,aliases)*(hasR10UProtocols(native)&&family==='troponina'&&study.exactComponent?2:1)})).filter(x=>x.rank)
   .sort((a,b)=>b.rank-a.rank)[0]?.study;
  for(const [family,aliases] of groups){
   const selected=angioCtFamilies.has(family)?preferred(family,aliases,nativeAngiographic)??preferred(family,aliases,angiographic):
@@ -245,8 +246,10 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
   return matches.length===1?matches[0]:null;
  };
  const resolveWord=(word,raw=word)=>{
+  const shared=resolveR10UProtocol(native,catalog,word);
+  if(shared)return {study:shared,command:word};
   const local=exactProtocol(word);
-  if(local&&!isTroponinStudy(local)&&!isAngioCt(local))return {study:local,command:word};
+  if(local&&!isAngioCt(local)){const issue=studyIssue(word,raw);if(issue)return {error:issue};if(!isTroponinStudy(local)||!genericOptions.get(word)?.series)return {study:local,command:word};}
   const requests=studyCollectionRequests(raw);
   if(requests.length){
    const issue=studyIssue(word,raw);if(issue)return {error:issue};
@@ -292,7 +295,7 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
   return unavailable;
  };
  const extraAliases=new Map();
- for(const [alias] of genericOptions){
+ for(const alias of new Set([...genericOptions.keys(),...catalog.filter(s=>s.universalProtocol).flatMap(s=>s.aliases.map(normalizeStudyOrder))])){
   const result=resolveWord(alias);
   if(!result?.study)continue;
   if(!extraAliases.has(result.study.id))extraAliases.set(result.study.id,[]);
@@ -327,7 +330,7 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
   return [{...entry,aliases:entry.aliases.filter(alias=>!resolve(alias)?.series)},
    {id:seriesLexiconId,label:'',aliases}];
  }).concat([...controlsById].map(([id,{aliases}])=>({id,label:'',aliases})));
- const orderable=lexicon.filter(study=>!byFamily.has(study.id)||byFamily.get(study.id).id===study.id||nativeById.has(study.id));
+ const orderable=lexicon.filter(study=>(!byFamily.has(study.id)||byFamily.get(study.id).id===study.id||nativeById.has(study.id))&&visibleR10UProtocol(native,study));
  const duplicateAngioCt=study=>{
   const label=normalizeStudyOrder(study.label);
   if(!angioCtPrefix.test(label)||nativeById.has(study.id)||containsTerm(label,'de control'))return false;
