@@ -47,7 +47,7 @@ try{
  for(let i=0;i<players;i++)bots.push(await makeBot(i));
  for(const b of bots)b.social.maintain(0,{x:450,y:700,dir:'S',moving:false,phase:'lobby',level:1});await flush();phase='room';
  if(players>1){const room=await bots[0].social.invite(bots.slice(1).map(b=>b.account.actorId),mode,guardSelection);roomId=room.id;for(const b of bots.slice(1))await b.social.join(roomId);}else roomId='benchmark-personal-guard';
- for(const b of bots)b.replica=createDurableCooperativeReplica({window:b.win,roomId,clientKey:b.key,actorId:b.account.actorId,storage:b.session,onSnapshot:p=>{b.packet=p;},onCommitted:epoch=>{if(players>1)queue(b.social.publishClinicalCommit(epoch));},onError:e=>{if(e.status!==409)errors.push(String(e.message));}});
+ for(const b of bots)b.replica=createDurableCooperativeReplica({window:b.win,roomId,clientKey:b.key,actorId:b.account.actorId,storage:b.session,wardCursor:()=>b.social.wardCursor(),onWardPage:value=>b.social.acceptWardPage(value),onSnapshot:p=>{b.packet=p;},onCommitted:epoch=>{if(players>1)queue(b.social.publishClinicalCommit(epoch));},onError:e=>{if(e.status!==409)errors.push(String(e.message));}});
  await bots[0].replica.start('RESP-01',mode,guardSelection);for(const b of bots.slice(1))await b.replica.sync();phase='guard';
  const scripted=['¿Tiene alergias?','¿Desde cuándo comenzó?','¿Qué antecedentes tiene?','¿Puede volver a control?','/signos','/monitor conectar','/examen general','/examen thorax inspection','/examen thorax auscultation','/diagnostico neumonia adquirida en la comunidad','Enfermera, hemograma','/estudio g_resp01_cxr','Enfermera amoxicilina 1000 mg oral','/reevaluar'];
  const setup={httpRequests:http.total,persistence:h.persistence()};

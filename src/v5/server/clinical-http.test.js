@@ -90,3 +90,14 @@ test('differential delivery only omits identical authorized sections; patient, A
  assert.equal(changed.clinical.patient.uid,'q');assert.deepEqual(changed.clinical.room.transcript,transcript);assert.deepEqual(changed.clinical.progress,progress);
  authorized=false;assert.equal((await sync(changed.fieldVersions)).status,403);
 });
+
+test('ward relay piggyback is available only after successful authenticated clinical authority',async()=>{
+ let denied=false,pages=0;const identity={id:actorId,account:{name:'A'}};
+ const http=createClinicalHttp({enabled:true,resolveActor:async()=>identity,authority:{transact:async()=>{
+  if(denied)throw Object.assign(Error('forbidden'),{code:'forbidden'});
+  return {epoch:1,clinical:{room:{roomId:'room',mode:'coop'}},acknowledgements:[{commandId:'once'}]};
+ }},readWardPage:async(who,id,after)=>{assert.equal(who,identity);assert.equal(id,'room');assert.equal(after,7);pages++;return {room:{id},messages:[]};}});
+ const request={method:'POST',body:{action:'sync',roomId:'room',clientKey:key,wardCursor:7}};
+ const good=await http(request);assert.equal(good.status,200);assert.deepEqual(good.body.wardPage,{room:{id:'room'},messages:[]});assert.equal(good.body.acknowledgements[0].commandId,'once');
+ denied=true;assert.equal((await http(request)).status,403);assert.equal(pages,1);
+});

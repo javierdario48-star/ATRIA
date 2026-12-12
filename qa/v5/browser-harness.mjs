@@ -39,7 +39,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  if(durable&&accounts)accounts.bindGuardStore(store);
  function clinicalRouteFor(identity){return createClinicalHttp({
   authority:createDurableGuardAuthority({store:identity?accounts.scopedGuardStore(identity):store,content,now}),
-  enabled:true,probe:async()=>({durable:true,kind:'qa-sqlite-cas',schemaVersion:1}),
+  enabled:true,readWardPage:accounts?.gate.readWardPage,probe:async()=>({durable:true,kind:'qa-sqlite-cas',schemaVersion:1}),
   resolveActor:accounts?async({body})=>{
    if(identity)return {...identity,id:identity.actorId};
    if(await accounts.backend.byActor(clinicalActorId(body.clientKey)))

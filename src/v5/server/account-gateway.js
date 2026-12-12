@@ -254,5 +254,14 @@ export function createAccountGateway({backend,legacy,storage}){
    return {...await legacy.signalRoute({...request,headers,body},scope),cookies:identity?.cookies||[]};
   }catch(error){return reply(error.status||503,{error:error.status?error.message:'Servicio social no disponible.'},error.cookies||pendingCookies);}
  }
- return Object.freeze({route,signalRoute,authenticate,socialHeaders});
+ // This internal entry point is called only after fresh authentication and
+ // durable room authorization. The relay independently verifies membership.
+ async function readWardPage(identity,roomId,after){
+  if(!identity?.account||identity.account.active_guard_id!==roomId||identity.account.controller_session_id!==identity.sessionId)return null;
+  if(!Number.isSafeInteger(after)||after<0)return null;
+  const headers=await socialHeaders(identity);
+  const result=await legacy.route({method:'GET',path:'rooms/'+roomId+'/messages',headers,query:{after}});
+  return result.status===200?result.body:null;
+ }
+ return Object.freeze({route,signalRoute,authenticate,socialHeaders,readWardPage});
 }

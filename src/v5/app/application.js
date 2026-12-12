@@ -419,6 +419,7 @@ export async function createApplication({document,window,content,signal,offline=
   const connectionNotice=createClinicalConnectionNotice();
   client=createDurableCooperativeReplica({window,roomId:room.id,clientKey:credentials.clientKey,actorId,
    authorization:()=>social.credentials().authorization,storage:sessionStorage,
+   wardCursor:()=>social.wardCursor(),onWardPage:value=>social.acceptWardPage(value),
    onCommitted:epoch=>{
     if(durableClient===client&&coopRoomId===room.id&&!destroyed)
      social.publishClinicalCommit(epoch).catch(()=>{});

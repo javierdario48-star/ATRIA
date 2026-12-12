@@ -521,3 +521,10 @@ test('commit fallback coalesces a burst while the prior authenticated append is 
    'a stalled append retains only the latest queued wakeup');
  }finally{f.release();a.dispose();}
 });
+
+test('personal durable guard maintains public availability without redundant lobby directory requests',async()=>{
+ const f=fixture(),a=f.make();await a.connect();a.maintain(0,{x:40,y:40,phase:'guard',roomId:'personal',durable:true});await a.flush();
+ const start=f.requests.length;for(let i=1;i<=14;i++){a.maintain(i*1000,{x:40+i,y:40,moving:true,phase:'guard',roomId:'personal',durable:true});await a.flush();}
+ assert.equal(f.requests.length,start);a.maintain(15000,{x:55,y:40,phase:'guard',roomId:'personal',durable:true});await a.flush();
+ assert.deepEqual(f.requests.slice(start),['/api/lobby-sync']);a.dispose();
+});

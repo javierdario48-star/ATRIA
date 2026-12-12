@@ -39,7 +39,7 @@ function retainConfirmedRewards(next,previous){
  */
 export function createDurableCooperativeReplica({
  window,roomId,clientKey,storage,actorId=null,authorization=()=>null,onSnapshot=()=>{},onError=()=>{},onCommitted=()=>{},
- requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
+ wardCursor=()=>null,onWardPage=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
 }){
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(roomId)||!/^[-a-zA-Z0-9]{32,120}$/.test(clientKey))
   throw Error('invalid durable cooperative credentials');
@@ -92,7 +92,8 @@ export function createDurableCooperativeReplica({
   if(response.epoch<epoch)return false;
   epoch=response.epoch;
   const previous=current?.clinical;
-  current=clone(response);retainConfirmedRewards(current.clinical,previous);
+  if(response.wardPage)try{onWardPage(response.wardPage);}catch{/* social presentation cannot invalidate clinical ACKs */}
+  current=clone(response);delete current.wardPage;retainConfirmedRewards(current.clinical,previous);
   if(current.clinical.patient?.uid)patientViews.set(current.clinical.patient.uid,{clinical:clone(current.clinical),catalog:clone(current.catalog||[])});
   emit();
   return true;
@@ -108,9 +109,10 @@ export function createDurableCooperativeReplica({
    // Capture the exact request-local base (not whichever concurrent response
    // arrives first). A focus change must not reuse another patient's data.
    const fieldBase=current?.fieldVersions?{versions:clone(current.fieldVersions),view:current}:null;
+   const cursor=wardCursor();
    const token=authorization(),options={method:'POST',cache:'no-store',signal,
     headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},
-    body:JSON.stringify({action,clientKey,roomId,...extra,...(known?{knownCatalog:known.version}:{}),knownFields:fieldBase?.versions??{},...(actorId?{expectedActorId:actorId}:{})})};
+    body:JSON.stringify({action,clientKey,roomId,...extra,...(known?{knownCatalog:known.version}:{}),knownFields:fieldBase?.versions??{},...(Number.isSafeInteger(cursor)&&cursor>=0?{wardCursor:cursor}:{}),...(actorId?{expectedActorId:actorId}:{})})};
    for(let attempt=0;;attempt++){
     signal.throwIfAborted();
     const response=await awaitAbortable(window.fetch('/api/clinical',options),signal);

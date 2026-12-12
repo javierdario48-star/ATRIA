@@ -42,7 +42,7 @@ export function createBetaServer(env, cache) {
         if(!identity)return null;
         return publicAccount(await settleClinicalAccount(result,backend,identity,roomId));
       },
-      enabled:true,
+      enabled:true,readWardPage:social.readWardPage,
       async verifiedRoom(headers,roomId,actorId){
         const me=await social.route({method:'GET',path:'/api/me',headers});
         if(me.status!==200||me.body.user.id!==actorId)return null;

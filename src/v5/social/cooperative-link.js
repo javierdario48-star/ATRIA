@@ -20,7 +20,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  const pageEpoch=motionEpoch;
  try{storage.setItem('atria.v5.motionEpoch',String(motionEpoch));}catch{}
  let savedRoom=storage.getItem(ROOM_KEY),presenceSequence=0;
- let presenceFailures=0,rosterFailures=0,connectionIssue=false;
+ let presenceFailures=0,rosterFailures=0,connectionIssue=false,lastWardPageAt=-Infinity,lastWardRequestAt=-Infinity;
  function markTransport(kind,ok){
   const before=connectionIssue;
   if(kind==='presence')presenceFailures=ok?0:Math.min(10,presenceFailures+1);
@@ -33,7 +33,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   wardPlayers=[];
   for(const controller of backgroundRequests)controller.abort();
   backgroundRequests.clear();busy=busyRoster=busyRoom=busySpeech=null;
-  nextPoll=nextRosterPoll=nextRoomPoll=nextSpeechPoll=0;
+  nextPoll=nextRosterPoll=nextRoomPoll=nextSpeechPoll=0;lastWardPageAt=lastWardRequestAt=-Infinity;
   return roomEpoch;
  }
  function resetCommitDelivery(){
@@ -221,7 +221,11 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   let value;try{value=await api('rooms/'+id+'/messages?after='+roomSpeechCursor,undefined,false,{background:true});}
   catch(error){if(durable)retireUnavailableRoom(error,active);return;}
   if(!active())return;
-  if(durable&&value.room?.id===id&&JSON.stringify(value.room)!==JSON.stringify(room))setRoom(value.room);
+  applyWardPage(value,durable);
+ }
+ function applyWardPage(value,durable=true){
+  const id=room?.id;if(disposed||!id||value?.room?.id!==id)return false;
+  if(durable&&JSON.stringify(value.room)!==JSON.stringify(room))setRoom(value.room);
   for(const entry of value.messages||[]){
    if(!Number.isSafeInteger(entry.sequence)||entry.sequence<=roomSpeechCursor)continue;
    roomSpeechCursor=entry.sequence;
@@ -237,9 +241,16 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     createdAt:entry.createdAt,transport:'http'});
   }
   // The endpoint may paginate. The next RAF poll continues from the cursor.
+  return true;
  }
  return Object.freeze({
   connect,
+  wardCursor(){
+   if(disposed||!room)return null;
+   const now=window.performance.now();if(now-lastWardRequestAt<2000)return null;
+   lastWardRequestAt=now;return roomSpeechCursor;
+  },
+  acceptWardPage(value){if(applyWardPage(value))lastWardPageAt=window.performance.now();},
   flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech].filter(Boolean)),
   setProfile(value){profile={...value};},
   useAccount(value,{restore=false}={}){
@@ -318,10 +329,13 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
-   const combined=durable&&!!room&&pose.roomId===room.id&&!pose.moving;
-   const presenceCadence=durable?(pose.moving?1000:15000):260;
+   const wardFresh=durable&&!!room&&pose.roomId===room.id&&now-lastWardPageAt<8000;
+   const personal=durable&&!room&&!savedRoom;
+   const authoritative=wardFresh||personal;
+   const combined=durable&&!authoritative&&!!room&&pose.roomId===room.id&&!pose.moving;
+   const presenceCadence=authoritative?15000:durable?(pose.moving?1000:15000):260;
    const rosterCadence=durable?(pose.moving?1000:15000):260;
-   if(durable&&pose.moving){nextPoll=Math.min(nextPoll,now+1000);nextRosterPoll=Math.min(nextRosterPoll,now+1000);}
+   if(durable&&!authoritative&&pose.moving){nextPoll=Math.min(nextPoll,now+1000);nextRosterPoll=Math.min(nextRosterPoll,now+1000);}
    if(disposed)return;
    const epoch=roomEpoch;
    // Same 260ms social presence as the working lobby, even inside a ward.
@@ -332,12 +346,12 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     const pending=pollPresence(now,pose,presenceCadence,combined).then(()=>{if(epoch===roomEpoch)markTransport('presence',true);},
      ()=>{if(epoch===roomEpoch)markTransport('presence',false);}).finally(()=>{if(busy===pending)busy=null;});busy=pending;
    }
-   if(!combined&&!busyRoster&&now>=nextRosterPoll){
+   if(!authoritative&&!combined&&!busyRoster&&now>=nextRosterPoll){
     nextRosterPoll=now+rosterCadence;
     const pending=pollRoster(now).then(()=>{if(epoch===roomEpoch)markTransport('roster',true);},
      ()=>{if(epoch===roomEpoch)markTransport('roster',false);}).finally(()=>{if(busyRoster===pending)busyRoster=null;});busyRoster=pending;
    }
-   if(room&&!busySpeech&&now>=nextSpeechPoll){
+   if(!wardFresh&&room&&!busySpeech&&now>=nextSpeechPoll){
     nextSpeechPoll=now+(durable?2500:320);
     const pending=pollRoomSpeech(durable).catch(()=>{}).finally(()=>{if(busySpeech===pending)busySpeech=null;});busySpeech=pending;
    }

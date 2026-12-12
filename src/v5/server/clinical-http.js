@@ -37,11 +37,18 @@ const statusFor={forbidden:403,'42501':403,missing:404,exists:409,busy:409,fence
  * durable roster and possession of the existing device secret suffice, even
  * if the ephemeral social cache or original host has disappeared. */
 export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=()=>{},enabled=false,
- resolveActor=null,beforeTransact=async()=>{},afterTransact=async()=>{},memberProfile=async m=>m}){
+ resolveActor=null,beforeTransact=async()=>{},afterTransact=async()=>{},memberProfile=async m=>m,readWardPage=null}){
  return async function route({method,headers={},body={}}){
   if(method!=='POST')return {status:405,body:{error:'POST required'}};
   let actorId,identity;try{identity=resolveActor?await resolveActor({headers,body}):null;actorId=identity?.id||clinicalActorId(body.clientKey);}
   catch(error){return {status:error.status||401,body:{error:'invalid or expired clinical credentials',code:'unauthenticated'}};}
+  async function responseFor(result,account){
+   const value=wireView(result,account,body.knownCatalog,body.knownFields);
+   if(readWardPage&&identity&&Number.isSafeInteger(body.wardCursor)&&body.wardCursor>=0&&['coop','competitive'].includes(result.clinical?.room?.mode)){
+    try{const page=await readWardPage(identity,body.roomId,body.wardCursor);if(page)value.wardPage=page;}catch{/* a relay failure cannot lose a committed clinical receipt */}
+   }
+   return {status:200,body:value};
+  }
   try{
    // This is a fence, never an identity supplied by the browser. A changed
    // HttpOnly cookie cannot execute an old device's pending turn decision.
@@ -60,13 +67,13 @@ export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=(
     const result=await authority.bootstrap({roomId:room.id,caseId:body.caseId,guardSelection:room.guardSelection??body.guardSelection??null,actorId,hostId:room.hostUserId,
      mode:room.mode,members:await Promise.all(room.members.map(x=>memberProfile({id:x.userId,name:x.name})))});
     const account=await afterTransact({identity,roomId:room.id,result,action:'start'});
-    return {status:200,body:wireView(result,account,body.knownCatalog,body.knownFields)};
+    return responseFor(result,account);
    }
    if(body.action==='observe'){
     await beforeTransact({identity,roomId:body.roomId,action:'observe'});
     const result=await authority.observe({roomId:body.roomId,actorId,targetPatientUid:body.targetPatientUid??null});
     const account=await afterTransact({identity,roomId:body.roomId,result,action:'observe'});
-    return {status:200,body:wireView(result,account,body.knownCatalog,body.knownFields)};
+    return responseFor(result,account);
    }
    if(body.action!=='sync')return {status:400,body:{error:'invalid clinical operation'}};
    await beforeTransact({identity,roomId:body.roomId,action:'sync'});
@@ -75,7 +82,7 @@ export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=(
     typing:body.typing??null,confirmation:body.confirmation??null,hintRequest:body.hintRequest??null,
     shiftRequest:body.shiftRequest??null});
    const account=await afterTransact({identity,roomId:body.roomId,result,action:'sync'});
-   return {status:200,body:wireView(result,account,body.knownCatalog,body.knownFields)};
+   return responseFor(result,account);
   }catch(error){
    if(!statusFor[error.code])try{onUnavailable(error,body.action);}catch{/* diagnostics cannot publish or retry a clinical effect */}
    return {status:statusFor[error.code]??503,body:{error:statusFor[error.code]?error.message:'private-durable-clinical-store-unavailable',code:error.code??'unavailable'}};
