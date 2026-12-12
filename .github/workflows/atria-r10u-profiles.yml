@@ -4,6 +4,8 @@ on:
     branches: [atria-5.0-r10u-online-integration]
     paths:
       - 'src/v5/content/r10u-profile.js'
+      - 'src/v5/content/packs/r10u-dialogue.js'
+      - 'src/v5/content/clinical-release.js'
       - 'src/v5/content/packs/r10u-profiles.js'
       - 'src/v5/clinical/guard-session.js'
       - 'src/v5/clinical/studies.js'

@@ -35,3 +35,16 @@ test('R10U staging composes ten candidates through native compiler without chang
   }
  }
 });
+
+test('R10U dialogue content preserves authored variation and directed history',()=>{
+ const cases=createServerClinicalContent({release:R10U_STAGING_RELEASE}).cases.filter(c=>c.clinicalRevision==='v2-candidate');
+ for(const c of cases){
+  assert.equal(c.variation.openings.length,3,c.id);
+  assert.equal(c.variation.personalities.length,4,c.id);
+  assert(c.mentorHistory.onset||c.mentorHistory.bleeding,c.id);
+ }
+ const card=cases.find(c=>c.id==='CARD-01');
+ assert.match(card.intents.find(i=>i.id==='onset').answers[0],/Hace 70 minutos/);
+ const stroke=cases.find(c=>c.id==='NEUR-01');
+ assert(stroke.intents.find(i=>i.id==='risk').keys.includes('mrs basal'));
+});
