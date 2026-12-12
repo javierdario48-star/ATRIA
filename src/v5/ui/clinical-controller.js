@@ -4,6 +4,7 @@ import {EXAM_REGIONS,isExaminationKind,examinationRegionCommands} from '../clini
 import {clinicalWorkflow} from './clinical-workflow.js';
 import {closureDecisionHTML} from './clinical-closure-panel.js';
 import {setHTML} from './render-content.js';
+import {renderCachedStudyOrders} from './study-presentation-cache.js';
 import {ecgPresentation} from '../clinical/ecg-morphology.js';
 import {diagnosticVisualHTML} from './diagnostic-visuals.js';
 import {caseDebriefHTML} from './case-debrief.js';
@@ -348,7 +349,7 @@ export function createClinicalInterface({document,session,open,close,send,onTalk
     lastClosureMarkup=markup;setHTML(content,markup);content.dataset.patientUid=patientUid;
    }
   }
-  setHTML(ui('studyOrders'),p.orders.length?p.orders.map(order=>'<div data-study="'+esc(order.id)+'" data-status="'+(order.series?.status??order.status)+'"><b>'+esc(order.label)+'</b><small>'+
+  renderCachedStudyOrders(ui('studyOrders'),p.orders,s.clock.clinicalMinute,()=>p.orders.length?p.orders.map(order=>'<div data-study="'+esc(order.id)+'" data-status="'+(order.series?.status??order.status)+'"><b>'+esc(order.label)+'</b><small>'+
    (order.samples?order.samples.filter(sample=>sample.status==='done').length+' de '+order.samples.length+' resultados disponibles':
     order.status==='done'?'Resultado disponible':order.status==='unavailable'?'Informe no disponible':
      'Pendiente · '+Math.max(0,Math.ceil(order.readyAtMinute-s.clock.clinicalMinute))+' min clínicos')+'</small>'+

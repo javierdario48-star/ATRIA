@@ -1,7 +1,8 @@
 import {monitorOrderExamples,normalizeOrderQuery} from './monitor-order-suggestions.js';
 import {abstractCareIds} from '../content/packs/v2-concrete-care.js';
 import {isPhysicianExamStudy} from '../clinical/exam-contract.js';
-import {normalizeStudyOrder,studyOrderLabel,studyOrderVocabulary} from '../clinical/study-order-vocabulary.js';
+import {normalizeStudyOrder,studyOrderLabel} from '../clinical/study-order-vocabulary.js';
+import {cachedStudyOrdering} from './study-presentation-cache.js';
 import {spanishWordSuggestions,spanishAutoReplace,spanishCorrectCase,
  spanishKnownWord,spanishAccentSuggestions} from './spanish-spellcheck.js';
 
@@ -115,7 +116,7 @@ function option(id,kind,label,command,aliases=[]){
  return {id,kind,label,command,terms:[...new Set(values)]};
 }
 export function clinicalVocabulary({caseId,cases=[],therapies=[],studies=[],studyOrdering}={}){
- const current=cases.find(c=>c.id===caseId),ordering=studyOrdering||studyOrderVocabulary(studies,current?.studies);
+ const current=cases.find(c=>c.id===caseId),ordering=studyOrdering||cachedStudyOrdering(studies,current?.studies);
  const studyList=ordering.searchCatalog??ordering.catalog;
  const items=[],seen=new Set();
  const add=item=>{const key=item.kind==='study'?item.id:item.id.replace(/^(?:therapy|intervention|procedure):/,'treatment:');if(!seen.has(key)){seen.add(key);items.push(item);}};
@@ -158,7 +159,7 @@ export function clinicalCompletions(text,{mode='chat',caseId,cases,therapies,stu
  const clause=mode==='monitor'?String(text||'').replace(prefix,'').trim():activeClinicalClause(text).query;
  const query=normalizeClinicalQuery(clause);
  if(query.length<2)return [];
- const studyOrdering=studyOrderVocabulary(studies,cases?.find(c=>c.id===caseId)?.studies),
+ const studyOrdering=cachedStudyOrdering(studies,cases?.find(c=>c.id===caseId)?.studies),
   matchedStudy=studyOrdering.search(clause),
   vocabulary=clinicalVocabulary({caseId,cases,therapies,studyOrdering});
  const studyMatches=matchedStudy?.choices??(matchedStudy?.study?[matchedStudy]:[]);
@@ -183,7 +184,7 @@ export function clinicalCompletions(text,{mode='chat',caseId,cases,therapies,stu
 }
 
 export function studySearchChoices(query,{caseId,cases=[],studies=[]}={}){
- const ordering=studyOrderVocabulary(studies,cases.find(c=>c.id===caseId)?.studies),
+ const ordering=cachedStudyOrdering(studies,cases.find(c=>c.id===caseId)?.studies),
   exact=ordering.search(query),term=normalizeStudyOrder(query);
  const row=(study,{series=false,control=false,quantity,command}={})=>({id:study.id,label:studyOrderLabel(study,{series,control,quantity}),series,
   ...(quantity!==undefined?{quantity}:{}),...(control||quantity!==undefined?{command:'/estudio '+command}:{})});
