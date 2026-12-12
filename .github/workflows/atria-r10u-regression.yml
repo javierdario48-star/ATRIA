@@ -1,0 +1,20 @@
+name: ATRIA R10U full V5 regression
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-r10u-regression.yml','src/v5/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  v5:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run test:v5
+      - run: npm run build:v5

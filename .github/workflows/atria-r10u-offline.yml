@@ -4,6 +4,7 @@ on:
     branches: [atria-5.0-r10u-online-integration]
     paths:
       - 'scripts/build-v5-solo-compact.mjs'
+      - 'src/v5/ui/offline-team-lab-view.js'
       - 'qa/v5/r10u-offline-browser.mjs'
       - '.github/workflows/atria-r10u-offline.yml'
   workflow_dispatch:

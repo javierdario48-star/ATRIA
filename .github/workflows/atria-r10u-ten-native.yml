@@ -4,6 +4,9 @@ on:
     branches: [atria-5.0-r10u-online-integration]
     paths:
       - 'qa/v5/certify-r10u-ten.mjs'
+      - 'src/v5/content/**'
+      - 'src/v5/clinical/**'
+      - 'src/v5/core/**'
       - '.github/workflows/atria-r10u-ten-native.yml'
   workflow_dispatch:
 permissions:
