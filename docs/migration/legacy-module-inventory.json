@@ -395,7 +395,9 @@
     },
     {
       "path": "src/social/qa-social-server.js",
-      "sha256": "ae02dfb56a3876df595cc03dc8d7cbbe203afeffe61f95bb59bb3e3d32e37934",
+      "sha256": "3d978d855272f71032ddb82c6e4f91ade980a56a73b4fddc37f1087cff0357b0",
+      "referenceSha256": "ae02dfb56a3876df595cc03dc8d7cbbe203afeffe61f95bb59bb3e3d32e37934",
+      "referenceChange": "R10U: authenticated combined offer/ICE or answer/ICE retrieval; two existing signal slots, unchanged recipient and persistence contract.",
       "decision": "pendiente deliberado",
       "reason": "Contenido o mecanismo original conservado; requiere caracterización y adaptación antes de habilitarse en V5."
     },
