@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clinicalContent} from '../server/content.js';
+import {createServerClinicalContent} from '../server/content.js';
+// This historical contract compares explicit certified V1 with staged revisions.
+const clinicalContent=createServerClinicalContent({release:'certified'});
 import {stagedV2Candidates} from '../content/packs/v2-staging-candidates.js';
 import {guardMenuModel,pathologyLabel,renderGuardBanners} from './guard-banners.js';
 import {eligibleGuardCases,guardScopeMultiplier} from '../clinical/guard-selection-policy.js';
@@ -22,4 +24,14 @@ test('V1 menu never claims V2 and playable filtering is exact',()=>{
  assert.equal(m.revisions.length,0);assert.equal(m.pathology.length,2);
  assert(!renderGuardBanners(original,['CIRR-001']).includes('NUEVAS REVISIONES'));
  assert.match(pathologyLabel(original.find(c=>c.id==='CIRR-001')),/Cirrosis descompensada/);
+});
+
+
+test('active R10U menu lists all 55 cases and exactly ten V2 revisions',()=>{
+ const active=createServerClinicalContent({release:'r10u-ten-staging'}).cases,ids=active.map(c=>c.id);
+ const m=guardMenuModel(active,ids);assert.equal(m.pathology.length,55);assert.equal(m.revisions.length,10);
+ assert.equal(m.groups.reduce((n,g)=>n+g.count,0),55);
+ for(const c of m.pathology)assert.equal(pathologyLabel(c).endsWith(' · V2'),c.clinicalRevision==='v2-candidate');
+ const html=renderGuardBanners(active,ids,{offline:false});
+ assert.equal((html.match(/class="guard-v2"/g)||[]).length,10);
 });

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clinicalContent} from '../../server/content.js';
+import {createServerClinicalContent} from '../../server/content.js';
+// This historical contract compares explicit certified V1 with staged revisions.
+const clinicalContent=createServerClinicalContent({release:'certified'});
 import {clinicalClosureRule} from '../../clinical/clinical-hint-requirements.js';
 import {abstractCareGates,assertConcreteV2Care} from './v2-concrete-care.js';
 import {stagedV2Candidates} from './v2-staging-candidates.js';

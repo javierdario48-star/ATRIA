@@ -4,7 +4,9 @@ import {observedDeteriorationCauses} from './clinical-deterioration-causes.js';
 import {observedStabilizationRequirements} from './clinical-stabilization-requirements.js';
 import {resp01V2Candidate as respiratory} from '../content/packs/respiratory-v2-candidate.js';
 import {varixV2Candidate as hemorrhage} from '../content/packs/varix-v2-candidate.js';
-import {clinicalContent} from '../server/content.js';
+import {createServerClinicalContent} from '../server/content.js';
+// This historical contract compares explicit certified V1 with staged revisions.
+const clinicalContent=createServerClinicalContent({release:'certified'});
 import {createGuardSession} from './guard-session.js';
 
 const origins=({patient,caseData,minute})=>observedDeteriorationCauses({patient,caseData,minute}).causes;

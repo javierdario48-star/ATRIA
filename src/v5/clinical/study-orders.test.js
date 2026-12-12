@@ -12,7 +12,9 @@ import {historyHTML} from '../ui/clinical-panels.js';
 import {routeWardSpeech} from '../core/speech-router.js';
 import {selectClinicalHint} from './clinical-hints.js';
 import {patientStudyOrders} from './study-evidence.js';
-import {clinicalContent as certifiedContent} from '../server/content.js';
+import {createServerClinicalContent} from '../server/content.js';
+// These tests describe the pre-R10U native acquisitions and grouped study IDs.
+const certifiedContent=createServerClinicalContent({release:'certified'});
 
 const read=name=>JSON.parse(readFileSync(new URL('../content/'+name+'.json',import.meta.url)));
 const content=createClinicalContent({cases:read('cases'),therapies:read('therapies'),defaultDoses:read('default-doses')},

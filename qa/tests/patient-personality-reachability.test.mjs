@@ -4,7 +4,8 @@ import * as bots from '../v5/personality-anamnesis-bots.mjs';
 import {compareConversations,interviewQuality} from '../v5/personality-conversation-metrics.mjs';
 
 const authored=['calm','anxious','reserved','talkative','irritable','scared','uncooperative'];
-const content=await bots.personalityContent();
+import {createServerClinicalContent} from '../../src/v5/server/content.js';
+const content=createServerClinicalContent({release:'certified'});
 test('all seven authored personality archetypes are reached by ordinary patient generation in every real case',()=>{
  const report=bots.auditArchetypeReachability?.(content,{seedsPerCase:128})??{cases:[]};
  assert.equal(report.cases.length,55);
@@ -29,4 +30,17 @@ test('natural history retains substantive same-case diversity across the seven p
  const metric=compareConversations(rows);
  assert.equal(metric.pairs,21);assert(metric.uniqueSubstantiveBodies>=5);
  assert(metric.nearIdenticalPairs/metric.pairs<.45,'greetings and emotional remarks cannot earn this diversity');
+});
+
+
+test('active R10U patient generation reaches every case-authored personality without inventing others',async()=>{
+ const active=await bots.personalityContent(),report=bots.auditArchetypeReachability(active,{seedsPerCase:128});
+ assert.equal(report.cases.length,55);assert.equal(report.generatedPatients,55*128);
+ assert.deepEqual(report.unreachableArchetypes,[]);
+ for(const row of report.cases){
+  const c=active.cases.find(c=>c.id===row.caseId);
+  assert.equal(row.configured.length,c.clinicalRevision==='v2-candidate'?4:7,c.id);
+  assert.deepEqual(Object.keys(row.counts).sort(),[...row.configured].sort(),c.id);
+  assert.deepEqual(row.unreachable,[],c.id);
+ }
 });
