@@ -28,7 +28,7 @@ async function database(){
  await db.exec(sql('docs/migration/20261027043549_atria_v5_persistent_accounts.sql').split('-- A narrow definer')[0]);
  for(const path of ['docs/migration/20261027182110_atria_v5_guard_selection_rewards.sql',
   'supabase/migrations/20261112030000_unsafe_discharge_rewards.sql',
-  'supabase/migrations/20261112133500_diagnosis_reveal_rewards.sql',migration])await db.exec(sql(path));
+  'supabase/migrations/20261112133500_diagnosis_reveal_rewards.sql',migration,'docs/migration/R10U_vega_tier_rpc_candidate.sql'])await db.exec(sql(path));
  for(let i=1;i<=3;i++){
   const auth='00000000-0000-4000-8000-'+String(i).padStart(12,'0');
   await db.query('insert into auth.users values($1)',[auth]);
@@ -168,4 +168,25 @@ test('migration retains invoker authority and no public account/RPC privileges',
   await assert.rejects(db.query('select * from public.atria_v5_accounts'),/permission denied/);
   await db.exec('reset role');
  }finally{await db.close();}
+});
+
+test('R10U native upgrade settles exactly twenty percent without modifying historical receipts',async()=>{
+ const db=await database(),f=await fixture('coop');
+ try{
+  const a=actor(1),binding=f.r.view(a).clinical.hintBinding;
+  const general=await f.r.hint(a,{...binding,level:1,op:'prepare',verify:true,requestId:crypto.randomUUID()});
+  assert.equal(general.status,'verified');
+  const first=await f.r.hint(a,{...binding,level:1,op:'displayed',offerId:general.offerId,requestId:crypto.randomUUID()});
+  assert.equal(first.hintPenaltyPercent,5);
+  const detail=await f.r.hint(a,{...binding,level:2,expectedKey:general.key,op:'prepare',verify:true,requestId:crypto.randomUUID()});
+  assert.equal(detail.status,'verified');
+  const upgraded=await f.r.hint(a,{...binding,level:2,expectedKey:general.key,op:'displayed',offerId:detail.offerId,requestId:crypto.randomUUID()});
+  assert.equal(upgraded.hintCount,1);assert.equal(upgraded.hintPenaltyPercent,20);
+  await f.restore();
+  await f.send(1,'dx','/diagnostico cirrosis descompensada');await f.send(1,'close','/cierre-parcial observacion');
+  const reward=f.r.view(a).clinical.caseReward;
+  assert.equal(reward.hintPenaltyPercent,20);assert.equal(reward.xp,Math.floor(reward.baseXP*.8));
+  await save(db,f);
+  for(const i of [1,2,3]){await award(db,i,f.roomId);await award(db,i,f.roomId);assert.equal((await balance(db,i)).xp,reward.xp);}
+ }finally{f.dispose();await db.close();}
 });

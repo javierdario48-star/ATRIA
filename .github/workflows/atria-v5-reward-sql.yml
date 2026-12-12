@@ -1,10 +1,11 @@
 name: ATRIA V5 Cooperative Reward SQL (local PostgreSQL)
 on:
   push:
-    branches: [atria-5.0-core-rebuild-experimental]
+    branches: [atria-5.0-core-rebuild-experimental, atria-5.0-r10u-online-integration]
     paths:
       - '.github/workflows/atria-v5-reward-sql.yml'
       - 'supabase/migrations/**'
+      - 'docs/migration/R10U_vega_tier_rpc_candidate.sql'
       - 'qa/v5/persistence/**'
       - 'src/v5/clinical/guard-runtime.js'
       - 'src/v5/clinical/guard-session.js'
