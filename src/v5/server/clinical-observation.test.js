@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createDurableGuardAuthority} from './durable-guard-authority.js';
+import {createDurableGuardAuthority,idleCrossesShiftBoundary} from './durable-guard-authority.js';
 import {createClinicalHttp} from './clinical-http.js';
 import {clinicalContent as content} from './content.js';
 
@@ -87,4 +87,12 @@ test('the first invited doctor joins through the fenced transaction before using
  assert.equal(observations,0,'joining must not require a controller that only its CAS can establish');
  const idle=await f.authority.transact({roomId:'observe-room',actorId:'b'});
  assert.equal(idle.readOnly,true);assert.equal(observations,1);
+});
+
+test('idle coalescing never postpones a due admission or exact guard boundary',()=>{
+ const runtime={mode:'coop',lastWallMs:1000,pendingQuanta:0,turn:{participantIds:['a']},shift:{elapsedSeconds:1439.75,durationSeconds:1440,nextIndex:6}};
+ assert.equal(idleCrossesShiftBoundary(runtime,1249),false);assert.equal(idleCrossesShiftBoundary(runtime,1250),true);
+ assert.equal(idleCrossesShiftBoundary({...runtime,turn:{participantIds:[]}},1250),false);
+ runtime.shift={elapsedSeconds:179.75,durationSeconds:1440,nextIndex:1};assert.equal(idleCrossesShiftBoundary(runtime,1250),true);
+ runtime.mode='competitive';runtime.shift={elapsedSeconds:179.75,durationSeconds:1440,nextIndex:2};assert.equal(idleCrossesShiftBoundary(runtime,1250),true);
 });

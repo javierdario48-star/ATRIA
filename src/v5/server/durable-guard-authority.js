@@ -1,7 +1,19 @@
 import {createGuardRuntime} from '../clinical/guard-runtime.js';
+import {SHIFT_ARRIVAL_SECONDS,SHIFT_DURATION_SECONDS} from '../clinical/shift-flow.js';
 
 const copy=x=>structuredClone(x);
 const fail=(code,message)=>Object.assign(Error(message),{code});
+// An idle coalescing window must never hide an admission or completed turn
+// that is due at the current authoritative wall clock. No second clock.
+export function idleCrossesShiftBoundary(runtime,at){
+ const shift=runtime.shift;
+ if(!shift||runtime.turn?.participantIds?.length===0)return false;
+ const elapsed=shift.elapsedSeconds,duration=shift.durationSeconds??SHIFT_DURATION_SECONDS;
+ if(elapsed>=duration)return false;
+ const projected=elapsed+((runtime.pendingQuanta??0)+(at-runtime.lastWallMs)*60)/60000;
+ const next=shift.nextIndex,due=runtime.mode==='competitive'&&next>0?SHIFT_ARRIVAL_SECONDS[next-1]:SHIFT_ARRIVAL_SECONDS[next];
+ return projected>=duration-1e-8||Number.isFinite(due)&&elapsed<due&&projected>=due-1e-8;
+}
 const eventRevisions=checkpoint=>JSON.stringify([
  checkpoint.session?.authority?.revision??0,
  ...(checkpoint.sessions||[]).map(([uid,session])=>[uid,session.authority?.revision??0]),
@@ -49,7 +61,7 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
   const at=now(),leased=record.lease&&record.lease.untilMs>at;
   // Several doctors observing one guard are not several clock writers.
   // A real command still uses the same fenced transaction and receipt lane.
-  if(idle&&mayObserve&&(leased||at-record.runtime.lastWallMs<750&&(record.runtime.pendingQuanta??0)<1000))return viewRecord(record,roomId,actorId);
+  if(idle&&mayObserve&&(leased||at-record.runtime.lastWallMs<750&&(record.runtime.pendingQuanta??0)<1000&&!idleCrossesShiftBoundary(record.runtime,at)))return viewRecord(record,roomId,actorId);
   if(leased)throw fail('busy','clinical authority busy; retry the same event');
   const lease={owner:uuid(),untilMs:at+leaseMs},epoch=record.epoch+1;
   const fenced={...record,epoch,committedEpoch:record.committedEpoch??record.epoch,lease};
