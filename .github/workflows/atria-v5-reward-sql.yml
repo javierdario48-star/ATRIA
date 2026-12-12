@@ -6,6 +6,9 @@ on:
       - '.github/workflows/atria-v5-reward-sql.yml'
       - 'supabase/migrations/**'
       - 'docs/migration/R10U_vega_tier_rpc_candidate.sql'
+      - 'docs/migration/R10U_checkpoint_read_delta_candidate.sql'
+      - 'src/v5/server/checkpoint-read-memo.js'
+      - 'src/v5/server/postgres-guard-store.js'
       - 'qa/v5/persistence/**'
       - 'src/v5/clinical/guard-runtime.js'
       - 'src/v5/clinical/guard-session.js'
@@ -35,7 +38,7 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p qa/v5-reward-sql-results
-          node --test qa/v5/persistence/cooperative-reward-sql.test.mjs | tee qa/v5-reward-sql-results/postgres.log
+          node --test qa/v5/persistence/cooperative-reward-sql.test.mjs qa/v5/persistence/checkpoint-read-delta-sql.test.mjs | tee qa/v5-reward-sql-results/postgres.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:

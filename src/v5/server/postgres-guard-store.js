@@ -8,7 +8,7 @@ const ROOM_ID=/^[A-Za-z0-9_-]{1,100}$/;
 function validRoom(id){if(typeof id!=='string'||!ROOM_ID.test(id))throw Error('invalid durable room ID');}
 const failure=(response,body)=>Object.assign(Error('clinical Postgres store request failed ('+response.status+')'),
  {status:response.status,code:body?.code||'database-unavailable'});
-export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fetch,accountSession=null}){
+export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fetch,accountSession=null,deltaMemo=null}){
  if(typeof url!=='string'||typeof secretKey!=='string'||!secretKey.startsWith('sb_secret_')||typeof fetchImpl!=='function')
   throw Error('Supabase private backend URL and secret API key required');
  let origin;
@@ -23,7 +23,25 @@ export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fet
   if(!response.ok)throw failure(response,parsed);
   return parsed;
  }
+ async function readDelta(roomId){
+  const key=origin.origin+'\u0000'+roomId,prior=deltaMemo.get(key);
+  const row=await request('POST','/rest/v1/rpc/atria_guard_read_delta',{
+   p_room_id:roomId,p_known_revision:prior?.revision??null,p_known_updated_at:prior?.updated_at??null});
+  if(row===null){deltaMemo.delete(key);return null;}
+  if(!row||!Number.isSafeInteger(row.revision)||row.revision<1||typeof row.updated_at!=='string'||
+     !Number.isFinite(Date.parse(row.updated_at))||typeof row.unchanged!=='boolean')
+   throw Error('invalid clinical delta response');
+  if(row.unchanged){
+   if(!prior||row.revision!==prior.revision||row.updated_at!==prior.updated_at||Object.hasOwn(row,'state'))
+    throw Error('invalid clinical delta base');
+   return {etag:String(prior.revision),value:structuredClone(prior.state)};
+  }
+  if(!row.state||typeof row.state!=='object'||Array.isArray(row.state))throw Error('invalid clinical guard database record');
+  deltaMemo.put(key,row);
+  return {etag:String(row.revision),value:structuredClone(row.state)};
+ }
  async function read(roomId){validRoom(roomId);
+   if(deltaMemo)return readDelta(roomId);
    const params=new URLSearchParams({room_id:'eq.'+roomId,select:'revision,state',limit:'1'});
    const rows=await request('GET','/rest/v1/atria_clinical_guards?'+params.toString());
    if(!Array.isArray(rows)||rows.length>1)throw Error('invalid clinical guard query result');

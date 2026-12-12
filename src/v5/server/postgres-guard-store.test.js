@@ -65,3 +65,45 @@ test('read-only observation verifies the current account controller without acqu
  await assert.rejects(store.observe('room'),error=>error.code==='forbidden');
  assert.deepEqual(paths,['/rest/v1/rpc/atria_v5_can_control_guard']);
 });
+
+
+test('delta reads transmit the state only on a changed database stamp and never bypass a current controller check',async()=>{
+ const {createCheckpointReadMemo}=await import('./checkpoint-read-memo.js');
+ const deltaMemo=createCheckpointReadMemo();let revision=4,updated_at='2026-12-12 00:00:00+00',state={roomId:'room',payload:'x'.repeat(200000)},allowed=true,exists=true,bytes=0,calls=0,reads=0;
+ const fetchImpl=async(url,options)=>{
+  const args=JSON.parse(options.body);let value;
+  if(url.pathname.endsWith('atria_v5_can_control_guard')){calls++;value=allowed;}
+  else{
+   assert(url.pathname.endsWith('atria_guard_read_delta'));reads++;
+   assert.equal(args.p_room_id,'room');
+   value=!exists?null:args.p_known_revision===revision&&args.p_known_updated_at===updated_at?
+    {revision,updated_at,unchanged:true}:{revision,updated_at,unchanged:false,state};
+  }
+  const raw=JSON.stringify(value);bytes+=Buffer.byteLength(raw);return {ok:true,status:200,text:async()=>raw};
+ };
+ const newStore=()=>createPostgresGuardStore({url:'https://atria-example.supabase.co',secretKey:'sb_secret_qa_only',fetchImpl,deltaMemo,
+  accountSession:{actorId:'a',sessionId:'session-a'}});
+ const first=await newStore().observe('room'),initialBytes=bytes;
+ first.value.payload='changed locally';
+ for(let i=0;i<20;i++)assert.equal((await newStore().observe('room')).value.payload.length,200000);
+ assert.equal(calls,21);assert.equal(reads,21);assert(bytes-initialBytes<3000,'unchanged checkpoints must not cross the wire');
+ // A recreated row with the same numeric revision must not reuse an old state.
+ updated_at='2026-12-12 00:01:00+00';state={roomId:'room',payload:'new'};
+ assert.equal((await newStore().observe('room')).value.payload,'new');
+ revision++;state={roomId:'room',payload:'next'};
+ assert.equal((await newStore().observe('room')).value.payload,'next');
+ allowed=false;const before=reads;
+ await assert.rejects(newStore().observe('room'),e=>e.code==='forbidden');assert.equal(reads,before);
+ allowed=true;exists=false;assert.equal(await newStore().observe('room'),null);
+ console.log('ATRIA_CHECKPOINT_DELTA_WIRE '+JSON.stringify({initialBytes,unchangedReads:20,unchangedResponseBytes:bytes-initialBytes}));
+});
+
+test('invalid delta cannot reuse an unverified state; oversized states are not retained',async()=>{
+ const {createCheckpointReadMemo}=await import('./checkpoint-read-memo.js');
+ const deltaMemo=createCheckpointReadMemo({maxEntries:1,maxBytes:32});
+ deltaMemo.put('oversized',{revision:1,updated_at:'2026-12-12 00:00:00+00',state:{payload:'x'.repeat(100)}});
+ assert.equal(deltaMemo.get('oversized'),null);
+ const store=createPostgresGuardStore({url:'https://atria-example.supabase.co',secretKey:'sb_secret_qa_only',deltaMemo,
+  fetchImpl:async()=>({ok:true,status:200,text:async()=>JSON.stringify({revision:1,updated_at:'2026-12-12 00:00:00+00',unchanged:true})})});
+ await assert.rejects(store.read('room'),/invalid clinical delta base/);
+});

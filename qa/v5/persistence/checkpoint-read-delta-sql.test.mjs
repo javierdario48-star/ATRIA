@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {pathToFileURL} from 'node:url';
+import {createPostgresGuardStore} from '../../../src/v5/server/postgres-guard-store.js';
+import {createCheckpointReadMemo} from '../../../src/v5/server/checkpoint-read-memo.js';
+if(!process.env.ATRIA_PGLITE_MODULE)throw Error('ATRIA_PGLITE_MODULE required');
+const {PGlite}=await import(pathToFileURL(process.env.ATRIA_PGLITE_MODULE).href);
+test('actual PostgreSQL delta function is service-only and preserves the exact revision, state and deletion semantics',async()=>{
+ const db=new PGlite();
+ try{
+  await db.exec(`create role anon;create role authenticated;create role service_role bypassrls;
+    create table public.atria_clinical_guards(room_id text primary key,revision bigint not null,state jsonb not null,updated_at timestamptz not null);
+    alter table public.atria_clinical_guards enable row level security;
+    grant select on public.atria_clinical_guards to service_role;`);
+  await db.exec(readFileSync(new URL('../../../docs/migration/R10U_checkpoint_read_delta_candidate.sql',import.meta.url),'utf8'));
+  const perms=(await db.query(`select has_function_privilege('anon','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as anon,
+   has_function_privilege('authenticated','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as authenticated,
+   has_function_privilege('service_role','public.atria_guard_read_delta(text,bigint,timestamptz)','execute') as service_role`)).rows[0];
+  assert.deepEqual(perms,{anon:false,authenticated:false,service_role:true});
+  await db.query('insert into public.atria_clinical_guards values($1,$2,$3,$4)',['room',1,JSON.stringify({payload:'x'.repeat(300000)}),'2026-12-12T00:00:00Z']);
+  let responseBytes=0,requestBytes=0,reads=0;
+  const fetchImpl=async(url,opts)=>{
+   assert(url.pathname.endsWith('atria_guard_read_delta'));const body=JSON.parse(opts.body);requestBytes+=Buffer.byteLength(opts.body);reads++;
+   await db.exec('set role service_role');
+   let rows;try{({rows}=await db.query('select public.atria_guard_read_delta($1,$2,$3) as value',[body.p_room_id,body.p_known_revision,body.p_known_updated_at]));}
+   finally{await db.exec('reset role');}
+   const raw=JSON.stringify(rows[0].value);responseBytes+=Buffer.byteLength(raw);return {ok:true,status:200,text:async()=>raw};
+  };
+  const deltaMemo=createCheckpointReadMemo(),make=()=>createPostgresGuardStore({url:'https://test.supabase.co',secretKey:'sb_secret_isolated',fetchImpl,deltaMemo});
+  assert.equal((await make().read('room')).value.payload.length,300000);
+  const first=responseBytes;
+  for(let i=0;i<30;i++)assert.equal((await make().read('room')).etag,'1');
+  const unchangedBytes=responseBytes-first;assert(unchangedBytes<5000);
+  await db.query('update public.atria_clinical_guards set state=$1,revision=2,updated_at=$2 where room_id=$3',[JSON.stringify({payload:'new'}),'2026-12-12T00:01:00Z','room']);
+  assert.deepEqual(await make().read('room'),{etag:'2',value:{payload:'new'}});
+  await db.query('delete from public.atria_clinical_guards where room_id=$1',['room']);
+  assert.equal(await make().read('room'),null);
+  console.log('ATRIA_POSTGRES_DELTA '+JSON.stringify({fullResponseBytes:first,unchangedReads:30,unchangedResponseBytes:unchangedBytes,requestBytes,responseBytes,reads}));
+ }finally{await db.close();}
+});

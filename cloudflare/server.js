@@ -2,6 +2,7 @@ import {createV5QaSocialServer} from '../src/v5/social/room-membership-store.js'
 import {createSupabaseAccountStore,createPersistentSocialStorage} from '../src/v5/server/supabase-account-store.js';
 import {createAccountGateway,publicAccount} from '../src/v5/server/account-gateway.js';
 import {createPostgresGuardStore} from '../src/v5/server/postgres-guard-store.js';
+import {createCheckpointReadMemo} from '../src/v5/server/checkpoint-read-memo.js';
 import {createDurableGuardAuthority} from '../src/v5/server/durable-guard-authority.js';
 import {createClinicalHttp,clinicalActorId} from '../src/v5/server/clinical-http.js';
 import {settleClinicalAccount} from '../src/v5/server/clinical-reward.js';
@@ -14,7 +15,8 @@ import {betaConfigured,isSameOrigin,json,readBody} from './http.js';
 // No Vercel modules, implicit guest cache or Blob fallback.
 export function createBetaServer(env, cache) {
   if (!betaConfigured(env)) return async () => json(503,{error:'ATRIA beta not configured'});
-  const config = {url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY};
+  const deltaMemo=env.ATRIA_CHECKPOINT_DELTA_ENABLED==='1'?createCheckpointReadMemo():null;
+  const config = {url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,deltaMemo};
   const backend = createSupabaseAccountStore(config);
   const storage = createPersistentSocialStorage({backend,cache});
   const social = createAccountGateway({backend,legacy:createV5QaSocialServer(storage),storage});
