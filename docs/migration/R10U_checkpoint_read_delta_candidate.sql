@@ -24,7 +24,7 @@ create or replace function public.atria_guard_cas_memo(
  p_actor_id text default null,p_session_id uuid default null
 ) returns jsonb
 language plpgsql security invoker set search_path = ''
-as $
+as $cas_memo$
 declare committed_revision bigint; stamp text;
 begin
  if (p_actor_id is null) <> (p_session_id is null) then
@@ -43,7 +43,7 @@ begin
  end if;
  return jsonb_build_object('revision',committed_revision,'updated_at',stamp);
 end;
-$;
+$cas_memo$;
 revoke all on function public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid) from public,anon,authenticated;
 grant execute on function public.atria_guard_cas_memo(text,bigint,jsonb,text,uuid) to service_role;
 commit;
