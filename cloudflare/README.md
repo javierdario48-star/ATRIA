@@ -21,3 +21,6 @@ Confirm file/asset limits and actual request, SQLite row-write, duration and CPU
 
 ## Architecture and limitations
 Static files are served by Workers Assets. The existing same-origin HTTP API is routed through a single SQLite-backed Durable Object for the shared social cache; permanent accounts and guards use the existing Supabase adapters and compare-and-swap contracts. Existing guest/account policy is preserved. WebSocket transport, per-room scaling, rate tuning and live load tests are not part of this initial port. A single social object is intentionally a beta-only compatibility layer, not a production scaling guarantee. Keep polling limited; every API request and Durable Object invocation counts toward provider limits. Compare the latest offline HTML changes against canonical source before release.
+
+## First Cloudflare deployment
+Use the validated Wrangler version `npx --yes wrangler@4.173.1 deploy` and the Cloudflare beta branch, not `main`. The first deployment is a technical smoke test only: leave the clinical beta flag disabled until database and multiplayer verification are complete.
