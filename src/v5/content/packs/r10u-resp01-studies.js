@@ -8,7 +8,7 @@ export const resp01R10UStudies=Object.freeze({
  overrides:{
   g_resp01_cxr:{protocolKey:'cxr',v2ProtocolContext:true,repeatable:true,dynamic:'chest-baseline',chestAcquisition:{kind:'baseline',episodes:[]}},
   g_resp01_cbc:{protocolKey:'cbc',v2ProtocolContext:true,repeatable:true,aliases:['hemograma','hemograma completo'],result:'Hemoglobina 13,1 g/dL; hematocrito 39%; VCM 89 fL; leucocitos 12.800/µL; neutrófilos 80% (10.240/µL); plaquetas 245.000/µL.'},
-  g_resp01_renal:{v2ProtocolContext:true,routinePanelKey:'g_resp01_renal',aliases:['urea, creatinina e ionograma','función renal e ionograma','perfil renal e ionograma']},
+  g_resp01_renal:{v2ProtocolContext:true,routinePanelKey:'g_resp01_renal',aliases:['urea, creatinina e ionograma','función renal e ionograma','perfil renal e ionograma','urea creatinina']},
   g_resp01_v2_gas:{protocolKey:'abg',v2ProtocolContext:true},
   g_resp01_v2_lactate:{protocolKey:'lactate',v2ProtocolContext:true}
  },
@@ -20,7 +20,7 @@ export const resp01R10UStudies=Object.freeze({
   row(part+'plaquetas','Recuento de plaquetas',['plaquetas','recuento plaquetario'],'Plaquetas 245.000/µL.',8,'platelets',{exactComponent:true,componentId:'plaquetas',parentStudyId:'g_resp01_cbc'}),
   row(part+'leucocitos','Recuento de leucocitos',['leucocitos','recuento leucocitario'],'Leucocitos 12.800/µL.',8,'wbc',{exactComponent:true,componentId:'leucocitos',parentStudyId:'g_resp01_cbc'}),
   row(part+'sodio','Sodio sérico',['sodio','natremia'],'Sodio 138 mmol/L.',8,'sodium',{exactComponent:true,componentId:'sodio',parentStudyId:'g_resp01_renal'}),
-  row(part+'renal','Función renal',['función renal','perfil renal','urea y creatinina','urea creatinina'],'Urea 28 mg/dL; creatinina 0,8 mg/dL.',8,'renal',{exactComponent:true,componentId:'renal',parentStudyId:'g_resp01_renal'}),
+  row(part+'renal','Función renal',['función renal','perfil renal','urea y creatinina'],'Urea 28 mg/dL; creatinina 0,8 mg/dL.',8,'renal',{exactComponent:true,componentId:'renal',parentStudyId:'g_resp01_renal'}),
   row(part+'ionograma','Ionograma',['ionograma','electrolitos','electrolitos séricos'],'Sodio 138 mmol/L; potasio 4 mmol/L; magnesio 2 mg/dL.',8,'electrolytes',{exactComponent:true,componentId:'ionograma',parentStudyId:'g_resp01_renal'}),
   row(root+'neutrophils','Recuento de neutrófilos',['neutrófilos'],'Neutrófilos 80% (10.240/µL).',35,'neutrophils'),
   row(root+'magnesium','Magnesio sérico',['magnesio','magnesemia'],'Magnesio 2 mg/dL.',35,'magnesium'),

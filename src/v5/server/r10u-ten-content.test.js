@@ -59,3 +59,10 @@ test('R10U authored exam and relevant studies survive native compilation',()=>{
  for(const id of ['RESP-05','CARD-03','CARD-08','NEUR-01'])assert(cases.find(c=>c.id===id).physicalExam.extremities.palpation);
  assert(cases.find(c=>c.id==='CARD-03').clinicalPolicy.closure.relevantStudies.includes('g_card03_echo_component'));
 });
+
+test('R10U reperfusion label is prospective across all three cases and the shared catalogue',()=>{
+ const candidate=createServerClinicalContent({release:R10U_STAGING_RELEASE});
+ for(const id of ['CARD-01','CARD-02','CARD-10'])assert.equal(candidate.cases.find(c=>c.id===id).interventions.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente');
+ assert.equal(candidate.therapies.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente');
+ assert.equal(clinicalContent.therapies.find(t=>t.id==='coronary_reperfusion').label,'Angioplastia coronaria urgente realizada');
+});

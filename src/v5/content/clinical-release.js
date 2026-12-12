@@ -7,7 +7,7 @@ import {applyR10UStudyRevision} from './r10u-study-revision.js';
 import {resp01R10UStudies} from './packs/r10u-resp01-studies.js';
 import {r10uReferenceStudies} from './packs/r10u-reference-studies/index.js';
 import {referenceStudyRevision} from './r10u-reference-revision.js';
-import {retainPreviousClinicalContents} from './clinical-content.js';
+import {retainPreviousClinicalContents,previousClinicalContents} from './clinical-content.js';
 import {applyR10UReferenceMetadata} from './r10u-reference-metadata.js';
 import {applyR10UDialogue} from './packs/r10u-dialogue.js';
 
@@ -35,5 +35,11 @@ export function createReleaseClinicalContent(base,certifiedCatalog,{release=ACTI
  const revisionPacks=packs.map(p=>({...p,cases:p.cases.map(c=>
   applyR10UReferenceMetadata(applyR10UDialogue(c.id==='RESP-01'?applyR10UStudyRevision(c,resp01R10UStudies):referenceStudyRevision(c,source.get(c.id)))))}));
  if(!isPilot&&revisionPacks.flatMap(p=>p.cases).length!==10)throw Error('Expected ten R10U candidates');
- return createClinicalContent(base,{additionalCases:catalog.cases,revisionPacks});
+ const content=createClinicalContent(base,{additionalCases:catalog.cases,revisionPacks});
+ if(isPilot)return content;
+ // R10U does not describe the procedure as completed before its receipt.
+ // Preserve the legacy certified definition/hash for existing online guards.
+ const label=entry=>entry.id==='coronary_reperfusion'?{...entry,label:'Angioplastia coronaria urgente'}:entry;
+ const revised={...content,therapies:content.therapies.map(label),cases:content.cases.map(c=>({...c,interventions:c.interventions.map(label)}))};
+ return retainPreviousClinicalContents(revised,previousClinicalContents(content));
 }

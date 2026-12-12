@@ -45,3 +45,9 @@ test('R10U bounded stable repeat preserves original value but rejects unmodeled 
  assert.equal(request('too-late',300,36).status,'rejected');
  assert.equal(p.orders[3].result,undefined);
 });
+
+test('R10U preserves the legacy renal panel phrase without swallowing isolated components',()=>{
+ const c=content.cases.find(c=>c.id==='RESP-01'),v=studyOrderVocabulary(svc.catalog(),c.studies);
+ for(const [phrase,id] of [['urea creatinina','g_resp01_renal'],['función renal','g_r9_resp_01_renal'],['ionograma','g_r9_resp_01_ionograma'],['urea','urea'],['creatinina','creatinina']])
+  assert.equal(v.resolve(phrase)?.study?.id,id,phrase);
+});
