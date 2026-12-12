@@ -105,9 +105,12 @@ export function createDurableCooperativeReplica({
   try{
    const known=typeof current?.catalogVersion==='string'&&Array.isArray(current.catalog)?
     {version:current.catalogVersion,catalog:current.catalog}:null;
+   // Capture the exact request-local base (not whichever concurrent response
+   // arrives first). A focus change must not reuse another patient's data.
+   const fieldBase=current?.fieldVersions?{versions:clone(current.fieldVersions),view:current}:null;
    const token=authorization(),options={method:'POST',cache:'no-store',signal,
     headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},
-    body:JSON.stringify({action,clientKey,roomId,...extra,...(known?{knownCatalog:known.version}:{}),...(actorId?{expectedActorId:actorId}:{})})};
+    body:JSON.stringify({action,clientKey,roomId,...extra,...(known?{knownCatalog:known.version}:{}),knownFields:fieldBase?.versions??{},...(actorId?{expectedActorId:actorId}:{})})};
    for(let attempt=0;;attempt++){
     signal.throwIfAborted();
     const response=await awaitAbortable(window.fetch('/api/clinical',options),signal);
@@ -118,6 +121,19 @@ export function createDurableCooperativeReplica({
      if(value.catalogUnchanged===true){
       if(!known||value.catalogVersion!==known.version)throw Error('invalid clinical catalogue response');
       value.catalog=clone(known.catalog);delete value.catalogUnchanged;
+     }
+     if(value.unchangedFields!==undefined){
+      const allowed=new Set(['claims','deaths','dischargePenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure','clinical.competition']);
+      if(!Array.isArray(value.unchangedFields)||!value.fieldVersions)throw Error('invalid differential response');
+      for(const path of value.unchangedFields){
+       if(!allowed.has(path)||!fieldBase||fieldBase.versions[path]!==value.fieldVersions[path])
+        throw Error('invalid differential base');
+       const clinical=path.startsWith('clinical.'),key=clinical?path.slice(9):path;
+       const prior=clinical?fieldBase.view.clinical:fieldBase.view,target=clinical?value.clinical:value;
+       if(!prior||!target||!Object.hasOwn(prior,key))throw Error('missing differential base');
+       target[key]=clone(prior[key]);
+      }
+      delete value.unchangedFields;
      }
      return value;
     }

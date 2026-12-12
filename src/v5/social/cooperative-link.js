@@ -196,7 +196,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    if(!active())return;
    // Established host channels do not need to download the same SDP/ICE.
    // A new remote motion session or failed link still renegotiates above.
-   if(durable&&host&&p.link.state()==='open'){await p.link.maintain();continue;}
+   if(durable&&p.link.state()==='open'){await p.link.maintain();continue;}
    const result=await api('?signal='+(host?'answer':'offer')+'&toPeer='+encodeURIComponent(peerId)+'&fromPeer='+encodeURIComponent(member.peerId),undefined,true,{background:true});
    const value=result.signal;
    if(!active())return;
@@ -319,8 +319,8 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
    const combined=durable&&!!room&&pose.roomId===room.id&&!pose.moving;
-   const presenceCadence=durable?(pose.moving?1000:5000):260;
-   const rosterCadence=durable?(pose.moving?1000:5000):260;
+   const presenceCadence=durable?(pose.moving?1000:15000):260;
+   const rosterCadence=durable?(pose.moving?1000:15000):260;
    if(durable&&pose.moving){nextPoll=Math.min(nextPoll,now+1000);nextRosterPoll=Math.min(nextRosterPoll,now+1000);}
    if(disposed)return;
    const epoch=roomEpoch;
@@ -342,7 +342,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     const pending=pollRoomSpeech(durable).catch(()=>{}).finally(()=>{if(busySpeech===pending)busySpeech=null;});busySpeech=pending;
    }
    if((room||savedRoom)&&!busyRoom&&now>=nextRoomPoll){
-    nextRoomPoll=now+(durable?8000:1000);
+    nextRoomPoll=now+(durable?30000:1000);
     const pending=pollRoom(now,durable).catch(()=>{}).finally(()=>{if(busyRoom===pending)busyRoom=null;});busyRoom=pending;
    }
   },
