@@ -764,3 +764,15 @@ body.atria-keyboard-open .chat-suggestions:not([hidden]){max-height:34px;padding
 .guard-choice :is(button,input,select):focus-visible{outline:2px solid #f1d080;outline-offset:2px}
 @media(max-width:355px){.guard-banner{gap:7px;padding:12px 9px}.guard-system-grid{grid-template-columns:1fr}.guard-system{min-height:52px}}
 @media(prefers-reduced-motion:reduce){.guard-lightning svg,.guard-lightning:after{animation:none}}
+
+/* R10U Audit R3: clinical image containment and mobile examination layout. */
+#modal, #modal *{min-width:0} #modal{max-width:calc(100vw - 24px);overflow-x:hidden;overflow-wrap:anywhere}
+#modal .diagnostic-visual{width:100%;max-width:100%;min-width:0;overflow:auto;contain:inline-size}
+#modal .diagnostic-visual svg{width:100%!important;min-width:0!important;height:auto}
+#modal .panel,#modalContent,#modalContent>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+#modal .exam-flip-back{overflow-y:auto;justify-content:flex-start;align-items:stretch;text-align:left}
+#modal .is-flipped .exam-flip-inner{min-height:245px}
+#modal .actions{flex-wrap:wrap;max-width:100%;padding-bottom:8px}
+@media(max-width:520px){.patient-wheel{--patient-wheel-scale:.82}.anatomy-regions{min-width:0}.anatomy-regions button{min-width:0}}
+@media(max-width:620px) and (orientation:portrait){.patient-wheel[data-compact]{flex-direction:column;gap:3px}.patient-wheel[data-compact] .patient-wheel-controls{width:100%;grid-template-columns:repeat(3,minmax(40px,1fr));max-height:calc(var(--patient-wheel-available-height) - 28px)}.patient-wheel[data-compact] .action-hint{grid-column:span 3}}
+.vega-clinical-hint .vega-tier-upgrade{display:block;width:100%;padding:8px 10px;margin-top:8px;border:1px solid #8bc7b6;border-radius:9px;background:#164c50;color:#d3fff5;font-size:12px;line-height:1.35;text-align:left}.vega-clinical-hint .vega-tier-upgrade[hidden]{display:none}.vega-clinical-hint>div{min-width:0;flex:1}

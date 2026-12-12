@@ -3,10 +3,10 @@
 // neither grades care nor mutates progression, including multiplayer.
 import {hintPenaltyPercent} from '../clinical/clinical-hint-ledger.js';
 const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
-export function guardScoreModelV5({mode='solo',patient=null,players=[],outcomes=[],penalties=[],ownerId=null,hintCount=0}={}){
+export function guardScoreModelV5({mode='solo',patient=null,players=[],outcomes=[],penalties=[],ownerId=null,hintCount=0,hintPenalty}={}){
  if(!['solo','apprentice','coop','competitive'].includes(mode))return null;
  const hintStatus=patient&&!patient.caseEnded&&!patient.patientDied&&Number.isSafeInteger(hintCount)&&hintCount>0?
-  {currentHints:hintCount,currentHintPenalty:hintPenaltyPercent(hintCount)}:{};
+  {currentHints:hintCount,currentHintPenalty:Number.isSafeInteger(hintPenalty)?Math.min(100,Math.max(0,hintPenalty)):hintPenaltyPercent(hintCount)}:{};
  if(mode==='competitive'){
   // This model is wired only after the real competitive room exists.
   const entries=players.slice(0,4).map((p,index)=>{

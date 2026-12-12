@@ -1,5 +1,6 @@
 import {bindR10UProfile} from '../content/r10u-profile.js';
-import {createClinicalHintLedger,hintAdjustedXP,hintPenaltyPercent} from './clinical-hint-ledger.js';
+import {tierClinicalHint} from './clinical-hint-tiers.js';
+import {createClinicalHintLedger} from './clinical-hint-ledger.js';
 import {auditClosureRequirements,clinicalChecklist,clinicalClosureRule,clinicalHintRequirements,hintDestination} from './clinical-hint-requirements.js';
 import {selectClinicalHint} from './clinical-hints.js';
 import {createRoomAuthority} from '../core/room-authority.js';
@@ -100,8 +101,8 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   if(!receipt)return receipt;
   const baseXP=receipt.baseXP??receipt.xp,count=hintLedger.count(doctorId),revealed=hintLedger.diagnosisDiscount(doctorId);
   return {...copy(receipt),actorId:doctorId,baseXP,hintCount:count,
-   ...(revealed?{diagnosisRevealed:true}:{}),hintPenaltyPercent:hintPenaltyPercent(count),
-   xp:hintAdjustedXP(baseXP,count,revealed)};
+   ...(revealed?{diagnosisRevealed:true}:{}),hintPenaltyPercent:hintLedger.penalty(doctorId),
+   xp:Math.floor(baseXP*(100-hintLedger.penalty(doctorId))/(revealed?200:100))};
  }
  const options={mode,defaultDoses:content.defaultDoses,
   progress:{...progress,award:receipt=>progress.award(rewardFor(receipt,receipt.actorId))},
@@ -518,7 +519,11 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
    if(nativePatient.caseEnded||nativePatient.patientDied)return {status:'rejected',reason:'patient-not-active'};
    if(resolveContext({actorId:identity.id,targetPatientUid:nativePatient.uid})?.patientUid!==nativePatient.uid)
     return {status:'rejected',reason:'approach-patient-to-claim'};
-   try{return hintLedger.request(request,request.op==='reveal-diagnosis'?{diagnosis:care?caseData.dx?.[0]:null}:this.clinicalHint());}
+   try{
+    const hint=request.op==='reveal-diagnosis'?{diagnosis:care?caseData.dx?.[0]:null}:request.level===undefined?this.clinicalHint():tierClinicalHint(this.clinicalHint(),caseData,request.level===2?2:1);
+    if(request.level===2&&request.expectedKey!==hint?.key&&request.op!=='cancel')return {status:'stale',reason:'clinical-state-changed'};
+    return hintLedger.request(request,hint);
+   }
    catch{return {status:'unavailable',reason:'hint-evaluation-failed'};}
   },
   clinicalHintRequirements(){return currentChecklist().requirements;},
@@ -731,7 +736,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
    // existing eligibleDestinations still reports destinations accepted now.
    const activeReaction=checklist&&unrescuedTransferReactions(nativePatient,caseData,clock.nativeMinute).length>0;
    const canRequest=checklist&&!!checklist.assessment&&checklist.requirements.every(r=>r.type==='closure')&&!activeReaction;
-   return {hintBinding:{roomId,encounterId,patientUid:nativePatient.uid,actorId:doctorId},hintCount:hintLedger.count(doctorId),
+   return {hintBinding:{roomId,encounterId,patientUid:nativePatient.uid,actorId:doctorId},hintCount:hintLedger.count(doctorId),hintPenaltyPercent:hintLedger.penalty(doctorId),
    diagnosisReveal:hintLedger.diagnosisReveal(doctorId),
    caseReward,room,patient:subject,exposure:summarizeIVExposures(nativePatient),clock:copy(clock),messages:displayMessages,progress:progress.read(),
    eligibleDestinations:options,

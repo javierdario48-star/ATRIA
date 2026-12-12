@@ -23,11 +23,17 @@ export function createClinicalHintLedger(binding,saved={}){
  const diagnosisReveal=actorId=>history.find(r=>r.actorId===actorId&&r.kind==='diagnosis-reveal')??null;
  const count=actorId=>new Set(history.filter(r=>applies(r,actorId)&&r.kind!=='diagnosis-reveal'&&
   typeof r.key==='string'&&r.key).map(r=>r.key)).size;
+ const penalty=actorId=>{
+  const tiers=new Map();
+  for(const row of history)if(applies(row,actorId)&&row.kind!=='diagnosis-reveal'&&typeof row.key==='string'&&row.key)
+   tiers.set(row.key,Math.max(tiers.get(row.key)||0,row.level===2?20:5));
+  return Math.min(100,[...tiers.values()].reduce((a,b)=>a+b,0));
+ };
  const reject=(reason='invalid-hint-request')=>({status:'rejected',reason});
  const verified=offer=>({status:'verified',offerId:offer.offerId,roomId,encounterId,patientUid,
   actorId:offer.actorId,selectionRevision:offer.selectionRevision,...copy(offer.hint)});
  return Object.freeze({
-  count,
+  count,penalty,
   diagnosisReveal:actorId=>copy(diagnosisReveal(actorId)),
   diagnosisDiscount:actorId=>history.some(r=>r.kind==='diagnosis-reveal'&&applies(r,actorId)),
   history:actorId=>copy(history.filter(r=>r.actorId===actorId)),
@@ -54,6 +60,7 @@ export function createClinicalHintLedger(binding,saved={}){
    }
    if(r.op==='prepare'){
     if(!hint?.key||!hint.action||!hint.text)return remember({status:'unavailable',reason:hint?.error||'no-executable-hint'});
+    if(hint.level===2&&(r.expectedKey!==hint.key||!history.some(row=>applies(row,r.actorId)&&row.key===hint.key)))return remember(reject('hint-upgrade-unavailable'));
     for(const offer of offers.values())if(offer.actorId===r.actorId&&offer.stage!=='displayed')offer.stage='cancelled';
     const offerId=r.actorId+':'+r.requestId;
     // The caller already checked the authenticated selection and evaluated the
@@ -75,11 +82,12 @@ export function createClinicalHintLedger(binding,saved={}){
     return remember(verified(offer));
    }
    if(!['verified','displayed'].includes(offer.stage))return remember(reject('hint-not-verified'));
-   const isNew=offer.hint.chargeable&&!history.some(row=>(shared||row.actorId===r.actorId)&&row.key===offer.hint.key);
-   if(isNew)history.push({actorId:r.actorId,key:offer.hint.key,offerId:offer.offerId,requestId:r.requestId,
+   const level=offer.hint.level===2?2:1;
+   const isNew=offer.hint.chargeable&&!history.some(row=>(shared||row.actorId===r.actorId)&&row.key===offer.hint.key&&(row.level===2?2:1)>=level);
+   if(isNew)history.push({actorId:r.actorId,key:offer.hint.key,level,offerId:offer.offerId,requestId:r.requestId,
     ...beneficiaries()});
    offer.stage='displayed';
-   return remember({status:'displayed',offerId:offer.offerId,newHint:!!isNew,hintCount:count(r.actorId)});
+   return remember({status:'displayed',offerId:offer.offerId,newHint:!!isNew,hintCount:count(r.actorId),hintPenaltyPercent:penalty(r.actorId)});
   }
  });
 }

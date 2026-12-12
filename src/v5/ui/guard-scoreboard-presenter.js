@@ -15,7 +15,7 @@ export function createGuardScoreboardPresenter(host){
      players:s.mode==='competitive'?(roomMembers||[]).map(p=>({id:p.userId,name:p.name})):[],
      ownerId:clinical?.competition?.ownerId||null,
      outcomes:clinical?.shift?.outcomes||localOutcomes(),penalties:scorePenalties,
-      hintCount:clinical?.readOnly||clinical?.canEdit===false?0:clinical?.hintCount}));
+      hintPenalty:clinical?.hintPenaltyPercent,hintCount:clinical?.readOnly||clinical?.canEdit===false?0:clinical?.hintCount}));
     if(score!==scoreMarkup){scoreHost.innerHTML=score;scoreMarkup=score;}
    }else{scoreMarkup='';scoreHost.replaceChildren();}
   }

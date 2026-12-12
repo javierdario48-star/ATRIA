@@ -10,10 +10,10 @@ export function createClinicalHintPresenter({context,request,show,hide,notify,pa
  const current=(g,b)=>generation===g&&same(context(),b);
  function cancel(){generation++;const old=active;active=null;hide();
   if(old?.awaiting)pending(false);
-  if(old?.offerId)void request({...old.binding,op:'cancel',requestId:id(),offerId:old.offerId}).catch(()=>{});
+  if(old?.offerId)void request({...old.binding,level:old.level,expectedKey:old.expectedKey,op:'cancel',requestId:id(),offerId:old.offerId}).catch(()=>{});
  }
  async function present(binding,g,deadline){
-  const call=(op,offerId,extra={})=>request({...binding,op,requestId:id(),...(offerId?{offerId}:{}),...extra});
+  const call=(op,offerId,extra={})=>request({...binding,level:active.level,expectedKey:active.expectedKey,op,requestId:id(),...(offerId?{offerId}:{}),...extra});
   deadline.throwIfAborted();
   const prepared=await awaitAbortable(call('prepare',null,{verify:true}),deadline);
   if(!current(g,binding))return;
@@ -32,17 +32,18 @@ export function createClinicalHintPresenter({context,request,show,hide,notify,pa
   if(!current(g,binding)||!visible()){if(current(g,binding))hide();return;}
   const receipt=await awaitAbortable(call('displayed',prepared.offerId),deadline);
   if(!current(g,binding))return;
-  if(receipt?.status==='displayed'){delete active.offerId;onCount(receipt.hintCount);return;}
+  if(receipt?.status==='displayed'){delete active.offerId;onCount(receipt.hintCount,receipt);return;}
   hide();return receipt?.status||'rejected';
  }
  return Object.freeze({
   cancel,
   maintain(){if(active&&!same(context(),active.binding))cancel();},
-  async reveal(){
+  async reveal(level=1,expectedKey){
+   if(level!==2)level=1;
    const binding=context();
    if(active?.awaiting&&same(active.binding,binding))return;
    cancel();const g=generation;if(!binding)return;
-   active={binding,awaiting:true};pending(true);
+   active={binding,awaiting:true,level,expectedKey};pending(true);
    try{
     const deadline=AbortSignal.timeout(20000);
     let status=await present(binding,g,deadline);
@@ -64,12 +65,16 @@ export function createVegaHintCard({document,portraitUrl}){
  root.hidden=true;root.setAttribute('role','status');root.setAttribute('aria-live','polite');
  const portrait=document.createElement('img');portrait.src=portraitUrl;portrait.alt='';portrait.className='vega-hint-portrait';
  const body=document.createElement('div'),title=document.createElement('strong'),text=document.createElement('p'),bed=document.createElement('small');
- title.textContent='Dr. Vega — Pista clínica';body.append(title,bed,text);
+ title.textContent='Dr. Vega — Pista clínica';const upgrade=document.createElement('button');upgrade.type='button';upgrade.className='vega-tier-upgrade';upgrade.hidden=true;
+ body.append(title,bed,text,upgrade);
  const close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Cerrar pista clínica');
  root.append(portrait,body,close);document.body.append(root);
- return Object.freeze({root,close,
+ return Object.freeze({root,close,upgrade,
+  confirm(){upgrade.hidden=upgrade.dataset.eligible!=='yes';},
   show(hint,patientLabel){
    if(document.visibilityState==='hidden')return false;
+   upgrade.hidden=true;upgrade.dataset.key=hint.key||'';upgrade.dataset.eligible=hint.chargeable&&hint.level!==2?'yes':'no';
+   upgrade.textContent=(hint.action?.kind==='history'?'¿Qué debo preguntar?':'¿Qué debo hacer exactamente?')+' · 20% XP total';
    text.textContent=hint.text;bed.textContent=patientLabel||'Paciente seleccionado';
    root.dataset.patientUid=hint.patientUid;root.dataset.encounterId=hint.encounterId;root.hidden=false;
    return root.isConnected;
@@ -77,7 +82,7 @@ export function createVegaHintCard({document,portraitUrl}){
   position(hudBottom){
    if(!root.hidden&&Number.isFinite(hudBottom))root.style.top=Math.max(8,Math.ceil(hudBottom)+8)+'px';
   },
-  hide(){root.hidden=true;delete root.dataset.patientUid;delete root.dataset.encounterId;},
+  hide(){upgrade.hidden=true;root.hidden=true;delete root.dataset.patientUid;delete root.dataset.encounterId;},
   destroy(){root.remove();}
  });
 }

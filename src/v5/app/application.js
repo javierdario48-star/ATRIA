@@ -171,9 +171,10 @@ export async function createApplication({document,window,content,signal,offline=
   },
   paint:()=>new Promise(resolve=>window.requestAnimationFrame(resolve)),
   visible:()=>document.visibilityState!=='hidden',
-  id:()=>window.crypto.randomUUID(),onCount:()=>updateHud()
+  id:()=>window.crypto.randomUUID(),onCount:()=>{vegaHintCard.confirm();updateHud();}
  });
  listen(vegaHintCard.close,'click',()=>clinicalHintPresenter.cancel());
+ listen(vegaHintCard.upgrade,'click',()=>clinicalHintPresenter.reveal(2,vegaHintCard.upgrade.dataset.key));
 
  const lobbyDirectory=createLobbyDirectory({document,escape:esc});
  const presentScoreboard=createGuardScoreboardPresenter(ui('guardScoreboard'));
