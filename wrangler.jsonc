@@ -30,5 +30,6 @@
         "AtriaSocial"
       ]
     }
-  ]
+  ],
+  "keep_vars": true
 }
