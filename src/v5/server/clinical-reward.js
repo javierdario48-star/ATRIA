@@ -44,6 +44,30 @@ function rememberReceipts(backend,actor,room,claims,rows,competitive){
  if(memo.size>128)memo.delete(memo.keys().next().value);
 }
 
+// A missing receipt is not evidence of credit. Bound repeated RPC attempts for
+// identical pending claims, while new claims are eligible immediately. This
+// is only an in-process load guard; PostgreSQL remains the idempotence fence.
+// Every request still authenticates and reads missing receipts, and failures
+// remain pending. A cold start safely retries the same durable claims.
+const awardAttempts=new WeakMap();
+const AWARD_RETRY_MS=3000;
+const claimKey=claim=>JSON.stringify([claim.kind,claim.patientUid,claim.eventId]);
+function reserveAwardAttempt(backend,actor,room,pending){
+ if(!pending.length)return null;
+ let attempts=awardAttempts.get(backend);
+ if(!attempts){attempts=new Map();awardAttempts.set(backend,attempts);}
+ const key=receiptKey(actor,room),prior=attempts.get(key),now=Date.now();
+ if(prior?.inflight)return null;
+ if(prior&&prior.until>now&&pending.every(c=>prior.keys.has(claimKey(c))))return null;
+ const entry={inflight:true,keys:new Set(pending.map(claimKey)),until:now+AWARD_RETRY_MS};
+ attempts.delete(key);attempts.set(key,entry);
+ if(attempts.size>128){
+  for(const [old,value] of attempts){if(old!==key&&!value.inflight){attempts.delete(old);break;}}
+  if(attempts.size>128)attempts.delete(key);
+ }
+ return ()=>{entry.inflight=false;entry.until=Date.now()+AWARD_RETRY_MS;};
+}
+
 // Clinical confirmation must not depend on a second accounting round trip.
 // The existing award RPC remains the only XP writer, retried by the same
 // durable claim until its private receipt exists. An outage leaves XP pending.
@@ -61,15 +85,17 @@ export async function settleClinicalAccount(result,backend,identity,roomId){
  const competitive=!!clinical.competition;
  const memo=receiptMemo(backend,actorId,roomId,claims,competitive);
  let rows=memo??await readReceipts().catch(()=>[]),account=identity.account;
- const credited=new Set(rows.map(row=>JSON.stringify([row.patient_uid,row.event_id])));
- if(!result.readOnly&&claims.some(claim=>!credited.has(JSON.stringify([claim.patientUid,claim.eventId])))){
+ const pending=claims.filter(claim=>!rows.some(row=>matchesReceipt(claim,row)));
+ const releaseAttempt=result.readOnly?null:reserveAwardAttempt(backend,actorId,roomId,pending);
+ if(releaseAttempt){
   try{
    await backend.award(actorId,roomId);
    [rows,account]=await Promise.all([
     readReceipts().catch(()=>[]),
     backend.byAuth(identity.account.auth_user_id).catch(()=>identity.account)
    ]);
-  }catch{/* The clinical commit and its ACK stay valid; next sync retries XP. */}
+  }catch{/* The clinical commit and its ACK stay valid; a later sync retries XP. */}
+  finally{releaseAttempt();}
  }
  if(!memo)rememberReceipts(backend,actorId,roomId,claims,rows,competitive);
  await attachCreditedCaseReward(clinical,{...backend,creditedGuardRewards:async()=>rows.filter(row=>!row.kind||row.kind==='clinical.closure')},actorId,roomId);
