@@ -78,13 +78,33 @@ export function createPersistentSocialStorage({backend,cache}){
   const inserted=await put(key,value,'resolution=ignore-duplicates,return=representation');
   return inserted.length>0;
  }
- return Object.freeze({
+ // Batch only canonical private keys. No cross-request caching of durable
+ // membership or authorization records. Missing rows follow the same
+ // insert-if-absent recovery path as individual reads.
+ async function recoverMissing(key){
+  const old=await cache.get(key);
+  if(old==null||await setIfAbsent(key,old))return old;
+  return (await read(key))?.value;
+ }
+ async function getMany(keys){
+  if(!Array.isArray(keys)||keys.length>32||keys.some(k=>typeof k!=='string'))throw TypeError('invalid social batch');
+  const unique=[...new Set(keys)],durable=unique.filter(k=>durableKey.test(k)),values=new Map();
+  if(durable.length){
+   const rows=await backend.request(table+'?'+new URLSearchParams({key:'in.('+durable.join(',')+')',select:'key,value'}));
+   if(!Array.isArray(rows)||rows.some(row=>!durable.includes(row?.key)||!Object.hasOwn(row,'value')))
+    throw Error('invalid durable social batch response');
+   for(const row of rows)values.set(row.key,row.value);
+  }
+  await Promise.all(unique.filter(key=>!values.has(key)).map(async key=>{
+   values.set(key,durableKey.test(key)?await recoverMissing(key):await cache.get(key));
+  }));
+  return keys.map(key=>values.get(key));
+ }
+ return Object.freeze({getMany,
   async get(key){if(!durableKey.test(key))return cache.get(key);
    const row=await read(key);
    if(row)return row.value;
-   const old=await cache.get(key);
-   if(old==null||await setIfAbsent(key,old))return old;
-   return (await read(key))?.value;
+   return recoverMissing(key);
   },
   async set(key,value,options){if(!durableKey.test(key))return cache.set(key,value,options);
    await put(key,value,'resolution=merge-duplicates');

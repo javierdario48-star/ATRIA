@@ -5,6 +5,7 @@ import {createRequire} from 'node:module';
 import {createV5QaSocialServer} from '../../src/v5/social/room-membership-store.js';
 import {isSignalingEndpoint} from '../../src/v5/social/social-route-policy.js';
 import {createSqliteGuardStore} from './sqlite-guard-store.mjs';
+import {createPostgresWireFixture} from './postgres-wire-fixture.mjs';
 import {createDurableGuardAuthority} from '../../src/v5/server/durable-guard-authority.js';
 import {clinicalContent,createServerClinicalContent} from '../../src/v5/server/content.js';
 import {R10U_STAGING_RELEASE} from '../../src/v5/content/clinical-release.js';
@@ -18,7 +19,7 @@ import {observeRtcBrowser} from './rtc-diagnostics.mjs';
 import {COLLIDING_BROWSER_CLIENTS} from './presence-collision-fixture.mjs';
 
 export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now(),
- listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false,r10u=false}={}){
+ listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false,r10u=false,postgresWire=null}={}){
  if(r10u&&(!durable||localV2))throw Error('R10U QA needs isolated durable authority');
  if(localV2&&(!durable||accounts))throw Error('V2 local QA requires temporary durable store without accounts');
  const rtcDiagnostics=process.env.V5_QA_RTC_TRACE==='1',signalTrace=new Map();
@@ -37,8 +38,9 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  const readContent=name=>JSON.parse(readFileSync(new URL('../../src/v5/content/'+name+'.json',import.meta.url),'utf8'));
  const content=durable?(localV2?localV2Content():r10u?createServerClinicalContent({release:R10U_STAGING_RELEASE}):clinicalContent):null;
  if(durable&&accounts)accounts.bindGuardStore(store);
+ const wire=postgresWire?createPostgresWireFixture({mode:postgresWire,store,accounts}):null;
  function clinicalRouteFor(identity){return createClinicalHttp({
-  authority:createDurableGuardAuthority({store:identity?accounts.scopedGuardStore(identity):store,content,now}),
+  authority:createDurableGuardAuthority({store:wire?wire.storeFor(identity):identity?accounts.scopedGuardStore(identity):store,content,now}),
   enabled:true,readWardPage:accounts?.gate.readWardPage,probe:async()=>({durable:true,kind:'qa-sqlite-cas',schemaVersion:1}),
   resolveActor:accounts?async({body})=>{
    if(identity)return {...identity,id:identity.actorId};
@@ -137,7 +139,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
   return rtcDiagnostics?observeRtcBrowser(browser):browser;};
  let browser=null;
  try{if(launchBrowser)browser=await launch();}catch(error){await new Promise(r=>server.close(r));store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});throw error;}
- return {browser,devices,requests,persistence:()=>({...persistence}),newBrowser:launchBrowser?launch:undefined,url:'http://'+listenHost+':'+server.address().port,
+ return {browser,devices,requests,persistence:()=>({...persistence}),postgresWire:()=>wire?.stats()??null,newBrowser:launchBrowser?launch:undefined,url:'http://'+listenHost+':'+server.address().port,
   // Read-only QA evidence and an injected server clock never write a clinical
   // checkpoint or move a doctor. The real runtime alone advances its state.
   readGuard:async roomId=>(await store?.read(roomId))?.value??null,

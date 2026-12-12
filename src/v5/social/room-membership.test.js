@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import {createV5QaSocialServer} from './room-membership-store.js';
+import {createV5QaSocialServer,createConflictFreeRoomStorage} from './room-membership-store.js';
 function fixture(){
  const values=new Map();
  const store={get:async key=>structuredClone(values.get(key)??null),
@@ -75,4 +75,18 @@ test('combined stationary presence returns only the authenticated ward directory
  const denied=await publish(outsider,'other-peer',403);assert.equal(denied.body.directory,undefined);
  const publicReply=await api.route({method:'GET',path:'lobby',headers:outsider.headers,query:{roomId:room.id}});
  assert(!publicReply.body.wardPlayers?.some(p=>p.userId===guest.user.id));
+});
+
+
+test('batched room projection still reads current independent slots and excludes removed members',async()=>{
+ const id='00000000-0000-4000-8000-000000000001',roomKey='qa-v1:room:'+id;
+ const invitees=['a','b','c'],keys=invitees.map(x=>'atria-v5:room-member:'+id+':'+x);
+ const values=new Map([[roomKey,{id,createdAt:100,hostUserId:'host',members:[{userId:'host'}],_memberSlotsV5:true,_invited:invitees}],
+  ...keys.map((k,i)=>[k,{state:'accepted',member:{userId:invitees[i]}}])]);
+ let batches=0,reads=0;
+ const store={get:async k=>{reads++;return values.get(k);},getMany:async requested=>{batches++;assert.deepEqual(requested,keys);return requested.map(k=>values.get(k));}};
+ const slots=createConflictFreeRoomStorage(store,{now:()=>200});
+ assert.equal((await slots.get(roomKey)).members.length,4);assert.equal(reads,1);assert.equal(batches,1);
+ values.set(keys[1],{state:'removed'});
+ assert.deepEqual((await slots.get(roomKey)).members.map(x=>x.userId),['host','a','c']);assert.equal(reads,2);assert.equal(batches,2);
 });

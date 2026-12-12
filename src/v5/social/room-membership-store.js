@@ -26,7 +26,8 @@ export function createConflictFreeRoomStorage(store,{now=Date.now}={}){
   }
   if(!value._memberSlotsV5)return value;
   const invited=(value._invited||[]).filter(userId=>userId!==value.hostUserId);
-  const records=await Promise.all(invited.map(userId=>store.get(memberKey(roomId,userId))));
+  const keys=invited.map(userId=>memberKey(roomId,userId));
+  const records=keys.length>1&&typeof store.getMany==='function'?await store.getMany(keys):await Promise.all(keys.map(key=>store.get(key)));
   return {...value,members:[...value.members.slice(0,1),
    ...records.filter(x=>x?.state==='accepted').map(x=>x.member)],
    pending:invited.filter((userId,i)=>!records[i])};

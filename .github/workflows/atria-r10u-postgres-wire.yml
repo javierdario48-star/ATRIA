@@ -1,0 +1,40 @@
+name: ATRIA R10U isolated Postgres checkpoint wire comparison
+on:
+  workflow_dispatch:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - '.github/workflows/atria-r10u-postgres-wire.yml'
+      - 'qa/v5/postgres-wire-fixture.mjs'
+      - 'src/v5/server/checkpoint-read-memo.js'
+      - 'src/v5/server/postgres-guard-store.js'
+permissions:
+  contents: read
+jobs:
+  wire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [plain, delta]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Four doctors, real REST adapter with isolated SQLite authority
+        env:
+          ATRIA_PLAYERS: '4'
+          ATRIA_BENCHMARK_VARIANT: optimized
+          ATRIA_BENCHMARK_SECONDS: '1440'
+          ATRIA_BENCHMARK_POSTGRES_WIRE: ${{ matrix.mode }}
+        run: node qa/v5/r10u-full-guard-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r10u-postgres-wire-${{ matrix.mode }}
+          path: qa/r10u-benchmark-results/
+          retention-days: 7
