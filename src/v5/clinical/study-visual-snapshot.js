@@ -1,7 +1,7 @@
 // Capture once at the existing specimen acquisition. No clinical writer.
 // Only enum data is persisted, never external URLs or generated image bytes.
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-const patterns=new Set(['sinus','stemi-anterior','lvh-voltage']);
+const patterns=new Set(['sinus','stemi-anterior','lvh-voltage','stemi-inferior','stemi-right-negative','stemi-posterior','stemi-posterior-negative','stemi-posterior-positive']);
 const active=new Set(['active','recovering']);
 export function captureStudyVisual({caseData:c,patient:p,definition:d,native,minute,result,eventId}){
  const rules=c.visualStudies;if(!rules)return null;

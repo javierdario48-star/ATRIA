@@ -1,3 +1,4 @@
+import {bindR10UProfile} from '../content/r10u-profile.js';
 import {createClinicalHintLedger,hintAdjustedXP,hintPenaltyPercent} from './clinical-hint-ledger.js';
 import {auditClosureRequirements,clinicalChecklist,clinicalClosureRule,clinicalHintRequirements,hintDestination} from './clinical-hint-requirements.js';
 import {selectClinicalHint} from './clinical-hints.js';
@@ -66,7 +67,9 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  if(!['solo','apprentice','coop'].includes(mode)||typeof resolveContext!=='function')throw Error('supported clinical mode/context required');
  if(mode==='coop'&&(members.length<2||members.length>4||!members.some(x=>x.id===actorId)))throw Error('cooperative roster requires two to four doctors');
  const memberNames=new Map(members.map(x=>[x.id,String(x.name||x.id).slice(0,32)]));
- const caseData=content.cases.find(c=>c.id===patient.caseId);if(!caseData)throw Error('unknown patient case');
+ const baseCase=content.cases.find(c=>c.id===patient.caseId);if(!baseCase)throw Error('unknown patient case');
+ const {caseData,profile:caseProfile}=bindR10UProfile(baseCase,patient.uid,checkpoint);
+ const sessionCases=caseProfile?content.cases.map(c=>c.id===caseData.id?caseData:c):content.cases;
  const executor=clinicalExecutorFor(caseData);
  if(checkpoint&&(checkpoint.schemaVersion!==1||checkpoint.modelVersion!=='atria-clinical-c5b-1'||
   checkpoint.roomId!==roomId||checkpoint.mode!==mode||checkpoint.actorId!==actorId||
@@ -101,12 +104,12 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  }
  const options={mode,defaultDoses:content.defaultDoses,
   progress:{...progress,award:receipt=>progress.award(rewardFor(receipt,receipt.actorId))},
-  cases:content.cases,publicReceiverCases:content.receiverCases||content.cases,checkpoint:checkpoint?.care,clinicalClock:()=>clock,
+  cases:sessionCases,publicReceiverCases:content.receiverCases||content.cases,checkpoint:checkpoint?.care,clinicalClock:()=>clock,
   nursingWorkPending:()=>nursingWorkPending()};
  // Every case inherits the validated global formulary (including cases that
  // do not yet have an active clinical executor). This is a PURE interpreter,
  // not a replacement for the native APP/CIRR physiological owner.
- const pharmacology=createCasePharmacology({cases:content.cases,therapies:content.therapies});
+ const pharmacology=createCasePharmacology({cases:sessionCases,therapies:content.therapies});
  const factory={cirr:createCirrCare,app:createAppCare,peritonitis:createPeritonitisCare,
    cholangitis:createCholangitisCare,chole:createCholeCare,panc:createPancCare,
    additional:createAdditionalCaseCare}[executor];
@@ -117,7 +120,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   for(const k of Object.keys(nativePatient))delete nativePatient[k];Object.assign(nativePatient,copy(checkpoint.patient));
   nativePatient.behavior??=copy(resolvedPatient.behavior);
  }
- const studies=createStudyService(content.cases,checkpoint?.studies),studyOrdering=studyOrderVocabulary(studies.catalog(),caseData.studies);
+ const studies=createStudyService(sessionCases,checkpoint?.studies),studyOrdering=studyOrderVocabulary(studies.catalog(),caseData.studies);
  const orderedStudies=studyOrdering.catalog;
  const labels=new Map([...content.therapies,...caseData.interventions,...orderedStudies].map(s=>[s.id,s.label])),pendingStudyRequests=new Map(),pendingNurseJobs=new Map(),waitingForAccess=new Map();
  if(checkpoint){
@@ -489,7 +492,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   async checkpoint(){
    if(disposed)throw Error('guard session disposed');await authority.flush();
    return copy({schemaVersion:1,modelVersion:'atria-clinical-c5b-1',roomId,mode,actorId,actorName,members,
-    patient:nativePatient,encounterId,hints:hintLedger.checkpoint(),clock:guardClock.checkpoint(),deathPublished,progress:progress.read(),
+    patient:nativePatient,...(caseProfile?{caseProfile}:{}),encounterId,hints:hintLedger.checkpoint(),clock:guardClock.checkpoint(),deathPublished,progress:progress.read(),
     care:care?.checkpoint()??null,studies:studies.checkpoint(),port:port.checkpoint(),authority:authority.checkpoint(),
     pendingStudyRequests:[...pendingStudyRequests].map(([k,v])=>[k,[...v]]),pendingNurseJobs:[...pendingNurseJobs],waitingForAccess:[...waitingForAccess]});
   },

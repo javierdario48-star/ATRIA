@@ -7,27 +7,41 @@ const chest={
  V3:[.11,-.05,.75,-.65,.30],V4:[.12,-.08,1.15,-.35,.33],
  V5:[.11,-.08,1.25,-.18,.30],V6:[.10,-.07,.95,-.12,.23]};
 const limbI=[.10,-.07,.72,-.15,.22],limbII=[.13,-.08,1.05,-.20,.29];
-const anterior={V2:.30,V3:.30,V4:.30,V5:.30};
+// R10U diagnostic territories and dedicated complementary lead strips.
+const patterns=['sinus','stemi-anterior','lvh-voltage','stemi-inferior','stemi-right-negative','stemi-posterior','stemi-posterior-negative','stemi-posterior-positive'];
+const right=['V3R','V4R'],posterior=['V7','V8','V9'];
+const supplemental=pattern=>pattern==='stemi-right-negative'?right:pattern.startsWith('stemi-posterior-')?posterior:null;
+const limb=pattern=>pattern==='stemi-inferior'?[-.08,.23]:pattern==='stemi-anterior'?[.15,-.02]:[0,0];
+function chestST(pattern,lead){if(pattern==='stemi-anterior')return ['V2','V3','V4','V5'].includes(lead)?.30:0;if(pattern==='stemi-posterior')return ({V1:-.17,V2:-.22,V3:-.18})[lead]??0;if(pattern==='stemi-posterior-positive')return ({V7:.12,V8:.15,V9:.12})[lead]??0;return 0;}
+function chestShape(lead,normal,pattern){if(right.includes(lead))return normal.V1;if(posterior.includes(lead))return normal.V6;if(pattern==='stemi-posterior'&&['V1','V2','V3'].includes(lead))return [.07,-.02,.9,-.3,.25];return normal[lead];}
 const lvhChest={V1:[.045,-.02,.18,-1.65,-.10],V2:[.09,-.025,.35,-1.7,.22],V3:[.11,-.05,.75,-1.1,.30],V4:[.12,-.08,1.6,-.40,.33],V5:[.11,-.08,2.1,-.18,.30],V6:[.10,-.07,1.95,-.12,.23]};
 const g=(x,c,w)=>Math.exp(-.5*((x-c)/w)**2);
 const sigmoid=x=>1/(1+Math.exp(-x));
 export function diagnosticEcgSample(pattern,hr,t,lead){
- if(!['sinus','stemi-anterior','lvh-voltage'].includes(pattern)||!Number.isFinite(hr)||hr<35||hr>180||!leads.includes(lead)||!Number.isFinite(t))return null;
+ if(!patterns.includes(pattern)||!Number.isFinite(hr)||hr<35||hr>180||![...leads,...right,...posterior].includes(lead)||!Number.isFinite(t))return null;
  const cycle=60/hr,phase=((t+.16)%cycle+cycle)%cycle;
  // Maintain PR and QRS at high rates by shortening the recovery interval.
  const qrs=.16,tw=Math.min(.34,cycle-.045),widthT=Math.min(.045,cycle*.10);
  const waveform=(a,st)=>a[0]*g(phase,qrs-.115,.021)+a[1]*g(phase,qrs-.023,.008)+a[2]*g(phase,qrs,.011)+a[3]*g(phase,qrs+.025,.012)+a[4]*g(phase,tw,widthT)+st*(sigmoid((phase-qrs-.047)/.006)-sigmoid((phase-tw-.04)/.011));
- const st=pattern==='stemi-anterior';
- const i=waveform(limbI,st ? .15 : 0),ii=waveform(limbII,st ? -.02 : 0);
+ const [si,sii]=limb(pattern);
+ const i=waveform(limbI,si),ii=waveform(limbII,sii);
  if(lead==='I')return i;if(lead==='II')return ii;if(lead==='III')return ii-i;
  if(lead==='aVR')return -(i+ii)/2;if(lead==='aVL')return i-ii/2;if(lead==='aVF')return ii-i/2;
- return waveform((pattern==='lvh-voltage'?lvhChest:chest)[lead],st?(anterior[lead]||0):0);
+ return waveform(chestShape(lead,pattern==='lvh-voltage'?lvhChest:chest,pattern),chestST(pattern,lead));
+}
+function supplementalSvg(v){
+ const rows=supplemental(v.pattern),height=14+30*rows.length;let paths='',grid='';
+ for(let x=0;x<=135;x++)grid+='<path d="M'+x+' 0V'+height+'" stroke="'+(x%5?'#f3d4d4':'#e7a1a1')+'" stroke-width=".12"/>';
+ for(let y=0;y<=height;y++)grid+='<path d="M0 '+y+'H135" stroke="'+(y%5?'#f3d4d4':'#e7a1a1')+'" stroke-width=".12"/>';
+ for(let j=0;j<rows.length;j++){const lead=rows[j],y=23+j*30;let d='';for(let i=0;i<=1250;i++){const t=i/250;d+=(i?'L':'M')+(5+t*25).toFixed(2)+' '+(y-10*diagnosticEcgSample(v.pattern,v.hr,t,lead)).toFixed(2)+' ';}paths+='<text x="5" y="'+(y-14)+'" font-size="3.4">'+lead+'</text><path data-lead="'+lead+'" d="'+d+'" fill="none" stroke="#222" stroke-width=".25"/>';}
+ return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 135 '+height+'" role="img" aria-label="ECG de derivaciones complementarias" style="width:100%;height:auto;display:block;background:#fff9f7"><rect width="135" height="'+height+'" fill="#fff9f7"/>'+grid+paths+'<text x="5" y="'+(height-4)+'" font-size="3.2">25 mm/s · 10 mm/mV · trazado simulado</text></svg>';
 }
 const ecgSvgCache=new Map();
 export function diagnosticEcgSvg(v){
  if(v?.kind!=='ecg'||diagnosticEcgSample(v.pattern,v.hr,0,'I')===null)return '';
  const cacheKey=v.pattern+':'+v.hr;
  if(ecgSvgCache.has(cacheKey))return ecgSvgCache.get(cacheKey);
+ if(supplemental(v.pattern)){const svg=supplementalSvg(v);if(ecgSvgCache.size>=16)ecgSvgCache.delete(ecgSvgCache.keys().next().value);ecgSvgCache.set(cacheKey,svg);return svg;}
  const scale=25,gain=10;
  const beat=(t,lead)=>diagnosticEcgSample(v.pattern,v.hr,t,lead);
  const trace=(lead,start,duration,x,y)=>{

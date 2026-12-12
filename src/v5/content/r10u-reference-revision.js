@@ -1,6 +1,8 @@
 // Apply the extracted, authored study records to the existing native V2 case.
 // Preserve executable metadata from the modular base (e.g. treatment gates)
 // when the offline reference does not encode it. Never import a second engine.
+import {R10U_PROFILES} from './packs/r10u-profiles.js';
+import {installR10UProfile} from './r10u-profile.js';
 import {applyR10UStudyRevision} from './r10u-study-revision.js';
 export function referenceStudyRevision(base,reference){
  if(!reference||reference.id!==base.id)throw Error('Missing R10U study reference '+base.id);
@@ -23,5 +25,5 @@ export function referenceStudyRevision(base,reference){
   row.aliases=row.aliases.filter(a=>!componentTerms.has(norm(a))||norm(a)===norm(row.label));
   if(!row.aliases.length)row.aliases=[row.label];
  }
- return c;
+ return installR10UProfile(c,R10U_PROFILES[c.id]);
 }

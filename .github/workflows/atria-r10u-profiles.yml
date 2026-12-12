@@ -1,0 +1,24 @@
+name: ATRIA R10U admission profiles and diagnostic ECG
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - 'src/v5/content/r10u-profile.js'
+      - 'src/v5/content/packs/r10u-profiles.js'
+      - 'src/v5/clinical/guard-session.js'
+      - 'src/v5/ui/diagnostic-visuals.js'
+      - 'src/v5/server/r10u-profile.test.js'
+      - '.github/workflows/atria-r10u-profiles.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native-profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/v5/server/r10u-profile.test.js src/v5/server/r10u-ten-content.test.js src/v5/server/r10u-release.test.js src/v5/clinical/study-visual-snapshot.test.js
