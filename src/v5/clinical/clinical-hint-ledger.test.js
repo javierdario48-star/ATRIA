@@ -77,3 +77,31 @@ test('shared financial beneficiaries are authoritative, frozen at display and ne
  assert.equal(recovered.count('a'),1);assert.equal(recovered.count('b'),0,
   'old checkpoints contain no evidence of another doctor participation at display');
 });
+
+test('R10U general and specific hint charge only the highest tier per key, survive recovery and cannot bypass the first level',()=>{
+ let l=createClinicalHintLedger(binding);
+ const detail={...hint,level:2,text:'Instrucción específica.'};
+ const general={...hint,level:1,text:'Orientación general.'};
+ const upgrade={level:2,expectedKey:hint.key,verify:true};
+ assert.equal(l.request(request('prepare',upgrade),detail).status,'rejected');
+ assert.equal(reveal(l,binding,general).hintPenaltyPercent,5);
+ const p=l.request(request('prepare',upgrade),detail);
+ assert.equal(p.status,'verified');assert.equal(l.penalty('a'),5);
+ const display=request('displayed',{...upgrade,offerId:p.offerId});
+ const receipt=l.request(display,detail);
+ assert.equal(receipt.hintCount,1);assert.equal(receipt.hintPenaltyPercent,20);
+ assert.deepEqual(l.request(display,detail),receipt);
+ assert.equal(reveal(l,binding,general).hintPenaltyPercent,20);
+ l=createClinicalHintLedger(binding,l.checkpoint());
+ assert.equal(l.penalty('a'),20);assert.equal(l.penalty('b'),0);
+ assert.equal(reveal(l,binding,{...general,key:'next'}).hintPenaltyPercent,25);
+});
+test('R10U upgrade in cooperative guard uses actual beneficiary history',()=>{
+ let active=['a','b'];const l=createClinicalHintLedger({...binding,activeParticipants:()=>active});
+ reveal(l,binding,{...hint,level:1});active=['a','c'];
+ const detail={...hint,level:2};
+ const p=l.request(request('prepare',{verify:true,level:2,expectedKey:hint.key}),detail);
+ assert.equal(p.status,'verified');
+ l.request(request('displayed',{offerId:p.offerId,level:2,expectedKey:hint.key}),detail);
+ assert.equal(l.penalty('a'),20);assert.equal(l.penalty('b'),5);assert.equal(l.penalty('c'),20);
+});
