@@ -1,3 +1,4 @@
+import {isImmutableClinicalDefinition,freezeClinicalDefinition} from '../content/clinical-content.js';
 import {buildStudyCatalog,resolveStudyById,materializeStudy,studyTurnaroundMinutes}
  from '../../clinical/study-registry.js';
 import {isPhysicianExamStudy} from './exam-contract.js';
@@ -103,15 +104,24 @@ function currentStudyResult(definition,c,p,atNativeMinute,initial){
 
 // The caller owns the clinical clock and the authoritative patient objects.
 // This service only requests/results existing studies; it has no drug writer.
-export function createStudyService(cases,checkpoint=null){
+const staticStudyDefinitions=new WeakMap();
+function compileStudyDefinitions(cases){
  if(!Array.isArray(cases)||cases.some(c=>!identity(c?.id)||!Array.isArray(c.studies))||
     new Set(cases.map(c=>c.id)).size!==cases.length)throw Error('valid unique study cases required');
+ const immutable=isImmutableClinicalDefinition(cases);
+ if(immutable&&staticStudyDefinitions.has(cases))return staticStudyDefinitions.get(cases);
  const definitions=copy(cases),byCase=new Map(definitions.map(c=>[c.id,c]));
  // New V5 study timings are isolated here. Never mutate the legacy V4 registry.
  const localTiming=new Map(definitions.flatMap(c=>(c.studies||[])
   .filter(s=>String(s.id).startsWith('g_')&&Number.isFinite(s.delay)&&s.delay>=5&&s.delay<=1440)
   .map(s=>[s.id,s.delay])));
- const catalog=appendR10UProtocols(v2SupplementalCatalog(buildStudyCatalog(definitions),definitions),definitions).filter(s=>!isPhysicianExamStudy(s.id)),events=new Map(copy(checkpoint?.events??[]));
+ const catalog=appendR10UProtocols(v2SupplementalCatalog(buildStudyCatalog(definitions),definitions),definitions).filter(s=>!isPhysicianExamStudy(s.id));
+ const compiled={byCase,localTiming,catalog};
+ if(immutable){freezeClinicalDefinition(definitions);freezeClinicalDefinition(catalog);staticStudyDefinitions.set(cases,compiled);}
+ return compiled;
+}
+export function createStudyService(cases,checkpoint=null){
+ const {byCase,localTiming,catalog}=compileStudyDefinitions(cases),events=new Map(copy(checkpoint?.events??[]));
  const patientValid=p=>identity(p?.uid)&&byCase.has(p.caseId)&&Array.isArray(p.orders);
  const rejected=(p,eventId,reason)=>({status:'rejected',patientUid:p?.uid??null,eventId:eventId??null,reason});
  const turnaround=definition=>localTiming.get(definition.id)??studyTurnaroundMinutes(definition);

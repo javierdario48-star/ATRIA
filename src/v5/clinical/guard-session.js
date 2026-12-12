@@ -1,3 +1,4 @@
+import {freezeClinicalDefinition,isImmutableClinicalDefinition} from '../content/clinical-content.js';
 import {bindR10UProfile} from '../content/r10u-profile.js';
 import {tierClinicalHint} from './clinical-hint-tiers.js';
 import {createClinicalHintLedger} from './clinical-hint-ledger.js';
@@ -60,6 +61,24 @@ const routeReason={
  'unsafe-compound-order':'Orden combinada no ejecutada: al menos una dosis, vía o intervención no está validada. Corregí la indicación completa.'
 };
 
+// Cache static, immutable compilation by catalog identity, case and authored
+// profile. Admission UID, checkpoint, progression and receipts are never cached.
+const staticDefinitions=new WeakMap();
+function guardDefinitions(content,caseData,profile){
+ const compile=()=>{
+  const cases=profile?content.cases.map(c=>c.id===caseData.id?caseData:c):content.cases;
+  const pharmacology=createCasePharmacology({cases,therapies:content.therapies});
+  return {cases,pharmacology};
+ };
+ if(!isImmutableClinicalDefinition(content))return compile();
+ let definitions=staticDefinitions.get(content);
+ if(!definitions){definitions=new Map();staticDefinitions.set(content,definitions);}
+ const key=caseData.id+':'+(profile?.id??'base');
+ let value=definitions.get(key);
+ if(!value){value=compile();freezeClinicalDefinition(value.cases);definitions.set(key,value);}
+ return value;
+}
+
 /** Local authoritative clinical composition. C1 studies and C2 native CIRR
  * care mutate the same owned patient through one port; UI never mutates it.
  */
@@ -71,7 +90,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  const memberNames=new Map(members.map(x=>[x.id,String(x.name||x.id).slice(0,32)]));
  const baseCase=content.cases.find(c=>c.id===patient.caseId);if(!baseCase)throw Error('unknown patient case');
  const {caseData,profile:caseProfile}=bindR10UProfile(baseCase,patient.uid,checkpoint);
- const sessionCases=caseProfile?content.cases.map(c=>c.id===caseData.id?caseData:c):content.cases;
+ const definitions=guardDefinitions(content,caseData,caseProfile),sessionCases=definitions.cases;
  const executor=clinicalExecutorFor(caseData);
  if(checkpoint&&(checkpoint.schemaVersion!==1||checkpoint.modelVersion!=='atria-clinical-c5b-1'||
   checkpoint.roomId!==roomId||checkpoint.mode!==mode||checkpoint.actorId!==actorId||
@@ -111,7 +130,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  // Every case inherits the validated global formulary (including cases that
  // do not yet have an active clinical executor). This is a PURE interpreter,
  // not a replacement for the native APP/CIRR physiological owner.
- const pharmacology=createCasePharmacology({cases:sessionCases,therapies:content.therapies});
+ const pharmacology=definitions.pharmacology;
  const factory={cirr:createCirrCare,app:createAppCare,peritonitis:createPeritonitisCare,
    cholangitis:createCholangitisCare,chole:createCholeCare,panc:createPancCare,
    additional:createAdditionalCaseCare}[executor];
@@ -122,7 +141,12 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   for(const k of Object.keys(nativePatient))delete nativePatient[k];Object.assign(nativePatient,copy(checkpoint.patient));
   nativePatient.behavior??=copy(resolvedPatient.behavior);
  }
- const studies=createStudyService(sessionCases,checkpoint?.studies),studyOrdering=studyOrderVocabulary(studies.catalog(),caseData.studies);
+ const studies=createStudyService(sessionCases,checkpoint?.studies);
+ const studyOrdering=definitions.studyOrdering??studyOrderVocabulary(studies.catalog(),caseData.studies);
+ if(isImmutableClinicalDefinition(content)&&!definitions.studyOrdering){
+  // Resolver closures own only the authored static data. No per-room state.
+  definitions.studyOrdering=freezeClinicalDefinition(studyOrdering);
+ }
  const orderedStudies=studyOrdering.catalog;
  const labels=new Map([...content.therapies,...caseData.interventions,...orderedStudies].map(s=>[s.id,s.label])),pendingStudyRequests=new Map(),pendingNurseJobs=new Map(),waitingForAccess=new Map();
  if(checkpoint){
@@ -700,7 +724,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
     }
     results.push(copy(result));
    }
-   publishReadiness();return results;
+   if(results.length)publishReadiness();return results;
   },
   // Minimal read-only projection for 30Hz ECG paint; never clone room events or
   // recalculate closure from the presentation loop. Authority owns all writes.

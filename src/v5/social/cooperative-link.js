@@ -141,15 +141,23 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   }
   onSocial();
  }
- async function pollRoom(now){
+ function retireUnavailableRoom(error,active){
+  if(!active()||![403,404].includes(error.status))return;
+  const wasActive=!!room;nextRoomEpoch();room=null;desiredRoomId=null;savedRoom=null;resetCommitDelivery();
+  try{storage.removeItem(ROOM_KEY);}catch{}for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();if(wasActive)onClose();
+ }
+ async function pollRoom(now,durable=false){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
   await connect();if(!active()||!(room||savedRoom))return;
   const id=room?.id||savedRoom;
-  let latest;try{latest=await api('rooms/'+id+'/messages?after=0',undefined,false,{background:true});}
-  catch(error){if(!active())return;if(![403,404].includes(error.status))return;
-   const wasActive=!!room;nextRoomEpoch();room=null;desiredRoomId=null;savedRoom=null;resetCommitDelivery();try{storage.removeItem(ROOM_KEY);}catch{}for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();if(wasActive)onClose();return;}
-  if(!active())return;
-  setRoom(latest.room);
+  // Active durable rooms already receive authenticated membership with the
+  // incremental speech poll. Only recovery/legacy needs a second room GET.
+  if(!durable||!room){
+   let latest;try{latest=await api('rooms/'+id+'/messages?after=0',undefined,false,{background:true});}
+   catch(error){retireUnavailableRoom(error,active);return;}
+   if(!active())return;
+   setRoom(latest.room);
+  }
   if(!active()||!room)return;
   const host=room.hostUserId===user.id;
   const remotes=host?room.members.filter(x=>x.userId!==user.id):room.members.filter(x=>x.userId===room.hostUserId);
@@ -176,6 +184,9 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    p??=peer(member,host);
    if(host)await p.link.start();
    if(!active())return;
+   // Established host channels do not need to download the same SDP/ICE.
+   // A new remote motion session or failed link still renegotiates above.
+   if(durable&&host&&p.link.state()==='open'){await p.link.maintain();continue;}
    const result=await api('?signal='+(host?'answer':'offer')+'&toPeer='+encodeURIComponent(peerId)+'&fromPeer='+encodeURIComponent(member.peerId),undefined,true,{background:true});
    const value=result.signal;
    if(!active())return;
@@ -193,11 +204,14 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   for(const [id,p] of peers)if(!remotes.some(x=>x.userId===id)){p.link.dispose();peers.delete(id);recovery.forget(id);}
   if(!disposed)onSocial();
  }
- async function pollRoomSpeech(){
+ async function pollRoomSpeech(durable=false){
   const epoch=roomEpoch,id=room?.id;
   if(disposed||!id)return;
-  const value=await api('rooms/'+id+'/messages?after='+roomSpeechCursor,undefined,false,{background:true});
-  if(disposed||roomEpoch!==epoch||room?.id!==id)return;
+  const active=()=>!disposed&&roomEpoch===epoch&&room?.id===id;
+  let value;try{value=await api('rooms/'+id+'/messages?after='+roomSpeechCursor,undefined,false,{background:true});}
+  catch(error){if(durable)retireUnavailableRoom(error,active);return;}
+  if(!active())return;
+  if(durable&&value.room?.id===id&&JSON.stringify(value.room)!==JSON.stringify(room))setRoom(value.room);
   for(const entry of value.messages||[]){
    if(!Number.isSafeInteger(entry.sequence)||entry.sequence<=roomSpeechCursor)continue;
    roomSpeechCursor=entry.sequence;
@@ -314,11 +328,11 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    }
    if(room&&!busySpeech&&now>=nextSpeechPoll){
     nextSpeechPoll=now+(durable?2500:320);
-    const pending=pollRoomSpeech().catch(()=>{}).finally(()=>{if(busySpeech===pending)busySpeech=null;});busySpeech=pending;
+    const pending=pollRoomSpeech(durable).catch(()=>{}).finally(()=>{if(busySpeech===pending)busySpeech=null;});busySpeech=pending;
    }
    if((room||savedRoom)&&!busyRoom&&now>=nextRoomPoll){
     nextRoomPoll=now+(durable?8000:1000);
-    const pending=pollRoom(now).catch(()=>{}).finally(()=>{if(busyRoom===pending)busyRoom=null;});busyRoom=pending;
+    const pending=pollRoom(now,durable).catch(()=>{}).finally(()=>{if(busyRoom===pending)busyRoom=null;});busyRoom=pending;
    }
   },
   send(id,packet){return !!room&&(peers.get(id)?.link.send({...packet,roomId:room.id})??false);},

@@ -3,6 +3,17 @@ export function clinicalActorId(clientKey){
  if(typeof clientKey!=='string'||!/^[-a-zA-Z0-9]{32,120}$/.test(clientKey))throw Error('invalid recovery credential');
  return 'qa_'+createHash('sha256').update('atria-preview:'+clientKey).digest('hex').slice(0,30);
 }
+// The authorized view is evaluated first. Only the exact, already supplied
+// static study catalogue may be omitted on the wire; never omit patient state,
+// account, reward, acknowledgement or access validation.
+function wireView(result,account,knownCatalog){
+ const response={...result,...(account?{account}:{})};
+ if(!Array.isArray(result.catalog))return response;
+ const catalogVersion=createHash('sha256').update(JSON.stringify(result.catalog)).digest('hex');
+ response.catalogVersion=catalogVersion;
+ if(knownCatalog===catalogVersion){delete response.catalog;response.catalogUnchanged=true;}
+ return response;
+}
 const statusFor={forbidden:403,'42501':403,missing:404,exists:409,busy:409,fenced:409,incompatible:409,invalid:400};
 /** The transport verifies initial social invitation once. Thereafter the
  * durable roster and possession of the existing device secret suffice, even
@@ -31,13 +42,13 @@ export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=(
     const result=await authority.bootstrap({roomId:room.id,caseId:body.caseId,guardSelection:room.guardSelection??body.guardSelection??null,actorId,hostId:room.hostUserId,
      mode:room.mode,members:await Promise.all(room.members.map(x=>memberProfile({id:x.userId,name:x.name})))});
     const account=await afterTransact({identity,roomId:room.id,result,action:'start'});
-    return {status:200,body:{...result,...(account?{account}:{})}};
+    return {status:200,body:wireView(result,account,body.knownCatalog)};
    }
    if(body.action==='observe'){
     await beforeTransact({identity,roomId:body.roomId,action:'observe'});
     const result=await authority.observe({roomId:body.roomId,actorId,targetPatientUid:body.targetPatientUid??null});
     const account=await afterTransact({identity,roomId:body.roomId,result,action:'observe'});
-    return {status:200,body:{...result,...(account?{account}:{})}};
+    return {status:200,body:wireView(result,account,body.knownCatalog)};
    }
    if(body.action!=='sync')return {status:400,body:{error:'invalid clinical operation'}};
    await beforeTransact({identity,roomId:body.roomId,action:'sync'});
@@ -46,7 +57,7 @@ export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=(
     typing:body.typing??null,confirmation:body.confirmation??null,hintRequest:body.hintRequest??null,
     shiftRequest:body.shiftRequest??null});
    const account=await afterTransact({identity,roomId:body.roomId,result,action:'sync'});
-   return {status:200,body:{...result,...(account?{account}:{})}};
+   return {status:200,body:wireView(result,account,body.knownCatalog)};
   }catch(error){
    if(!statusFor[error.code])try{onUnavailable(error,body.action);}catch{/* diagnostics cannot publish or retry a clinical effect */}
    return {status:statusFor[error.code]??503,body:{error:statusFor[error.code]?error.message:'private-durable-clinical-store-unavailable',code:error.code??'unavailable'}};

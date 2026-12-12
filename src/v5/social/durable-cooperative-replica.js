@@ -103,16 +103,24 @@ export function createDurableCooperativeReplica({
   if(caller)signals.push(caller);
   const signal=AbortSignal.any(signals);
   try{
+   const known=typeof current?.catalogVersion==='string'&&Array.isArray(current.catalog)?
+    {version:current.catalogVersion,catalog:current.catalog}:null;
    const token=authorization(),options={method:'POST',cache:'no-store',signal,
     headers:{'Content-Type':'application/json',...(token?{Authorization:token}:{})},
-    body:JSON.stringify({action,clientKey,roomId,...extra,...(actorId?{expectedActorId:actorId}:{})})};
+    body:JSON.stringify({action,clientKey,roomId,...extra,...(known?{knownCatalog:known.version}:{}),...(actorId?{expectedActorId:actorId}:{})})};
    for(let attempt=0;;attempt++){
     signal.throwIfAborted();
     const response=await awaitAbortable(window.fetch('/api/clinical',options),signal);
     let value;
     try{value=await awaitAbortable(response.json(),signal);}
     catch(error){signal.throwIfAborted();if(response.ok)throw error;value={};}
-    if(response.ok)return value;
+    if(response.ok){
+     if(value.catalogUnchanged===true){
+      if(!known||value.catalogVersion!==known.version)throw Error('invalid clinical catalogue response');
+      value.catalog=clone(known.catalog);delete value.catalogUnchanged;
+     }
+     return value;
+    }
     const error=Object.assign(Error(value?.error||'clinical-'+response.status),
      {status:response.status,code:value?.code||'unavailable'});
     const delay=RECOVERY_CAS_BACKOFF_MS[Math.min(attempt,RECOVERY_CAS_BACKOFF_MS.length-1)];
@@ -226,7 +234,10 @@ export function createDurableCooperativeReplica({
    // Movement is visible through the existing room-scoped social presence,
    // so preserve the proven 900ms clinical cadence and avoid write contention.
    const active=moving||!current||queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
-   if(disposed||inflight||now-lastPoll<(active?900:1800))return;
+   const patient=current?.clinical?.patient;
+   const clinicalWork=patient?.orders?.some(x=>x.status==='pending')||patient?.pendingTreatments?.length||
+    patient?.administrationLog?.some(x=>x.status==='administering')||current?.spatial?.nurses?.some(x=>x.journeyId);
+   if(disposed||inflight||now-lastPoll<(active?900:clinicalWork?1800:2400))return;
    lastPoll=now;synchronize().catch(()=>{/* retain pending events for next frame */});
   },
   post(envelope){

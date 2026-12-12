@@ -49,3 +49,17 @@ export const previousClinicalContents=content=>previousContents.get(content)||[]
 export function retainPreviousClinicalContents(content,additional){
  previousContents.set(content,[...previousClinicalContents(content),...additional]);return content;
 }
+
+// Only source-owned, recursively immutable definitions may enter runtime caches.
+// Mutable fixtures and newly authored content continue to compile normally.
+const immutableDefinitions=new WeakSet();
+export function freezeClinicalDefinition(value){
+ if(!value||typeof value!=='object'||immutableDefinitions.has(value))return value;
+ for(const child of Object.values(value))freezeClinicalDefinition(child);
+ Object.freeze(value);immutableDefinitions.add(value);return value;
+}
+export const isImmutableClinicalDefinition=value=>immutableDefinitions.has(value);
+export function freezeServerClinicalContent(content){
+ for(const revision of [content,...previousClinicalContents(content)])freezeClinicalDefinition(revision);
+ return content;
+}

@@ -1,7 +1,7 @@
 import {createWorld} from '../app/world.js';
 import {createGuardSession} from './guard-session.js';
 import {clinicalExecutorFor,playableClinicalCaseIds} from '../content/clinical-cases.js';
-import {previousClinicalContents} from '../content/clinical-content.js';
+import {previousClinicalContents,isImmutableClinicalDefinition} from '../content/clinical-content.js';
 import {createShiftFlow,receptionAcuity} from './shift-flow.js';
 import {outcomeId} from '../social/cooperative-lifecycle.js';
 import {resolveGuardSelection,guardCaseSequence,guardScopeMultiplier} from './guard-selection-policy.js';
@@ -11,9 +11,12 @@ import {createGuardCommunication} from './guard-communication.js';
 export const CLINICAL_RUNTIME_VERSION='atria-guard-runtime-1';
 const STEP=1/60;
 const clone=x=>structuredClone(x);
+const hashes=new WeakMap();
 export async function clinicalContentHash(content){
+ if(isImmutableClinicalDefinition(content)&&hashes.has(content))return hashes.get(content);
  const bytes=new TextEncoder().encode(JSON.stringify(content));
- return [...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(x=>x.toString(16).padStart(2,'0')).join('');
+ if(isImmutableClinicalDefinition(content))hashes.set(content,hash);return hash;
 }
 /** One world, nurse dispatcher and shift clock; one original native clinical
  * session per patient. Only the existing durable CAS owner can mutate them. */
