@@ -46,6 +46,7 @@ export function createDurableCooperativeReplica({
  const key='atria.v5.durable.pending:'+roomId;
  let disposed=false,current=null,epoch=-1,lastPoll=-Infinity,inflight=null,queuedMotion=null,queuedClaim=null,queuedMotionSequence=null,latestMotionSequence=0,typing=null,lastTyping=null,confirmation=null,confirmationKey=null;
  let observing=null,observationVersion=0,observeAgain=false,desiredFocus=null;
+ let lastSuccessfulSync=-Infinity;
  const patientViews=new Map(),controllers=new Set(),pending=new Map(),pendingHints=new Map(),pendingShifts=new Map();
  const shiftStorageKey=key+':shift-controls';
  const saveShifts=()=>{try{storage?.setItem(shiftStorageKey,JSON.stringify([...pendingShifts.values()].map(x=>x.request)));}catch{}};
@@ -195,6 +196,8 @@ export function createDurableCooperativeReplica({
     if(disposed)return null;
     signal?.throwIfAborted();
     accept(response);
+    const receivedAt=window.performance?.now?.();
+    if(Number.isFinite(receivedAt))lastSuccessfulSync=receivedAt;
     // Do not discard motion on a recovering response: the server did not
     // admit new commands, movement or confirmations during catch-up.
     if(!response.recovering){
@@ -251,11 +254,25 @@ export function createDurableCooperativeReplica({
    // Physiological advancement and CAS writes are NOT a sprite transport.
    // Movement is visible through the existing room-scoped social presence,
    // so preserve the proven 900ms clinical cadence and avoid write contention.
-   const active=moving||!current||queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
+   const active=moving||!current||current.recovering||queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
    const patient=current?.clinical?.patient;
    const clinicalWork=patient?.orders?.some(x=>x.status==='pending')||patient?.pendingTreatments?.length||
     patient?.administrationLog?.some(x=>x.status==='administering')||current?.spatial?.nurses?.some(x=>x.journeyId);
-   if(disposed||inflight||now-lastPoll<(active?900:clinicalWork?1800:2400))return;
+   // The native spatial view always puts the host first. Only a known
+   // cooperative colleague with no local work uses the longer fallback.
+   // Notices still trigger immediate authorized observations. If the host
+   // disconnects, every colleague continues to advance the same server clock.
+   // Competitive, personal, unknown-role and recovering clients keep the
+   // existing cadence; no additional client-side physiological clock.
+   const doctors=current?.spatial?.doctors;
+   const passiveColleague=current?.clinical?.room?.mode==='coop'&&typeof actorId==='string'&&
+    doctors?.length>1&&typeof doctors[0]?.id==='string'&&doctors[0].id!==actorId&&doctors.some(d=>d.id===actorId);
+   const cadence=active?900:clinicalWork?1800:passiveColleague?3600:2400;
+   // An immediate command sync already fetched the full authorized view;
+   // do not follow it with another purely passive poll. This does not
+   // change the active motion/command/recovery lane or its retry cadence.
+   const last=active||clinicalWork?lastPoll:Math.max(lastPoll,lastSuccessfulSync);
+   if(disposed||inflight||now-last<cadence)return;
    lastPoll=now;synchronize().catch(()=>{/* retain pending events for next frame */});
   },
   post(envelope){
