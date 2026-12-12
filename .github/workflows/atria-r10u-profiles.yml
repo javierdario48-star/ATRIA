@@ -20,6 +20,7 @@ on:
       - 'src/v5/ui/study-presentation-cache*'
       - 'src/v5/server/r10u-profile.test.js'
       - 'src/v5/server/r10u-ten-content.test.js'
+      - 'src/v5/server/r10u-safety.test.js'
       - '.github/workflows/atria-r10u-profiles.yml'
   workflow_dispatch:
 permissions:
@@ -33,4 +34,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test src/v5/server/r10u-protocol.test.js src/v5/server/r10u-profile.test.js src/v5/server/r10u-acquisition.test.js src/v5/server/r10u-ten-content.test.js src/v5/server/r10u-release.test.js src/v5/clinical/study-visual-snapshot.test.js src/v5/ui/study-presentation-cache.test.js
+      - run: node --test src/v5/server/r10u-safety.test.js src/v5/server/r10u-protocol.test.js src/v5/server/r10u-profile.test.js src/v5/server/r10u-acquisition.test.js src/v5/server/r10u-ten-content.test.js src/v5/server/r10u-release.test.js src/v5/clinical/study-visual-snapshot.test.js src/v5/ui/study-presentation-cache.test.js

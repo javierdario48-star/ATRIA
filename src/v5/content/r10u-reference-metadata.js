@@ -29,6 +29,10 @@ export function applyR10UReferenceMetadata(base){
  if(extremities[c.id])c.physicalExam={...c.physicalExam,extremities:extremities[c.id]};
  c.studyPartialCoverage={...c.studyPartialCoverage,peri_rx:partial};
  if(!['VARIX-001','RESP-07'].includes(c.id))c.opening=c.variation.openings[0];
+ if(c.id==='CARD-01'){
+  c.clinicalPolicy.procedureDisposition={procedureId:'coronary_reperfusion',transferDestination:'procedimiento',completedDestination:'uti'};
+  c.interventions=c.interventions.map(i=>i.id==='coronary_reperfusion'?{...i,label:'Angioplastia coronaria urgente'}:i);
+ }
  if(c.id==='RESP-01')c.studies=c.studies.map(s=>s.id==='ldh'?{...s,gameHours:35/60}:s);
  return c;
 }

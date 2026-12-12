@@ -16,6 +16,7 @@ import {createCholangitisCare} from './cholangitis-care.js';
 import {createCholeCare} from './chole-care.js';
 import {createPancCare,createAdditionalCaseCare,ADDITIONAL_CASE_DISPOSITIONS} from './additional-case-care.js';
 import {createProgressionLedger} from './progression.js';
+import {procedureDispositionBlock,completedProcedureDisposition} from './procedure-disposition.js';
 import {assertMatchingClinicalReceipt} from './receipts.js';
 import {createGuardClock} from './guard-clock.js';
 import {treatmentProgress} from './treatment-progress.js';
@@ -195,6 +196,8 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
     return {status:'executed',patientUid,eventId,receipt:{eventId,actorId,patientUid,kind:intent.kind,id:intent.id,assessment,message}};
    }
    if(intent.kind==='case.close'){
+    const block=procedureDispositionBlock(nativePatient,caseData,clock.nativeMinute,intent.id);
+    if(block)return {status:'rejected',patientUid,eventId,reason:block.reason,receipt:{patientUid,eventId,decision:'REJECTED_PREPARATION_INCOMPLETE',reasonCode:block.reason,message:block.message}};
     const rule=clinicalClosureRule(caseData);
     // Any physician can attempt discharge or formal observation at any time.
     // Reprimand unsafe dispositions; do not end or reset the encounter.
@@ -347,6 +350,8 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   time:()=>clock.clinicalMinute,emit:(event,snapshot)=>onChange(copy(event),copy(snapshot))});
  function closureReadiness(destination){
   const out=care?.readiness(destination);if(!out)return null;
+  const block=procedureDispositionBlock(nativePatient,caseData,clock.nativeMinute,destination);
+  if(block){out.ready=false;out.action=null;out.choices=[];out.missing.push(block.message);}
   if(destination!=='alta'&&nursingWorkPending()){
    out.ready=false;out.action=null;out.choices=[];
    out.missing.push('Esperar la ejecución o resolución de las tareas físicas de enfermería pendientes.');
@@ -354,7 +359,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   return out;
  }
  function currentChecklist(){
-  const destination=hintDestination(nativePatient,caseData,closureReadiness),assessment=closureReadiness(destination);
+  const destination=completedProcedureDisposition(nativePatient,caseData,clock.nativeMinute)||hintDestination(nativePatient,caseData,closureReadiness),assessment=closureReadiness(destination);
   return {destination,assessment,requirements:clinicalHintRequirements(nativePatient,caseData,assessment,destination)};
  }
  function eligibleDestinations(){

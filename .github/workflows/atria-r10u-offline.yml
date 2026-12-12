@@ -5,6 +5,8 @@ on:
     paths:
       - 'scripts/build-v5-solo-compact.mjs'
       - 'src/v5/ui/offline-team-lab-view.js'
+      - 'src/v5/content/r10u-reference-metadata.js'
+      - 'src/v5/clinical/procedure-disposition.js'
       - 'qa/v5/r10u-offline-browser.mjs'
       - '.github/workflows/atria-r10u-offline.yml'
   workflow_dispatch:

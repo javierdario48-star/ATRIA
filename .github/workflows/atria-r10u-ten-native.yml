@@ -4,6 +4,7 @@ on:
     branches: [atria-5.0-r10u-online-integration]
     paths:
       - 'qa/v5/certify-r10u-ten.mjs'
+      - 'qa/v5/certify-r10u-adverse.mjs'
       - 'src/v5/content/**'
       - 'src/v5/clinical/**'
       - 'src/v5/core/**'
@@ -29,9 +30,15 @@ jobs:
         run: node qa/v5/certify-r10u-ten.mjs
         env:
           ATRIA_CASE_ID: ${{ matrix.case-id }}
+      - name: Run adverse trajectories using the native authority
+        run: node qa/v5/certify-r10u-adverse.mjs
+        env:
+          ATRIA_CASE_ID: ${{ matrix.case-id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: r10u-native-${{ matrix.case-id }}
-          path: qa/v5-r10u-ten-matrix/
+          path: |
+            qa/v5-r10u-ten-matrix/
+            qa/v5-r10u-adverse/
           retention-days: 7
