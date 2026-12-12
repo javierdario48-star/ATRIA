@@ -110,7 +110,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    onMessage:packet=>{if(!disposed&&peers.get(entry.id)===entry&&room?.id===entry.roomId&&packet.roomId===entry.roomId&&room.members.some(x=>x.userId===entry.id))receivePacket(entry.id,packet);}});
   peers.set(member.userId,entry);return entry;
  }
- async function pollPresence(now,pose,cadence=260){
+ async function pollPresence(now,pose,cadence=260,combined=false){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
   await connect();if(!active())return;
   const guard=pose.phase==='guard',scope=guard?'guard:'+String(pose.roomId||''):'';
@@ -121,17 +121,27 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   }
   // Never hold the next spatial packet behind directory reads or invitations.
   // Both lanes use the original authenticated API and existing RAF; no new timer.
-  await api('',{presence:{peerId,motionSession,motionEpoch,pageEpoch,motionAt:window.performance.now(),sentAt:Date.now(),
+  const reply=await api('',{presence:{peerId,motionSession,motionEpoch,pageEpoch,motionAt:window.performance.now(),sentAt:Date.now(),
+   ...(combined?{includeDirectory:true}:{}),
    motionCadence:cadence,x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,
    walkPhase:pose.walkPhase,level:pose.level,color:socialAppearance(profile.scrubColor,profile.sex),
    phase:pose.phase,roomId:pose.roomId||'',seq:++presenceSequence}},true,{background:true});
+  if(!active()||!combined)return;
+  try{
+   if(reply.directory){applyDirectory(reply.directory);onSocial();}
+   else await pollRoster(now);
+   if(active())markTransport('roster',true);
+  }catch{if(active())markTransport('roster',false);}
+ }
+ function applyDirectory(social){
+  roster=social.players||[];wardPlayers=social.wardPlayers||[];lobbyMessages=social.messages||[];
  }
  async function pollRoster(now){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
   await connect();if(!active())return;
   const roomId=room?.id||savedRoom;
   const social=await api('lobby?after=0'+(roomId?'&roomId='+encodeURIComponent(roomId):''),undefined,false,{background:true});if(!active())return;
-  roster=social.players||[];wardPlayers=social.wardPlayers||[];lobbyMessages=social.messages||[];
+  applyDirectory(social);
   if(!room&&!savedRoom&&now-lastContactsAt>=780){
    const me=await api('me',undefined,false,{background:true});if(!active())return;
    if(me.account)onAccount(me.account);
@@ -308,6 +318,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
+   const combined=durable&&!!room&&pose.roomId===room.id&&!pose.moving;
    const presenceCadence=durable?(pose.moving?1000:5000):260;
    const rosterCadence=durable?(pose.moving?1000:5000):260;
    if(durable&&pose.moving){nextPoll=Math.min(nextPoll,now+1000);nextRosterPoll=Math.min(nextRosterPoll,now+1000);}
@@ -318,10 +329,10 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    // driven by the existing RAF (no added timers or transport stack).
    if(!busy&&now>=nextPoll){
     nextPoll=now+presenceCadence;
-    const pending=pollPresence(now,pose,presenceCadence).then(()=>{if(epoch===roomEpoch)markTransport('presence',true);},
+    const pending=pollPresence(now,pose,presenceCadence,combined).then(()=>{if(epoch===roomEpoch)markTransport('presence',true);},
      ()=>{if(epoch===roomEpoch)markTransport('presence',false);}).finally(()=>{if(busy===pending)busy=null;});busy=pending;
    }
-   if(!busyRoster&&now>=nextRosterPoll){
+   if(!combined&&!busyRoster&&now>=nextRosterPoll){
     nextRosterPoll=now+rosterCadence;
     const pending=pollRoster(now).then(()=>{if(epoch===roomEpoch)markTransport('roster',true);},
      ()=>{if(epoch===roomEpoch)markTransport('roster',false);}).finally(()=>{if(busyRoster===pending)busyRoster=null;});busyRoster=pending;

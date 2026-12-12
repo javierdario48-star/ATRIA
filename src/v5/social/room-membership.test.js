@@ -63,3 +63,16 @@ test('an explicit host departure promotes an accepted member and fences the form
  assert.equal((await api.route({path:path+'/messages',headers:host.headers})).status,403);
  assert.equal((await api.route({...join,headers:host.headers})).status,403);
 });
+
+test('combined stationary presence returns only the authenticated ward directory',async()=>{
+ const api=fixture(),[host,guest,outsider]=await Promise.all(['Host','Guest','Other'].map(name=>register(api,name)));
+ const room=(await api.route({method:'POST',path:'rooms',headers:host.headers,body:{mode:'coop',invitees:[guest.user.id],peerId:'host-peer'}})).body.room;
+ await api.route({method:'POST',path:'rooms/join',headers:guest.headers,body:{roomId:room.id,peerId:'guest-peer'}});
+ const publish=(u,peerId,x)=>api.signalRoute({method:'POST',headers:u.headers,body:{presence:{peerId,motionSession:peerId+'-session',motionEpoch:1,seq:1,x,y:700,phase:'guard',roomId:room.id,includeDirectory:true}}});
+ await publish(guest,'guest-peer',401);
+ const reply=await publish(host,'host-peer',402);assert.equal(reply.status,200);
+ assert(reply.body.directory.wardPlayers.some(p=>p.userId===guest.user.id&&p.x===401));
+ const denied=await publish(outsider,'other-peer',403);assert.equal(denied.body.directory,undefined);
+ const publicReply=await api.route({method:'GET',path:'lobby',headers:outsider.headers,query:{roomId:room.id}});
+ assert(!publicReply.body.wardPlayers?.some(p=>p.userId===guest.user.id));
+});

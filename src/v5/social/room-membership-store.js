@@ -121,6 +121,14 @@ export function createV5QaSocialServer(storage,options){
   try{response=await (presence?publishPresenceSerially(storage,request,run):run());}
   catch(error){if(error===stalePresenceWrite)return {status:200,body:{ok:true,stale:true}};throw error;}
   if(response.body.players)response.body=await projectPresence(response.body);
+  // Return the independently membership-filtered directory for idle wards.
+  if(presence?.includeDirectory===true&&scope.phase==='guard'&&scope.wardId&&response.status===200&&!response.body.stale){
+   const room=await memberRoom(request.headers,scope.wardId);
+   if(room){
+    const directory=await legacy.route({method:'GET',path:'lobby',headers:request.headers,query:{after:0}});
+    if(directory.status===200)response.body.directory=await projectPresence(directory.body,room);
+   }
+  }
   return response;
  }
  return {...legacy,readPlayerProfile,currentPresence,signalRoute,async route(request,scope){
