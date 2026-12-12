@@ -41,7 +41,8 @@ test('R10U dialogue content preserves authored variation and directed history',(
  for(const c of cases){
   assert.equal(c.variation.openings.length,3,c.id);
   assert.equal(c.variation.personalities.length,4,c.id);
-  assert(c.mentorHistory.onset||c.mentorHistory.bleeding,c.id);
+  assert(Object.keys(c.mentorHistory).length>=2,c.id);
+  assert(Object.values(c.mentorHistory).every(h=>typeof h==='string'&&h.startsWith('Pregunta')),c.id);
  }
  const card=cases.find(c=>c.id==='CARD-01');
  assert.match(card.intents.find(i=>i.id==='onset').answers[0],/Hace 70 minutos/);
