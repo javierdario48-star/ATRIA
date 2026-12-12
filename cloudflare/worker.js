@@ -1,7 +1,7 @@
 import {DurableObject} from 'cloudflare:workers';
 import {createSqlCache} from './cache.js';
 import {createBetaServer} from './server.js';
-import {betaConfigured,isSameOrigin,json} from './http.js';
+import {betaConfigured,betaConfigChecks,isSameOrigin,json} from './http.js';
 import {gateConfigured,gatePage,sessionId,readInvite,codeMatches,issueSession} from './access.js';
 import {createBudget,limitedResponse} from './budget.js';
 
@@ -45,7 +45,11 @@ export class AtriaSocial extends DurableObject {
 export default {
   async fetch(request,env){
     const path=new URL(request.url).pathname;
-    if(path==='/api/health')return json(200,{service:'atria-cloudflare-beta',configured:ready(env),storage:'postgres-cas',transport:'http',accessProtected:gateConfigured(env)});
+    if(path==='/api/health'){
+      const health={service:'atria-cloudflare-beta',configured:ready(env),storage:'postgres-cas',transport:'http',accessProtected:gateConfigured(env)};
+      if(new URL(request.url).searchParams.get('details')==='1')health.checks=betaConfigChecks(env);
+      return json(200,health);
+    }
     if(ENTRY.has(path)){
       if(!gateConfigured(env)&&env.ATRIA_CLOUDFLARE_BETA_ENABLED==='1')return unavailable();
       if(gateConfigured(env)&&!sessionId(request,env))return gatePage();
