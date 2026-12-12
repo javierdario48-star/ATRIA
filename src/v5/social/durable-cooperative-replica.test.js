@@ -478,3 +478,48 @@ test('differential clinical blocks reconstruct request-local base while changed 
   assert.deepEqual(requests.map(r=>r.knownFields['clinical.room']),[undefined,'room-a','room-a','room-b']);
  }finally{client.dispose();}
 });
+
+function passiveCadenceFixture({actorId='colleague',mode='coop',work=false,recovering=false}={}){
+ let now=0,epoch=0;const sent=[];
+ const client=createDurableCooperativeReplica({roomId,clientKey,actorId,window:{
+  performance:{now:()=>now},async fetch(_url,options){
+   const body=JSON.parse(options.body);sent.push(body);
+   return {ok:true,json:async()=>({epoch:++epoch,recovering,clinical:{room:{roomId,mode},
+    patient:{uid:'P',orders:work?[{status:'pending'}]:[]}},
+    spatial:{doctors:[{id:'host'},{id:'colleague'}],nurses:[]},
+    acknowledgements:(body.commands||[]).map(c=>({commandId:c.id,status:'received'}))})};
+  }
+ }});
+ return {client,sent,async at(t,pose={}){now=t;client.maintain(t,pose);await client.flush();},setTime:t=>{now=t;}};
+}
+test('passive cooperative colleague keeps bounded HTTP fallback and coalesces fresh command sync',async()=>{
+ const f=passiveCadenceFixture(),c=f.client;
+ try{
+  await c.sync();await f.at(3599);assert.equal(f.sent.length,1);
+  await f.at(3600);assert.equal(f.sent.length,2,'fallback survives a silent or disconnected host');
+  f.setTime(5000);const ack=await c.post({id:'urgent',text:'Enfermera monitor'});
+  assert.equal(ack.commandId,'urgent');await c.flush();assert.equal(f.sent.length,3);
+  await f.at(7199);assert.equal(f.sent.length,3,'fresh command already fetched the view');
+  await f.at(8600);assert.equal(f.sent.length,4);
+  c.motion([12,24],1);await f.at(9500,{moving:true});assert.equal(f.sent.length,5);
+  assert.deepEqual(f.sent.at(-1).motion,[12,24]);
+ }finally{c.dispose();}
+});
+for(const [label,options,cadence] of [
+ ['host',{actorId:'host'},2400],['competitive',{mode:'competitive'},2400],
+ ['unknown role',{actorId:'unknown'},2400]
+])test('passive fallback does not slow '+label,async()=>{
+ const f=passiveCadenceFixture(options),c=f.client;
+ try{await c.sync();await f.at(cadence-1);assert.equal(f.sent.length,1);
+  await f.at(cadence);assert.equal(f.sent.length,2);
+ }finally{c.dispose();}
+});
+for(const [label,options,cadence] of [
+ ['clinical work',{work:true},1800],['recovery',{recovering:true},900]
+])test('fast lane stays active for '+label,async()=>{
+ const f=passiveCadenceFixture(options),c=f.client;
+ try{await c.sync();await f.at(0);const count=f.sent.length;
+  await f.at(cadence-1);assert.equal(f.sent.length,count);
+  await f.at(cadence);assert.equal(f.sent.length,count+1);
+ }finally{c.dispose();}
+});
