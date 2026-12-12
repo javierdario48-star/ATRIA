@@ -6,7 +6,8 @@ import {createV5QaSocialServer} from '../../src/v5/social/room-membership-store.
 import {isSignalingEndpoint} from '../../src/v5/social/social-route-policy.js';
 import {createSqliteGuardStore} from './sqlite-guard-store.mjs';
 import {createDurableGuardAuthority} from '../../src/v5/server/durable-guard-authority.js';
-import {clinicalContent} from '../../src/v5/server/content.js';
+import {clinicalContent,createServerClinicalContent} from '../../src/v5/server/content.js';
+import {R10U_STAGING_RELEASE} from '../../src/v5/content/clinical-release.js';
 import {localV2Content} from './local-v2-content.mjs';
 import {createClinicalHttp,clinicalActorId} from '../../src/v5/server/clinical-http.js';
 import {publicAccount} from '../../src/v5/server/account-gateway.js';
@@ -17,7 +18,8 @@ import {observeRtcBrowser} from './rtc-diagnostics.mjs';
 import {COLLIDING_BROWSER_CLIENTS} from './presence-collision-fixture.mjs';
 
 export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now(),
- listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false}={}){
+ listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false,r10u=false}={}){
+ if(r10u&&(!durable||localV2))throw Error('R10U QA needs isolated durable authority');
  if(localV2&&(!durable||accounts))throw Error('V2 local QA requires temporary durable store without accounts');
  const rtcDiagnostics=process.env.V5_QA_RTC_TRACE==='1',signalTrace=new Map();
  const collisionKeys=process.env.V5_QA_COLLIDING_CLIENTS==='1'?COLLIDING_BROWSER_CLIENTS:null;
@@ -29,9 +31,11 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  const recordRequest=entry=>{requests.push(entry);if(!launchBrowser&&requests.length>20000)requests.splice(0,1000);};
  const records=new Map(),social=accounts?.legacy||createV5QaSocialServer({get:async k=>records.get(k),set:async(k,v)=>records.set(k,structuredClone(v)),delete:async k=>records.delete(k)});
  const durableDir=durable?mkdtempSync(path.join(tmpdir(),'atria-durable-browser-')):null;
- const store=durable?createSqliteGuardStore(path.join(durableDir,'guards.sqlite')):null;
+ const rawStore=durable?createSqliteGuardStore(path.join(durableDir,'guards.sqlite')):null;
+ const persistence={reads:0,attempts:0,writes:0,conflicts:0,serializedBytes:0};
+ const store=rawStore?{...rawStore,async read(id){persistence.reads++;return rawStore.read(id);},async compareAndSwap(id,etag,value){persistence.attempts++;const result=await rawStore.compareAndSwap(id,etag,value);if(result){persistence.writes++;persistence.serializedBytes+=Buffer.byteLength(JSON.stringify(value));}else persistence.conflicts++;return result;}}:null;
  const readContent=name=>JSON.parse(readFileSync(new URL('../../src/v5/content/'+name+'.json',import.meta.url),'utf8'));
- const content=durable?(localV2?localV2Content():clinicalContent):null;
+ const content=durable?(localV2?localV2Content():r10u?createServerClinicalContent({release:R10U_STAGING_RELEASE}):clinicalContent):null;
  if(durable&&accounts)accounts.bindGuardStore(store);
  function clinicalRouteFor(identity){return createClinicalHttp({
   authority:createDurableGuardAuthority({store:identity?accounts.scopedGuardStore(identity):store,content,now}),
@@ -74,6 +78,12 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  const server=createServer(async(req,res)=>{
   try{
    const url=new URL(req.url,'http://localhost'),pathname=decodeURIComponent(url.pathname);
+   if(r10u&&pathname==='/src/v5/app/main.js'){
+    const original=readFileSync(path.join(root,'src/v5/app/main.js'),'utf8');
+    const needle='loadContent(undefined,abort.signal)';if(!original.includes(needle))throw Error('QA bootstrap contract changed');
+    const body=original.replace(needle,'loadContent(undefined,abort.signal,{release:'+JSON.stringify(R10U_STAGING_RELEASE)+'})');
+    recordRequest({path:pathname,status:200});res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'});res.end(body);return;
+   }
    if(localV2&&(pathname==='/__qa/v2-cases.json'||pathname==='/src/v5/app/main.js')){
     const json=pathname.endsWith('.json');
     const body=json?JSON.stringify(content.cases):readFileSync(new URL('./local-v2-bootstrap.js',import.meta.url));
@@ -95,7 +105,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
      pathname.startsWith('/api/account/')&&accounts?await accounts.gate.route(input):
      pathname==='/api/account/session'?{status:200,body:{account:null,enabled:false}}:
      (isSignalingEndpoint({path:input.path,route:input.query.route})?await (accounts?.gate||social).signalRoute(input):await (accounts?.gate||social).route(input));
-    recordRequest({path:pathname,status:response.status,startedAt,finishedAt:Date.now(),
+    recordRequest({path:pathname,status:response.status,startedAt,finishedAt:Date.now(),requestBytes:Buffer.byteLength(raw),responseBytes:Buffer.byteLength(JSON.stringify(response.body)),
      ...(pathname==='/api/clinical'?{action:input.body.action,epoch:response.body?.epoch}: {})});
     if(rtcDiagnostics&&(input.body.signal||input.query.signal)){
      const value=input.body.signal||response.body.signal,description=value?.description,
@@ -127,7 +137,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
   return rtcDiagnostics?observeRtcBrowser(browser):browser;};
  let browser=null;
  try{if(launchBrowser)browser=await launch();}catch(error){await new Promise(r=>server.close(r));store?.close();if(durableDir)rmSync(durableDir,{recursive:true,force:true});throw error;}
- return {browser,devices,requests,newBrowser:launchBrowser?launch:undefined,url:'http://'+listenHost+':'+server.address().port,
+ return {browser,devices,requests,persistence:()=>({...persistence}),newBrowser:launchBrowser?launch:undefined,url:'http://'+listenHost+':'+server.address().port,
   // Read-only QA evidence and an injected server clock never write a clinical
   // checkpoint or move a doctor. The real runtime alone advances its state.
   readGuard:async roomId=>(await store?.read(roomId))?.value??null,

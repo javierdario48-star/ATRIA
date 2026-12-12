@@ -1,0 +1,35 @@
+name: ATRIA R10U isolated graphical multiplayer and traffic
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - 'qa/v5/r10u-multiplayer-browser.mjs'
+      - '.github/workflows/atria-r10u-multiplayer.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  graphical:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        players: [2,3,4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/atria-browser" --no-save --ignore-scripts playwright@1.58.2
+      - run: node qa/v5/r10u-multiplayer-browser.mjs
+        env:
+          R10U_PLAYERS: ${{ matrix.players }}
+          PLAYWRIGHT_MODULE_PATH: ${{ runner.temp }}/atria-browser/node_modules/playwright
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r10u-graphical-${{ matrix.players }}
+          path: qa/r10u-browser-results/
