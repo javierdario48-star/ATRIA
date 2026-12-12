@@ -1,0 +1,77 @@
+name: ATRIA Cloudflare runtime smoke
+on:
+  push:
+    branches: [atria-5.0-cloudflare-beta]
+    paths:
+      - 'cloudflare/**'
+      - 'wrangler.jsonc'
+      - 'src/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/atria-cloudflare-runtime.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atria-cloudflare-runtime
+  cancel-in-progress: true
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/atria-5.0-cloudflare-beta'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      CI: 'true'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build:v5
+      - name: Start actual local workerd and exercise public HTTP boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx --yes wrangler@4.173.1 dev --local --ip 127.0.0.1 --port 8787 --var ATRIA_CLOUDFLARE_BETA_ENABLED:0 > /tmp/atria-worker.log 2>&1 &
+          WORKER_PID=$!
+          trap 'kill "$WORKER_PID" 2>/dev/null || true; cat /tmp/atria-worker.log' EXIT
+          for i in $(seq 1 60); do
+            if curl --max-time 2 -fsS http://127.0.0.1:8787/api/health >/tmp/atria-health.json; then break; fi
+            sleep 2
+          done
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          const base='http://127.0.0.1:8787';
+          const health=await fetch(base+'/api/health');
+          assert.equal(health.status,200);
+          assert.equal(health.headers.get('cache-control'),'private, no-store');
+          assert.deepEqual(await health.json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http'});
+          console.log('PASS: worker runtime health and API disabled by default');
+          const page=await fetch(base+'/');
+          assert.equal(page.status,200);
+          assert.match(page.headers.get('content-type'),/text\/html/);
+          const html=await page.text();
+          assert.match(html,/<title>ATRIA 5\.0/);
+          assert.match(html,/src\/v5\/app\/main\.js/);
+          console.log('PASS: static game document and entry reference');
+          const module=await fetch(base+'/src/v5/app/main.js');
+          assert.equal(module.status,200);
+          assert.match(module.headers.get('content-type'),/javascript/);
+          assert.ok((await module.text()).length>100);
+          console.log('PASS: game ES module served');
+          const api=await fetch(base+'/api/clinical',{method:'POST',body:'{}'});
+          assert.equal(api.status,503);
+          assert.match(api.headers.get('content-type'),/application\/json/);
+          assert.deepEqual(await api.json(),{error:'ATRIA beta not configured'});
+          console.log('PASS: unconfigured clinical API fails closed');
+          const cross=await fetch(base+'/api/lobby-sync',{method:'POST',headers:{origin:'https://untrusted.example'},body:'{}'});
+          assert.equal(cross.status,403);
+          console.log('PASS: cross-origin API requests rejected');
+          const unknown=await fetch(base+'/api/not-a-real-route');
+          assert.equal(unknown.status,503);
+          assert.match(unknown.headers.get('content-type'),/application\/json/);
+          console.log('PASS: unknown API routes never fall through to static game');
+          NODE
