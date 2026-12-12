@@ -182,3 +182,22 @@ test('legacy presence route cannot forge an account level or appearance',async()
  const r=await f.request('lobby/state',{peerId:'peer-device-a',motionSession:'motion-a',motionEpoch:1,seq:1,level:999,color:'female-pink'},{cookie:cookie(a)});
  assert.equal(r.status,200);const p=(await f.legacy.roster())[0];assert.equal(p.level,1);assert.equal(p.color,'navy');
 });
+
+test('verified social bridge suppresses identical writes but never reuses a missing token or logged-out session',async()=>{
+ const f=fixture(),login=await register(f,'medico_cache','Médico Cache');
+ const headers={cookie:cookie(login)},identity=await f.gate.authenticate(headers),actor=identity.actorId;
+ const writes=[],old=f.storage.set;
+ f.storage.set=async(k,v,opts)=>{writes.push(k);return old(k,v,opts);};
+ const first=await f.gate.socialHeaders(identity);
+ for(let i=0;i<6;i++)assert.deepEqual(await f.gate.socialHeaders(await f.gate.authenticate(headers)),first);
+ assert.equal(writes.filter(k=>k==='qa-v1:user:'+actor).length,0);
+ // The fixture may expose only its storage methods, not internal keys.
+ // Derive the exact existing bridge key from the authenticated account.
+ const {createHash}=await import('node:crypto');
+ const bridge='qa-v1:token:'+createHash('sha256').update(identity.account.social_token).digest('hex');
+ await f.storage.delete(bridge);await f.gate.socialHeaders(await f.gate.authenticate(headers));
+ assert.equal(await f.storage.get(bridge),actor);
+ assert.equal(writes.filter(k=>k==='qa-v1:user:'+actor).length,1);
+ await f.request('account/logout',{},headers);
+ assert.equal((await f.request('me',undefined,headers)).status,401);
+});

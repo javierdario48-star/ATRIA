@@ -43,6 +43,8 @@ function appearance(body,previous={}){
  * bridge token never leaves the server or authenticates a browser. */
 export function createAccountGateway({backend,legacy,storage}){
  const publisherTTL=604800;
+ // Write suppression only: never cache session verification or controller rights.
+ const bridgeProjections=new Map();
  async function claimPublisher(identity){
   const publisher={sessionId:identity.sessionId,nonce:randomUUID()};
   await storage.set(presencePublisherKey(identity.actorId),publisher,{ttl:publisherTTL});return publisher;
@@ -88,10 +90,16 @@ export function createAccountGateway({backend,legacy,storage}){
  }
  async function socialHeaders(identity){
   const a=identity.account,token=a.social_token;
-  await Promise.all([
-   storage.set('qa-v1:token:'+createHash('sha256').update(token).digest('hex'),a.actor_id,{ttl:60}),
-   storage.set('qa-v1:user:'+a.actor_id,{id:a.actor_id,handle:publicAccount(a).username,name:a.name,createdAt:a.created_at})
-  ]);
+  const key='qa-v1:token:'+createHash('sha256').update(token).digest('hex');
+  const projection={id:a.actor_id,handle:publicAccount(a).username,name:a.name,createdAt:a.created_at};
+  const fingerprint=JSON.stringify(projection),now=Date.now(),prior=bridgeProjections.get(key);
+  // Require the actual token mapping even on a memo hit. A missing or
+  // changed mapping is refreshed only from the just-verified identity.
+  if(prior?.fingerprint===fingerprint&&prior.until>now&&await storage.get(key)===a.actor_id)
+   return {authorization:'Bearer '+token};
+  await Promise.all([storage.set(key,a.actor_id,{ttl:60}),storage.set('qa-v1:user:'+a.actor_id,projection)]);
+  bridgeProjections.delete(key);bridgeProjections.set(key,{fingerprint,until:now+15000});
+  if(bridgeProjections.size>128)bridgeProjections.delete(bridgeProjections.keys().next().value);
   return {authorization:'Bearer '+token};
  }
  async function resolve(request){

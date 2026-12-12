@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {attachCreditedCaseReward} from './clinical-reward.js';
+import {attachCreditedCaseReward,settleClinicalAccount} from './clinical-reward.js';
 
 test('credits and displays the exact persisted amount after applying the guard selection factor',async()=>{
  const claim={closed:true,actorId:'a',patientUid:'p',eventId:'end',xp:93,baseXP:133,hintCount:6,hintPenaltyPercent:30,
@@ -55,4 +55,21 @@ test('competitive scores show the credited amount for each owner without exposin
  }};
  await attachCreditedCaseReward(clinical,backend,'b','room');
  assert.deepEqual(outcomes.map(({xp,creditStatus})=>[xp,creditStatus]),[[192,'credited'],[0,'pending']]);
+});
+
+test('confirmed receipt memo avoids repeated reads without masking missing/new claims or changed accounts',async()=>{
+ let reads=0,awards=0,rows=[{patient_uid:'p',event_id:'end',kind:'clinical.closure',xp_delta:73}];
+ const backend={creditedGuardReceipts:async()=>{reads++;return structuredClone(rows);},award:async()=>{awards++;},byAuth:async()=>({xp:73})};
+ const identity={actorId:'a',account:{auth_user_id:'auth-a',xp:73}};
+ const claim=(uid,eventId)=>({kind:'clinical.closure',actorId:'a',patientUid:uid,eventId,closed:true,xp:73});
+ const first=claim('p','end'),next=claim('q','end2');
+ const result=(claims,readOnly=false)=>({readOnly,claims:claims.map((c,i)=>[i,c]),clinical:{caseReward:{...claims.at(-1)},shift:{outcomes:claims.map(c=>({patientUid:c.patientUid,closed:true}))}}});
+ for(let i=0;i<8;i++){const r=result([first]);await settleClinicalAccount(r,backend,identity,'room');assert.equal(r.clinical.caseReward.creditStatus,'credited');assert.equal(r.clinical.caseReward.xp,73);}
+ assert.equal(reads,1);assert.equal(awards,0);
+ const pending=result([first,next]);await settleClinicalAccount(pending,backend,identity,'room');assert.equal(pending.clinical.caseReward.creditStatus,'pending');assert.equal(awards,1);
+ rows.push({patient_uid:'q',event_id:'end2',kind:'clinical.closure',xp_delta:40});
+ const confirmed=result([first,next],true);await settleClinicalAccount(confirmed,backend,identity,'room');assert.equal(confirmed.clinical.caseReward.xp,40);
+ assert.equal(confirmed.clinical.caseReward.creditStatus,'credited');assert.equal(awards,1);
+ const count=reads;await settleClinicalAccount(result([first,next],true),backend,{...identity,account:{...identity.account,xp:999}},'room');assert.equal(reads,count);
+ const other=result([first],true);await settleClinicalAccount(other,backend,identity,'other-room');assert.equal(reads,count+1);
 });

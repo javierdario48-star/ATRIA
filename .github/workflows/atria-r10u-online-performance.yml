@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [atria-5.0-r10u-online-integration]
-    paths: ['.github/workflows/atria-r10u-online-performance.yml', 'src/v5/social/cooperative-link.js', 'src/v5/social/room-membership-store.js', 'src/v5/server/durable-guard-authority.js', 'src/v5/server/clinical-http.js', 'src/v5/social/durable-cooperative-replica.js', 'qa/v5/r10u-full-guard-benchmark.mjs']
+    paths: ['.github/workflows/atria-r10u-online-performance.yml', 'src/v5/social/cooperative-link.js', 'src/v5/social/room-membership-store.js', 'src/v5/server/durable-guard-authority.js', 'src/v5/server/account-gateway.js', 'src/v5/server/clinical-reward.js', 'src/v5/server/clinical-http.js', 'src/v5/social/durable-cooperative-replica.js', 'qa/v5/r10u-full-guard-benchmark.mjs']
 permissions:
   contents: read
 jobs:
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test src/v5/server/clinical-http.test.js src/v5/server/r10u-profile.test.js src/v5/social/durable-cooperative-replica.test.js src/v5/social/cooperative-link.test.js src/v5/social/room-membership.test.js src/v5/server/clinical-observation.test.js
+      - run: node --test src/v5/server/clinical-http.test.js src/v5/server/r10u-profile.test.js src/v5/social/durable-cooperative-replica.test.js src/v5/social/cooperative-link.test.js src/v5/social/room-membership.test.js src/v5/server/clinical-observation.test.js src/v5/server/account-gateway.test.js src/v5/server/clinical-reward.test.js
   real-time:
     runs-on: ubuntu-latest
     timeout-minutes: 5
