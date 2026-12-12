@@ -1,9 +1,9 @@
 import {createAccountGateway} from '../../src/v5/server/account-gateway.js';
 import {createV5QaSocialServer} from '../../src/v5/social/room-membership-store.js';
-export function accountGatewayFixture(){
+export function accountGatewayFixture({socialOptions}={}){
  const canonical=x=>String(x).normalize('NFKD').replace(/\p{M}/gu,'').trim().replace(/\s+/g,' ').toLowerCase();
  const data=new Map(),storage={get:async k=>data.get(k),set:async(k,v)=>data.set(k,structuredClone(v)),delete:async k=>data.delete(k)};
- const legacy=createV5QaSocialServer(storage),rows=new Map(),sessions=new Map(),released=new Set();let serial=0,guardStore=null;
+ const legacy=createV5QaSocialServer(storage,socialOptions),rows=new Map(),sessions=new Map(),released=new Set();let serial=0,guardStore=null;
  const sessionActive=(account,sessionId)=>!!account&&[...sessions.values()].some(session=>session.userId===account.auth_user_id&&session.sessionId===sessionId);
  const member=(value,actorId)=>value?.runtime?.members?.some(row=>row.id===actorId);
  const releaseKey=(actorId,roomId)=>JSON.stringify([actorId,roomId]);
