@@ -1,4 +1,4 @@
-import {studyEvidenceId,patientStudyOrders,requiredStudySeries} from './study-evidence.js';
+import {studyEvidenceId,patientStudyOrders,requiredStudySeries,projectStudyEvidence} from './study-evidence.js';
 // Policy-based cases use the existing disposition/quality contract. This is a
 // read-only adapter over native receipts; it owns neither closure nor XP.
 import {csClosureQuality487} from '../../clinical/case-completion-487.js';
@@ -55,7 +55,7 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
  if (!patient || patient.patientDied || patient.caseEnded)
   return {caseId, ready: false, missing: ['Atención finalizada.'], action: null};
  const minute = nativeMinute(patient), examined = actualExaminations(patient), requiredExams = rule.requiredExams || [];
- const rows = completedStudies(patient, caseData, minute), studies = new Set(rows.map(row => studyEvidenceId(caseData,row.id)));
+ const rows = completedStudies(patient, caseData, minute), studies = projectStudyEvidence(caseData,rows.map(row => studyEvidenceId(caseData,row.id)));
  const treatmentIds = [...new Set((patient.treatments || []).map(row => row.id))];
  const confirmed = treatmentIds.map(id => currentClinicalTreatment(patient, id, minute,
   row=>nativeMedicationDoseFraction(row,caseData)>=1))
@@ -171,6 +171,7 @@ export function evaluateClinicalPolicyDisposition(patient, caseData, destination
   ])]:caseData.keyInterventions||[];
  // A declared alternative, equivalent, or relevant optional study is not waste.
  const relevantStudyIds=new Set([...keyStudies,...requiredStudies,...(rule.study||[]).flat(),...(rule.relevantStudies||[])].map(id=>studyEvidenceId(caseData,id)));
+ for(const [parent,children] of Object.entries(caseData.studyPanelCoverage||{}))if(relevantStudyIds.has(parent))for(const child of children)relevantStudyIds.add(child);
  const extraStudyIds=rows.filter(row=>!relevantStudyIds.has(studyEvidenceId(caseData,row.id))).map(row=>row.id);
  const qualityInput = {caseId, diagnosis: patient.diagnosis, acceptedDiagnoses: caseData.dx,
   historyAnswered, historyRelevant: caseData.requiredHistory || [], vitalsKnown: !!vitalsKnown, examDone: !!examDone,

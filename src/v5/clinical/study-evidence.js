@@ -77,3 +77,23 @@ export function patientStudyOrders(patient,status,caseData){
    })&&order.series.readyAtMinute===order.samples.at(-1).readyAtMinute;
  });
 }
+
+// A complete set of independent valid receipts may satisfy a panel rule.
+// Never synthesize a report, and never credit an incomplete subset.
+export function projectStudyEvidence(caseData,ids){
+ const out=new Set(ids);
+ for(const [parent,children] of Object.entries(caseData?.studyPanelCoverage||{})){
+  if(children.length&&children.every(id=>out.has(id)))out.add(parent);
+ }
+ return out;
+}
+export function patientStudyEvidence(patient,status,caseData){
+ const rows=patientStudyOrders(patient,status,caseData);
+ const valid=caseData?.r10uStudyRevision?rows.filter(r=>typeof r.sourceEventId==='string'&&r.sourceEventId&&
+  (status!=='done'||typeof r.result==='string'&&r.result.trim())):rows;
+ const ids=valid.map(r=>studyEvidenceId(caseData,r.id));
+ if(status==='done')return projectStudyEvidence(caseData,ids);
+ if(!caseData?.studyPanelCoverage)return new Set(ids);
+ const done=patientStudyEvidence(patient,'done',caseData),all=projectStudyEvidence(caseData,[...done,...ids]);
+ return new Set([...all].filter(id=>!done.has(id)));
+}

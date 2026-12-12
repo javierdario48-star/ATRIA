@@ -237,7 +237,16 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
   if(highSensitivity.test(word)&&!hasHighSensitivity)return 'study-method-unavailable';
   return null;
  };
+ // Exact authored protocol terms outrank unrelated legacy panel aliases.
+ const explicitProtocols=native.filter(s=>s.v2ProtocolContext);
+ const exactProtocol=word=>{
+  const exact=explicitProtocols.filter(s=>normalizeStudyOrder(s.label)===word);
+  const matches=exact.length?exact:explicitProtocols.filter(s=>(s.aliases||[]).some(a=>normalizeStudyOrder(a)===word));
+  return matches.length===1?matches[0]:null;
+ };
  const resolveWord=(word,raw=word)=>{
+  const local=exactProtocol(word);
+  if(local&&!isTroponinStudy(local)&&!isAngioCt(local))return {study:local,command:word};
   const requests=studyCollectionRequests(raw);
   if(requests.length){
    const issue=studyIssue(word,raw);if(issue)return {error:issue};

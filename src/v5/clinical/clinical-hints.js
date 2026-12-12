@@ -10,7 +10,7 @@ import {nativeTreatmentDefinition,preflightNativeMedicine,nativeMedicationDoseFr
 import {physicianExaminationsPerformed} from './diagnostic-evidence.js';
 import {antimicrobialRegimens487} from './antimicrobial-regimens-487.js';
 import {clinicalTransferContinuation,unrescuedTransferReactions} from './transfer-continuation.js';
-import {patientStudyOrders,studyEvidenceId} from './study-evidence.js';
+import {patientStudyEvidence} from './study-evidence.js';
 
 // A manifested complication outranks routine closure steps. The safety adapter
 // already supplies its authored rescue IDs; this selector only ranks controls.
@@ -46,8 +46,7 @@ export function selectClinicalHint({patient:p,caseData:c,requirements=[],content
   t.patientUid===p.uid&&t.sourceEventId&&t.action!=='stop'))done.add(t.id);
  if(p.venousAccessCount>0)done.add('iv');
  if(p.procedures?.monitor?.connected)done.add('monitor');
- const studies=new Set(patientStudyOrders(p,'done',c).map(x=>studyEvidenceId(c,x.id))),
-  requested=new Set(patientStudyOrders(p,'pending',c).map(x=>studyEvidenceId(c,x.id)));
+ const studies=patientStudyEvidence(p,'done',c),requested=patientStudyEvidence(p,'pending',c);
  const blocking=clinicalTransferContinuation(p,c,destination,minute).pendingBlockers.length||p.hintPendingActions?.length||p.pendingConsults?.length;
  const severity=clinicalAcuity(p.liveVitals,{rhythm:p.ecg?.rhythm}),v=p.liveVitals||{},
   shock=v.sys<90||(v.sys+2*v.dia)/3<65,hypoxemia=v.spo2<90;

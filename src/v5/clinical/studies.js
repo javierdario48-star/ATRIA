@@ -186,8 +186,9 @@ export function createStudyService(cases,checkpoint=null){
     bound=source||prior?.sourceEventId&&patient.orders.find(o=>sourceOf(o,prior.sourceEventId)),
     sampleMinute=atNativeMinute??(minute(patient.policyState?.nativeMinute)?patient.policyState.nativeMinute:atMinute),
     matching=patient.orders.filter(o=>o.patientUid===patient.uid&&studyEvidenceId(caseDef,o.id)===evidenceId),
-    baselineOnly=repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic),
+    baselineOnly=repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic||caseDef.r10uStudyRevision&&!native.dynamic),
     outdated=baselineOnly&&!native.requiresCompletedTreatments?.length&&pleuralBaselineOutdated(native,caseDef,patient,sampleMinute);
+   if(caseDef.studyOrderGroups?.[evidenceId])return rejected(patient,eventId,'study-panel-requires-components');
    if(series&&(!caseDef.clinicalPolicy||!authoredTroponinSeries(native)))return rejected(patient,eventId,'study-series-unavailable');
    if((quantity!==undefined||additional)&&!collection)return rejected(patient,eventId,'study-quantity-unavailable');
    if(control&&(!repeatable||collection||series))return rejected(patient,eventId,'invalid-study-request');
@@ -215,7 +216,7 @@ export function createStudyService(cases,checkpoint=null){
    if(native?.requiresCompletedTreatments?.some(id=>!confirmedClinicalTreatment(patient,id,sampleMinute)))
     return rejected(patient,eventId,'study-requires-completed-treatment');
    events.set(eventId,{fingerprint});
-   const study=resolveStudyById(id,caseDef,catalog);
+   const study=native??resolveStudyById(id,caseDef,catalog);
    if(!study||!native&&id!=='troponina'&&isTroponinStudy(study))return rejected(patient,eventId,'unknown-study');
    const definition=materializeStudy(native||study,caseDef);
    const requestedCount=quantity??collection?.requiredCount,
@@ -225,7 +226,7 @@ export function createStudyService(cases,checkpoint=null){
      ...(control?{control:true}:{})};
    // A known but unmodeled control has a terminal request record, with no
    // specimen time or report. A pending baseline still matures on its own.
-   const supplemental=!native?v2SupplementalResult(caseDef,id):null;
+   const supplemental=!native&&!caseDef.r10uStudyRevision?v2SupplementalResult(caseDef,id):null;
    // Explicit visual rules are case-authored coverage, not an unmodeled report.
    const fallbackVisual=!native&&['electrocardiograma','rx_torax'].includes(id)?captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:definition.result,eventId}):null;
    const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native&&!supplemental&&!fallbackVisual?.visual;
@@ -237,7 +238,7 @@ export function createStudyService(cases,checkpoint=null){
     sampledAtNativeMinute:sampleMinute,
     resultSource:definition.nativeResult?'native':'universal-fallback',
     nativeResult:definition.nativeResult,universalFallback:definition.universalFallback,
-    status:'pending',readyAtMinute:atMinute+turnaround(definition),
+    status:'pending',readyAtMinute:atMinute+(caseDef.r10uStudyRevision&&native?native.delay:turnaround(definition)),
     ...(collection?{collection:{unit:collection.unit,requestedCount,collectedCount:0,status:'pending',
      microbiologyStatus:'pending',explicitQuantity:quantity!==undefined,additional,
      collectedAtMinute:null,collectedAtNativeMinute:null}}:{})};

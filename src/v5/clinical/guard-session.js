@@ -336,7 +336,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
   authenticate:token=>token===credentials?{id:actorId,roomId}:authenticate?.(token)??null,clinicalPort:port,
   resolveSpeechContext:({envelope,actorId:requestActor})=>({...resolveContext({actorId:requestActor,targetPatientUid:envelope.targetPatientUid}),clinicalEvaluation:!!care,
    ...(care&&nursing?{venousAccessCount:nativePatient.venousAccessCount??0,pendingIV:[...pendingNurseJobs.values()].some(j=>j.intent.kind==='procedure.request'&&j.intent.id==='iv'),defaultDoses:content.defaultDoses}:{}),
-   studies:orderedStudies,studyOrdering,caseData,therapies:content.therapies,interventions:caseData.interventions,
+   studies:orderedStudies,studyOrdering,caseData,studyOrders:nativePatient.orders,therapies:content.therapies,interventions:caseData.interventions,
     surgicalConsultDone:!!nativePatient.consults?.some(x=>x.id==='cirugia'&&x.status==='done'&&x.accepted),
     consultServices:[...new Set(Object.values(caseData.clinicalPolicy?.closure?.consult||{}).flat())],
    validateClinicalBatch}),

@@ -9,7 +9,15 @@ const nurseAddress=/^(?:enfermera|enfermero|enfermeria)\b|(?:\b(?:enfermera|enfe
 const vegaAddress=/^(?:(?:dr|doctor)\.?\s*)?vega\b/i;
 const clean=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 
+import {expandStudyGroupIntents} from '../clinical/study-batches.js';
 export function routeWardSpeech(text,context={}){
+ const parsed=routeWardSpeechRaw(text,context);
+ if(parsed.error||!context.caseData?.studyOrderGroups)return parsed;
+ const intents=expandStudyGroupIntents(context.caseData,parsed.intents,context.studyOrders,parsed.patientUid);
+ const error=intents.length>12?'too-many-actions':intents.length>1&&context.validateClinicalBatch?.(intents);
+ return {...parsed,intents:error?[]:intents,...(error?{error}:{})};
+}
+function routeWardSpeechRaw(text,context={}){
  const original=String(text??'').trim();
  if(!original||original.length>500)return {recipient:'none',patientUid:null,intents:[],error:'invalid-text'};
  const normalized=clean(original);
