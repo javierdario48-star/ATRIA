@@ -668,12 +668,11 @@ export async function createApplication({document,window,content,signal,offline=
   if(seenGuardMessages.has(key)||
     !canHearWardDoctor(world.snapshot(),userId,social.state().user?.id,world.navigation))return;
   seenGuardMessages.add(key);
-  // Room speech can animate a nearby speaker. Only the authenticated
-  // clinical stream and this doctor's pending queue enter the transcript.
+  // Audible room speech is presentation only, not a clinical receipt.
   const speaker=social.state().room?.members.find(m=>m.userId===userId);
-   freeWardSpeech.record({id:key,name:speaker?.name||'Médico',text});
-   world.showGuardMessage(userId,text,window.performance.now());
-   renderGuardCommunication();
+  freeWardSpeech.record({id:key,name:speaker?.name||'Médico',text});
+  world.showGuardMessage(userId,text,window.performance.now());
+  renderGuardCommunication();
  }
  function renderGuardCommunication(){
   if(!guardSession)return;

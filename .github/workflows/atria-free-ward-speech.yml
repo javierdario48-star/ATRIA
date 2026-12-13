@@ -1,0 +1,27 @@
+name: ATRIA free ward speech gate
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration, atria-5.0-cloudflare-beta]
+    paths:
+      - '.github/workflows/atria-free-ward-speech.yml'
+      - 'src/v5/app/application.js'
+      - 'src/v5/app/patient-selection*'
+      - 'src/v5/ui/guard-chat-view*'
+      - 'src/v5/ui/guard-conversation-presenter.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ward-speech:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check src/v5/app/application.js
+      - run: node --test src/v5/app/patient-selection.test.js src/v5/ui/guard-chat-view.test.js
+      - run: npm run build:v5
