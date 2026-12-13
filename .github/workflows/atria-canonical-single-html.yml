@@ -1,0 +1,30 @@
+name: ATRIA canonical single HTML
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration, atria-5.0-cloudflare-beta]
+    paths:
+      - 'scripts/build-offline.mjs'
+      - 'scripts/offline-bootstrap.js'
+      - 'src/v5/**'
+      - '.github/workflows/atria-canonical-single-html.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  single-html:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: ATRIA_SOURCE_SHA="$(git rev-parse HEAD)" node scripts/build-offline.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATRIA-single-html
+          path: dist-offline/ATRIA-5-OFFLINE.html
+          if-no-files-found: error
+          retention-days: 30
