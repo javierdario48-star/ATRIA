@@ -59,7 +59,7 @@ export function patientStudyCollectionProgress(patient,caseData,id){
 
 export function patientStudyOrders(patient,status,caseData){
  return (patient.orders||[]).filter(order=>{
-  if(order.patientUid!==patient.uid)return false;
+  if(order.patientUid!==patient.uid||order.nonDiagnostic)return false;
   const collection=patientStudyCollectionProgress(patient,caseData,order.id);
   if(collection)return status==='pending'?collection.pendingOrders.includes(order):
    status==='done'&&collection.collectedCount>=collection.requiredCount&&collection.orders.includes(order);

@@ -10,8 +10,15 @@ const vegaAddress=/^(?:(?:dr|doctor)\.?\s*)?vega\b/i;
 const clean=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 
 import {expandStudyGroupIntents} from '../clinical/study-batches.js';
+import {isV2,specialistService} from '../clinical/v2-action-risk.js';
 export function routeWardSpeech(text,context={}){
  const parsed=routeWardSpeechRaw(text,context);
+ // Specialist review is separate from bedside freedom.
+ if(!parsed.error&&isV2(context.caseData))parsed.intents=parsed.intents.map(intent=>{
+  const service=specialistService(intent.id);
+  return service&&['therapy.request','procedure.request'].includes(intent.kind)&&!context.caseData.interventions?.some(x=>x.id===intent.id)?
+   {...intent,kind:'consult.request',id:service,requestedProcedure:intent.id}:intent;
+ });
  if(parsed.error||!context.caseData?.studyOrderGroups)return parsed;
  const intents=expandStudyGroupIntents(context.caseData,parsed.intents,context.studyOrders,parsed.patientUid);
  const error=intents.length>12?'too-many-actions':intents.length>1&&context.validateClinicalBatch?.(intents);

@@ -159,7 +159,7 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
  const native=nativeStudies.filter(x=>!isPhysicianExamStudy(x.id)),nativeById=new Map(native.map(x=>[x.id,x]));
  const byId=new Map(nativeById);
  for(const study of studies)if(!byId.has(study.id)&&!isPhysicianExamStudy(study.id)&&
-  (!study.universalProtocol||hasR10UProtocols(native))&&(study.id==='troponina'||!isTroponinStudy(study)))byId.set(study.id,study);
+  (study.id==='troponina'||!isTroponinStudy(study)))byId.set(study.id,study);
  const catalog=[...byId.values()],angiographic=catalog.filter(isAngioCt),
   nativeAngiographic=angiographic.filter(study=>nativeById.has(study.id));
  const controlAliases=new Map();
@@ -256,6 +256,10 @@ export function studyOrderVocabulary(studies=[],nativeStudies=studies){
    return {study:collection,command:word,quantity:requests[0].quantity,...(requests[0].additional?{additional:true}:{})};
   }
   const name=genericOptions.get(word);
+  if(hasR10UProtocols(native)&&word.endsWith(' de control')&&!authoredAngioCt.has(word)&&!(name?.series&&hasSeries)){
+   const base=word.slice(0,-' de control'.length),resolved=resolveWord(base,base);
+   if(resolved?.study&&!resolved.series&&!studyCollectionDefinition(resolved.study))return {...resolved,command:word,control:true};
+  }
   if(!name){
    const issue=studyIssue(word);
    if(issue)return {error:issue};

@@ -8,12 +8,14 @@ import {nativeCaseXP} from './progression.js';
 import {createClosureDebrief} from './closure-debrief.js';
 import {partialDisposition} from './partial-closure.js';
 import {createIVAdministration,nativeTreatmentDefinition,parseNativeProcedureDose} from './native-medications.js';
-import {clinicalInterventionCapability} from './native-medication-eligibility.js';
+import {clinicalInterventionEligibility,clinicalInterventionCapability} from './native-medication-eligibility.js';
 import {createSurgicalConsultation} from './surgical-consultation.js';
 import {GASTRO_CASE_CONDUCTS} from './gastro-expansion-policies.js';
 import {GASTRO_CONDUCT_DOSES} from './gastro-medication-rules.js';
 import {clinicalTransferContinuation,unrescuedTransferReactions} from './transfer-continuation.js';
 import {publicReceiverRecord} from './public-receiver-record.js';
+
+import {isV2,specialistService,procedureReview} from './v2-action-risk.js';
 
 const copy=x=>structuredClone(x);
 export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicReceiverCases=cases,checkpoint=null,clinicalClock,nursingWorkPending},policy){
@@ -46,7 +48,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
    status:t.status,completionStatus:t.completionStatus,deliveryFraction:t.deliveryFraction,
    completedAtRealSecond:t.completedAtRealSecond,completedAtNativeMinute:t.completedAtNativeMinute,
    ...(t.kind==='procedure.performed'?{procedureId:t.id,performed:true,performedKind:t.kind,
-    ...(t.resultSafe!==undefined?{resultSafe:t.resultSafe}:{})}:{}),
+    ...(t.resultSafe!==undefined?{resultSafe:t.resultSafe}:{}),...(t.clinicalAdvisories?.length?{clinicalAdvisories:copy(t.clinicalAdvisories)}:{})}:{}),
    ...(t.moleculeId?{moleculeId:t.moleculeId}:{}),...(t.infusionDose?{infusionDose:copy(t.infusionDose)}:{})}:{}),
   ...(t.action?{action:t.action,route:t.route,previousDose:copy(t.previousDose)}:{}),
   administeredAtNativeMinute:t.administeredAtNativeMinute,reused,
@@ -135,8 +137,16 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
    if(!['alta','observacion'].includes(intent.id))prepareDispositionReassessment(p,clock,cmd);
    const consult=surgery.request(cmd,clock);if(consult)return consult;
    const iv=ivMedicines.request(cmd,clock);if(iv)return iv;
-   if(['therapy.request','procedure.request'].includes(intent.kind)&&(policy.conducts||[]).includes(intent.id)){
-    const id=intent.id,label=c.interventions.find(i=>i.id===id)?.label||id;
+   const requestedDefinition=nativeTreatmentDefinition(intent.id,c);
+   const authoredConduct=(policy.conducts||[]).includes(intent.id);
+   const registeredConduct=requestedDefinition&&['procedure','conduct'].includes(requestedDefinition.kind);
+   const externalService=isV2(c)&&registeredConduct&&!authoredConduct?specialistService(intent.id):null;
+   if(externalService&&['therapy.request','procedure.request'].includes(intent.kind)){
+    return rejected(cmd,'specialist-review-required','Este procedimiento requiere revisión del equipo receptor. Solicitá la interconsulta correspondiente.');
+   }
+   // V2 catalog availability and clinical indication are independent.
+   if(['therapy.request','procedure.request'].includes(intent.kind)&&(authoredConduct||isV2(c)&&registeredConduct)){
+    const id=intent.id,label=c.interventions.find(i=>i.id===id)?.label||requestedDefinition?.label||id;
     const existing=p.treatments.find(t=>t.id===id&&t.patientUid===p.uid);
     if(id==='npo'){
      const t=existing||{id,label,dose:null,sourceEventId:cmd.eventId,actorId:cmd.actorId,
@@ -154,7 +164,9 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
       return rejected(cmd,'venous-access-required','Confirmar acceso venoso antes de este procedimiento.');
      const prior=[...pendingConducts.values()].find(t=>t.id===id);
      if(prior){prior.commands.push(copy(cmd));return {status:'pending',eventId:cmd.eventId,patientUid:p.uid};}
-     const task={id,label,dose,route:'procedure',regimen:copy(definition.regimen),phase:'preparing',
+     const advisory=clinicalInterventionEligibility(p,c,id,clock);
+     const clinicalAdvisories=isV2(c)?procedureReview(p,c,definition,authoredConduct,advisory):[];
+     const task={id,label,dose,route:'procedure',regimen:copy(definition.regimen),phase:'preparing',clinicalAdvisories,
       executionMinutes:definition.regimen.executionMinutes??definition.executionMinutes??0,
       sourceEventId:cmd.eventId,patientUid:p.uid,actorId:cmd.actorId,
       readyAtRealSecond:clock.clinicalMinute+(definition.seconds??1),commands:[copy(cmd)]};
@@ -242,7 +254,7 @@ export function createAcuteCare(p,c,{mode,defaultDoses,progress,cases,publicRece
       if(issue){for(const command of task.commands)results.push(rejected(command,issue.reason,issue.message));continue;}
       const done={id:task.id,label:task.label,dose:copy(task.dose),route:'procedure',regimen:copy(task.regimen),
        sourceEventId:task.sourceEventId,patientUid:p.uid,actorId:task.actorId,kind:'procedure.performed',
-       completionStatus:'completed',performed:true,administeredAtRealSecond:at,administeredAtNativeMinute:nativeMinute,
+       completionStatus:'completed',performed:true,...(task.clinicalAdvisories?.length?{clinicalAdvisories:copy(task.clinicalAdvisories)}:{}),administeredAtRealSecond:at,administeredAtNativeMinute:nativeMinute,
        completedAtRealSecond:at,completedAtNativeMinute:nativeMinute};
       if(task.id==='swallow_screen'){
        done.resultSafe=task.regimen.resultSafe===true||task.regimen.safe===true;

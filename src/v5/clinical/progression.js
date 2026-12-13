@@ -6,7 +6,7 @@ export function nativeCaseXP({score,mode,autonomy=100,practiceMult=1,shiftMult=1
 }
 export function createProgressionLedger(saved={}){
  const receipts=new Map(),penalties=new Map();
- const penaltyKey=({kind,patientUid,actorId})=>kind==='clinical.death'?patientUid:JSON.stringify([kind,patientUid,actorId]);
+ const penaltyKey=({kind,patientUid,actorId,eventId})=>kind==='clinical.death'?patientUid:kind==='clinical.dangerous-action'?JSON.stringify([kind,patientUid,actorId,eventId]):JSON.stringify([kind,patientUid,actorId]);
  const grossXP=()=>[...receipts.values()].reduce((sum,r)=>sum+r.xp,0);
  const penaltyXP=()=>[...penalties.values()].reduce((sum,p)=>sum+p.loss,0);
  const balance=()=>Math.max(0,grossXP()-penaltyXP());
@@ -18,20 +18,24 @@ export function createProgressionLedger(saved={}){
  for(const previous of saved.penalties||[]){
   const p={...previous,kind:previous.kind??'clinical.death'};
   if(typeof p.patientUid!=='string'||!p.patientUid||typeof p.eventId!=='string'||
-   !['clinical.death','clinical.unsafe-discharge','clinical.unsafe-observation'].includes(p.kind)||
-   ['clinical.unsafe-discharge','clinical.unsafe-observation'].includes(p.kind)&&(typeof p.actorId!=='string'||!p.actorId)||
+   !['clinical.death','clinical.unsafe-discharge','clinical.unsafe-observation','clinical.dangerous-action'].includes(p.kind)||
+   ['clinical.unsafe-discharge','clinical.unsafe-observation','clinical.dangerous-action'].includes(p.kind)&&(typeof p.actorId!=='string'||!p.actorId)||
    p.beneficiaryIds!==undefined&&(!Array.isArray(p.beneficiaryIds)||p.beneficiaryIds.length>4||
     new Set(p.beneficiaryIds).size!==p.beneficiaryIds.length||p.beneficiaryIds.some(id=>typeof id!=='string'||!id))||
-   !Number.isSafeInteger(p.loss)||p.loss<0||p.loss>15||penalties.has(penaltyKey(p)))
+   !Number.isSafeInteger(p.loss)||p.loss<0||p.loss>15||p.kind==='clinical.dangerous-action'&&(typeof p.label!=='string'||typeof p.message!=='string'||p.loss!==15)||penalties.has(penaltyKey(p)))
    throw Error('invalid or duplicate clinical penalty');
   penalties.set(penaltyKey(p),structuredClone(p));
  }
- function penalize(kind,{patientUid,eventId,actorId,beneficiaryIds}){
+ function penalize(kind,{patientUid,eventId,actorId,beneficiaryIds,label,message}){
   if(typeof patientUid!=='string'||!patientUid||typeof eventId!=='string'||!eventId||
    typeof actorId!=='string'||!actorId)throw Error('invalid clinical penalty');
   const receipt={kind,patientUid,eventId,actorId},key=penaltyKey(receipt);
   if(penalties.has(key))return structuredClone(penalties.get(key));
   if(receipts.has(patientUid))throw Error('cannot penalize a successfully closed patient');
+  if(kind==='clinical.dangerous-action'){
+   if(typeof label!=='string'||!label||typeof message!=='string'||!message)throw Error('invalid dangerous action evidence');
+   Object.assign(receipt,{label,message});
+  }
   if(beneficiaryIds!==undefined){
    if(!Array.isArray(beneficiaryIds)||new Set(beneficiaryIds).size!==beneficiaryIds.length||
     beneficiaryIds.some(id=>typeof id!=='string'||!id))throw Error('invalid penalty beneficiaries');
@@ -51,6 +55,7 @@ export function createProgressionLedger(saved={}){
   penalizeDeath:binding=>penalize('clinical.death',binding),
   penalizeUnsafeDischarge:binding=>penalize('clinical.unsafe-discharge',binding),
   penalizeUnsafeObservation:binding=>penalize('clinical.unsafe-observation',binding),
+  penalizeDangerousAction:binding=>penalize('clinical.dangerous-action',binding),
   read(){const list=[...receipts.values()],penaltyList=[...penalties.values()];
    const xp=balance();
    return structuredClone({xp,xpDebt:Math.max(0,penaltyXP()-grossXP()),level:1+Math.floor(xp/200),receipts:list,penalties:penaltyList});

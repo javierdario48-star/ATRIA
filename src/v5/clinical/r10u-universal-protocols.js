@@ -45,7 +45,7 @@ export function resolveR10UProtocol(native,catalog,query){
  return native.find(s=>s.protocolKey===d.protocolKey)??catalog.find(s=>s.id===d.id)??null;
 }
 export function visibleR10UProtocol(native,study){
- if(!hasR10UProtocols(native))return !study.universalProtocol;
+ if(!hasR10UProtocols(native))return !study.universalProtocol||!native.some(s=>s.protocolKey===study.protocolKey);
  if(native.some(s=>s.id===study.id))return true;
  const key=study.protocolKey??byAlias.get(norm(study.label))?.protocolKey;
  if(!key)return true;

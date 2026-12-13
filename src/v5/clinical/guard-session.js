@@ -11,6 +11,7 @@ import {materializeGuardPatient} from '../content/guard-patient-variation.js';
 import {createNativeClinicalPort} from '../adapters/native-clinical-port.js';
 import {createStudyService} from './studies.js';
 import {studyOrderVocabulary} from './study-order-vocabulary.js';
+import {isV2,dangerousActionAdvisories} from './v2-action-risk.js';
 import {createCirrCare} from './cirr-care.js';
 import {createAppCare} from './app-care.js';
 import {createPeritonitisCare} from './peritonitis-care.js';
@@ -114,6 +115,19 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  }
  const encounterId=checkpoint?.encounterId||roomId+':care:'+nativePatient.uid;
  const penaltyBeneficiaries=()=>sharedRewards?{beneficiaryIds:activeParticipants()}:{};
+ function confirmDangerousAction(result,order=null){
+  if(!isV2(caseData)||result.status!=='executed'||result.receipt?.reused||nativePatient.caseEnded)return;
+  const r=result.receipt;
+  if(!r||!order&&r.performedKind!=='procedure.performed')return;
+  const risk=dangerousActionAdvisories(order?.clinicalAdvisories??r.clinicalAdvisories);
+  if(!risk.length)return;
+  const source=order?.sourceEventId??r.sourceEventId,author=order?.actorId??r.actorId;
+  if(!source||!author||r.patientUid!==nativePatient.uid)return;
+  progress.penalizeDangerousAction({patientUid:nativePatient.uid,eventId:'danger:'+source,actorId:author,
+   label:order?.label??caseData.interventions.find(x=>x.id===r.procedureId)?.label??content.therapies.find(x=>x.id===r.procedureId)?.label??r.procedureId,
+   message:risk[0].message});
+ }
+
  const hintLedger=createClinicalHintLedger({roomId,encounterId,patientUid:nativePatient.uid,
   ...(sharedRewards?{activeParticipants}:{})},checkpoint?.hints);
  function rewardFor(receipt,doctorId){
@@ -161,7 +175,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  // Read-only all-or-nothing preflight for *compound* nurse orders. Reuse the
  // same native case formulary and dose/device parsers; never preview effects.
  // Single orders still return their existing per-intervention rejection.
- const migratedTherapies=new Set(['oxygen',...Object.keys(NATIVE_MEDICINES),
+ const migratedTherapies=new Set(['oxygen',...Object.keys(NATIVE_MEDICINES),...(isV2(caseData)?Object.keys(CLINICAL_TREATMENTS):[]),
   ...(caseData.clinicalPolicy?caseData.interventions.map(x=>x.id):[]),
   ...(['APP-001','CHOLE-001','PANC-001'].includes(caseData.id)?['npo']:
    caseData.id==='CIRR-001'?['espironolactona','sal_restriccion','paracentesis_ter']:
@@ -456,7 +470,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
  }
  function messages(room){
   const closureText=item=>item.kind==='case.close'?item.receipt?.message?.replace(/ · \+\d+ XP\.$/,'.'):item.receipt?.message;
-  const rows=[],announcedResults=new Set();
+  const rows=[],announcedResults=new Set(),dangerousPenalties=new Map(progress.read().penalties.filter(p=>p.kind==='clinical.dangerous-action').map(p=>[p.eventId,p]));
   for(const event of room.events){
    if(event.type==='chat.posted'){
     const message={...event.message,id:(mode==='coop'?event.message.actorId+':':'')+event.message.id},selected=/^\/estudio\s+([a-z0-9_-]+)( seriada)?$/i.exec(message.text);
@@ -511,6 +525,8 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
      announcedResults.add(source);rows.push({id:'completion:'+source,name:'Enfermera',role:'nurse',actorId:event.actorId,
       text:resultText(item,labels.get(item.id)||item.id)||
        (closureText(item)||(labels.get(item.id)||item.id)+': resultado disponible.')});
+     const penalty=dangerousPenalties.get('danger:'+source);
+     if(penalty)rows.push({id:'vega-risk:'+source,name:'Dr. Vega',role:'mentor',actorId:penalty.actorId,text:'¡¿Cómo se te ocurre hacer eso a este paciente?! '+penalty.message+' −'+penalty.loss+' XP.'});
     }
    }
   }
@@ -607,6 +623,7 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
     }
     // Once the ORIGINAL case preparation clock completes, publish its native
     // receipt and only then release the spatial bedside job.
+    confirmDangerousAction(result);
     port.complete(result);
     if(pendingNurseJobs.has(result.eventId)){
      const ack=nursing.accept({eventId:result.eventId,patientUid:result.patientUid,
@@ -666,8 +683,10 @@ export function createGuardSession({roomId,mode,actorId,actorName,patient,conten
     const source=order.completionSourceEventId??order.sourceEventId,
      key=pendingStudyKey(source,!!order.completionSourceEventId),
      fallback=!order.completionSourceEventId&&order.series?.sourceEventId===source?[]:[source];
-    for(const eventId of pendingStudyRequests.get(key)||fallback)
-     port.complete(studies.acknowledged(nativePatient,eventId,order));
+    for(const eventId of pendingStudyRequests.get(key)||fallback){
+     const result=studies.acknowledged(nativePatient,eventId,order);
+     confirmDangerousAction(result,order);port.complete(result);
+    }
     pendingStudyRequests.delete(key);
    }
    publishReadiness();return hideUnreportedStudyResults(copy(ready));

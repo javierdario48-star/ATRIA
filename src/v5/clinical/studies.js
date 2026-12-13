@@ -1,5 +1,5 @@
 import {isImmutableClinicalDefinition,freezeClinicalDefinition} from '../content/clinical-content.js';
-import {buildStudyCatalog,resolveStudyById,materializeStudy,studyTurnaroundMinutes}
+import {buildStudyCatalog,resolveStudyById,materializeStudy,studyTurnaroundMinutes,normalStudyResult}
  from '../../clinical/study-registry.js';
 import {isPhysicianExamStudy} from './exam-contract.js';
 import {confirmedClinicalTreatment,isDeliveredClinicalAdministration} from './receipts.js';
@@ -10,6 +10,7 @@ import {stableControlContext,stableControlResult} from './r10u-stable-controls.j
 import {chestAcquisition} from './r10u-chest-acquisition.js';
 import {captureStudyVisual} from './study-visual-snapshot.js';
 import {v2SupplementalCatalog,v2SupplementalResult} from './v2-supplemental-studies.js';
+import {isV2,studyReview} from './v2-action-risk.js';
 import {authoredTroponinSeries,isRepeatableStudy,isTroponinStudy,normalizeStudyOrder,studyOrderLabel} from './study-order-vocabulary.js';
 import {studyCollectionDefinition,studyCollectionResult,validStudyQuantity} from './study-collections.js';
 
@@ -194,16 +195,17 @@ export function createStudyService(cases,checkpoint=null){
        (source.collection.explicitQuantity!==(quantity!==undefined)||source.collection.additional!==additional||
         quantity!==undefined&&source.collection.requestedCount!==quantity)))return rejected(patient,eventId,'study-event-identity-collision');
    const caseDef=byCase.get(patient.caseId),evidenceId=studyEvidenceId(caseDef,id),native=caseDef.studies.find(s=>s.id===evidenceId),
-    collection=studyCollectionDefinition(native),
-    repeatable=!!caseDef.clinicalPolicy&&isRepeatableStudy(native),
+    collection=studyCollectionDefinition(native),freeV2=isV2(caseDef),
+    repeatable=freeV2||!!caseDef.clinicalPolicy&&isRepeatableStudy(native),
     bound=source||prior?.sourceEventId&&patient.orders.find(o=>sourceOf(o,prior.sourceEventId)),
     sampleMinute=atNativeMinute??(minute(patient.policyState?.nativeMinute)?patient.policyState.nativeMinute:atMinute),
     matching=patient.orders.filter(o=>o.patientUid===patient.uid&&studyEvidenceId(caseDef,o.id)===evidenceId),
     phase=chestAcquisition(native,patient,sampleMinute,control,matching),
     stableControl=stableControlResult(caseDef,patient,native,sampleMinute,matching),
     controlContext=stableControlContext(caseDef,patient,native),
-    baselineOnly=!phase&&stableControl===null&&repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic||caseDef.r10uStudyRevision&&!native.dynamic),
-    outdated=baselineOnly&&!native.requiresCompletedTreatments?.length&&pleuralBaselineOutdated(native,caseDef,patient,sampleMinute);
+    baselineOnly=!!native&&!phase&&stableControl===null&&repeatable&&(native.dynamic===true&&!arterialGasBaseline(native)||control&&!native.dynamic||caseDef.r10uStudyRevision&&!native.dynamic),
+    outdated=baselineOnly&&!native.requiresCompletedTreatments?.length&&pleuralBaselineOutdated(native,caseDef,patient,sampleMinute),
+    missingPrerequisite=!!native?.requiresCompletedTreatments?.some(id=>!confirmedClinicalTreatment(patient,id,sampleMinute));
    if(caseDef.studyOrderGroups?.[evidenceId])return rejected(patient,eventId,'study-panel-requires-components');
    if(series&&(!caseDef.clinicalPolicy||!authoredTroponinSeries(native)))return rejected(patient,eventId,'study-series-unavailable');
    if((quantity!==undefined||additional)&&!collection)return rejected(patient,eventId,'study-quantity-unavailable');
@@ -211,7 +213,7 @@ export function createStudyService(cases,checkpoint=null){
    // A stale snapshot must not rebind an old event to a newer sample.
    if(prior?.sourceEventId&&!bound)return rejected(patient,eventId,'study-order-missing');
    let existing=bound;
-   if(!existing&&!additional&&!outdated&&!phase?.unavailable&&!(control&&baselineOnly)){
+   if(!existing&&!additional&&(freeV2||!outdated&&!phase?.unavailable&&!missingPrerequisite&&!(control&&baselineOnly))){
     // An explicit control can share the acquisition at this native minute.
     // An older pending report does not satisfy a later explicit control.
     existing=repeatable&&!collection?matching.find(o=>o.status==='pending'&&o.sampledAtNativeMinute===sampleMinute&&(!phase||o.acquisitionPhase===phase.key)):undefined;
@@ -229,11 +231,11 @@ export function createStudyService(cases,checkpoint=null){
      studyId:id,...(series?{series:true}:{}),...(control?{control:true}:{})});
     return acknowledged(patient,eventId,existing);
    }
-   if(native?.requiresCompletedTreatments?.some(id=>!confirmedClinicalTreatment(patient,id,sampleMinute)))
+   if(missingPrerequisite&&!freeV2)
     return rejected(patient,eventId,'study-requires-completed-treatment');
    events.set(eventId,{fingerprint});
    const study=native??resolveStudyById(id,caseDef,catalog);
-   if(!study||study.universalProtocol&&!caseDef.r10uStudyRevision||!native&&id!=='troponina'&&isTroponinStudy(study))return rejected(patient,eventId,'unknown-study');
+   if(!study||study.universalProtocol&&!caseDef.r10uStudyRevision&&!freeV2||!native&&id!=='troponina'&&isTroponinStudy(study))return rejected(patient,eventId,'unknown-study');
    const definition=materializeStudy(native||study,caseDef);
    const requestedCount=quantity??collection?.requiredCount,
     partial=caseDef.studyPartialCoverage?.[id],
@@ -242,25 +244,44 @@ export function createStudyService(cases,checkpoint=null){
      ...(control?{control:true}:{})};
    // A known but unmodeled control has a terminal request record, with no
    // specimen time or report. A pending baseline still matures on its own.
-   const supplemental=!native&&!caseDef.r10uStudyRevision?v2SupplementalResult(caseDef,id):null;
-   // Explicit visual rules are case-authored coverage, not an unmodeled report.
-   const fallbackVisual=!native&&['electrocardiograma','rx_torax'].includes(id)?captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:definition.result,eventId}):null;
-   const unmodeled=caseDef.clinicalRevision==='v2-candidate'&&!native&&(caseDef.r10uStudyRevision||!supplemental&&!fallbackVisual?.visual);
-   const unavailable=unmodeled||phase?.unavailable||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done'));
-   const order=unavailable?{...acquisition,status:'unavailable',reason:unmodeled?'study-result-unmodeled':'study-control-unavailable',
-    message:unmodeled?'Informe no modelado para este paciente y protocolo. No puede interpretarse como normal.':phase?.message||'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
-    {...acquisition,...(phase?{acquisitionPhase:phase.key}:{}),result:phase?phase.result:stableControl!==null?stableControl:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
-     currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):supplemental??definition.result,
+   const profileIds={cbc:'hemograma',renal:'renal',creatinine:'creatinina',urea:'urea',electrolytes:'ionograma',sodium:'sodio',potassium:'potasio'};
+   const supplemental=!native&&(freeV2||!caseDef.r10uStudyRevision)?v2SupplementalResult(caseDef,profileIds[study.protocolKey]||id):null;
+   const fallbackVisual=!native&&(freeV2||['electrocardiograma','rx_torax'].includes(id))?captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:definition.result,eventId}):null;
+   const rhythm=patient.ecg?.rhythm,hr=Math.round(patient.liveVitals?.hr);
+   const isEcg=study.protocolKey==='ecg'||/^(?:electrocardiograma|ecg|ekg)(?: de 12 derivaciones)?$/i.test(study.label);
+   const rhythmLabels={sinus:'Ritmo sinusal',sinus_tachycardia:'Taquicardia sinusal',sinus_bradycardia:'Bradicardia sinusal',atrial_fibrillation:'Fibrilación auricular',ventricular_tachycardia:'Taquicardia ventricular',ventricular_fibrillation:'Fibrilación ventricular',asystole:'Asistolia',st_elevation:'Elevación del ST'};
+   const rhythmResult=!native&&isEcg&&rhythmLabels[rhythm]?rhythmLabels[rhythm]+(Number.isFinite(hr)?' · FC '+hr+'/min':'')+'. Registro complementario simulado; morfología adicional no cuantificada.':null;
+   const complementary=freeV2&&!native;
+   const modeledComplement=!!(supplemental||fallbackVisual?.visual||rhythmResult);
+   const sameProtocol=!native&&study.protocolKey?caseDef.studies.find(s=>s.protocolKey===study.protocolKey):null;
+   const component=key=>caseDef.studies.find(s=>s.protocolKey===key)?.result;
+   const related=study.protocolKey==='cardiopulmonary_us'?[
+    component('echo')||'Componente cardíaco: sin alteraciones adicionales modeladas.',
+    component('lung_us')||'Componente pulmonar: sin alteraciones adicionales modeladas.'
+   ].join(' '):study.protocolKey==='bnp'&&component('ntprobnp')?'BNP: perfil natriurético concordante con el NT-proBNP documentado; concentración específica no cuantificada.':
+    study.protocolKey==='ntprobnp'&&component('bnp')?'NT-proBNP: perfil natriurético concordante con el BNP documentado; concentración específica no cuantificada.':null;
+   const complementaryReport=sameProtocol?.result||supplemental||rhythmResult||(fallbackVisual?.visual?fallbackVisual.result:null)||related||normalStudyResult(definition);
+   const missingEvolution=!!(phase?.unavailable||missingPrerequisite||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done')));
+   const unavailable=!freeV2&&missingEvolution;
+   const fallbackControl=freeV2&&missingEvolution;
+   const studyAdvisories=studyReview(caseDef,definition,native||sameProtocol);
+   const order=unavailable?{...acquisition,status:'unavailable',reason:'study-control-unavailable',
+    message:phase?.message||'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
+    {...acquisition,...(phase?{acquisitionPhase:phase.key}:{}),result:fallbackControl?(matching.findLast(o=>o.status==='done'&&typeof o.result==='string')?.result??definition.result):phase?phase.result:stableControl!==null?stableControl:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
+     currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):complementary?complementaryReport:supplemental??definition.result,
     sampledAtNativeMinute:sampleMinute,...(caseDef.r10uStudyRevision?{protocolId:evidenceId,acquisitionId:eventId}:{}),...(controlContext?{controlContext}:{}),
-    resultSource:definition.nativeResult?'native':'universal-fallback',
+    resultSource:definition.nativeResult?'native':complementary?'simulated-complementary':'universal-fallback',
+    ...(complementary?{complementary:true,nonDiagnostic:!sameProtocol&&!modeledComplement}:{}),
+    ...(fallbackControl?{nonDiagnostic:true,resultSource:'control-reference',...(matching.findLast(o=>o.status==='done'&&o.visual)?.visual?{visual:copy(matching.findLast(o=>o.status==='done'&&o.visual).visual)}:{})}:{}),
+    ...(studyAdvisories.length?{clinicalAdvisories:studyAdvisories}:{}),
     nativeResult:definition.nativeResult,universalFallback:definition.universalFallback,
     status:'pending',readyAtMinute:atMinute+(caseDef.r10uStudyRevision&&native?native.delay:turnaround(definition)),
     ...(collection?{collection:{unit:collection.unit,requestedCount,collectedCount:0,status:'pending',
      microbiologyStatus:'pending',explicitQuantity:quantity!==undefined,additional,
      collectedAtMinute:null,collectedAtNativeMinute:null}}:{})};
-   if(!unavailable&&!collection&&!series){
+   if(!unavailable&&!fallbackControl&&!collection&&!series){
     const captured=fallbackVisual??captureStudyVisual({caseData:caseDef,patient,definition,native,minute:sampleMinute,result:order.result,eventId});
-    if(captured){order.result=captured.result;if(captured.visual)order.visual=captured.visual;}
+    if(captured){if(!complementary||captured.visual)order.result=captured.result;if(captured.visual)order.visual=captured.visual;}
    }
    // Partial protocols provide only the authored component, never unrelated evidence.
    if(!unavailable&&partial&&typeof order.result==='string')order.result+=' '+partial.note;
