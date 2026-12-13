@@ -9,11 +9,11 @@ import {createSqliteGuardStore} from '../../../qa/v5/sqlite-guard-store.mjs';
 import {createDurableGuardAuthority} from './durable-guard-authority.js';
 const load=x=>JSON.parse(fs.readFileSync(new URL('../content/'+x+'.json',import.meta.url)));
 const content={map:load('hospital'),beds:load('beds'),cases:load('cases'),therapies:load('therapies'),defaultDoses:load('default-doses')};
-async function fixture(){
+async function fixture({pauseWhenDisconnected=false,mode='coop'}={}){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'atria-recovery-')),filename=path.join(dir,'guard.sqlite');let clock=100000;
  let store=createSqliteGuardStore(filename),authority;
- function start(wrapper=s=>s){authority=createDurableGuardAuthority({store:wrapper(store),content,now:()=>clock});}
- start();await authority.bootstrap({roomId:'R',caseId:'PERI-PBE-001',members:[{id:'a',name:'A'},{id:'b',name:'B'}],hostId:'a',actorId:'a'});
+ function start(wrapper=s=>s){authority=createDurableGuardAuthority({store:wrapper(store),content,now:()=>clock,pauseWhenDisconnected});}
+ start();await authority.bootstrap({roomId:'R',caseId:'PERI-PBE-001',members:mode==='solo'||mode==='apprentice'?[{id:'a',name:'A'}]:[{id:'a',name:'A'},{id:'b',name:'B'}],hostId:'a',actorId:'a',mode});
  return {get authority(){return authority;},get store(){return store;},get clock(){return clock;},tick(ms){clock+=ms;},start,
   async restart(){store.close();store=createSqliteGuardStore(filename);start();},
   async read(){return (await store.read('R')).value;},
@@ -173,31 +173,57 @@ test('durable movement receipts are monotonic across CAS and restart; stale inpu
 });
 
 
-test('stale saved guard can resume and explicitly leave without replaying days of unprocessed wall time',async()=>{
- const f=await fixture();try{
-  const before=await f.read(),elapsed=before.runtime.shift.elapsedSeconds;
-  f.tick(32*24*60*60*1000);
-  const resumed=await f.call('a');
-  assert.equal(resumed.recovering,false);
-  assert.equal(resumed.clinical.shift.elapsedSeconds,elapsed);
-  const recovered=await f.read();
-  assert.equal(recovered.runtime.pendingQuanta,0);
-  assert.equal(recovered.runtime.lastWallMs,f.clock);
-  assert.deepEqual(recovered.runtime.claims,before.runtime.claims);
-  assert.deepEqual(recovered.runtime.sessions,before.runtime.sessions);
-  const left=await f.call('a',{shiftRequest:{op:'leave',turnId:resumed.clinical.shift.turn.id,requestId:'stale-leave-a'}});
-  assert.equal(left.shiftAcknowledgement.status,'accepted');
-  assert.equal(left.clinical.shift.turn.actor.participating,false);
-  const peer=await f.call('b');
-  assert.equal(peer.clinical.shift.turn.actor.participating,true);
-  assert.equal(peer.clinical.shift.elapsedSeconds,elapsed);
- }finally{f.dispose();}
+test('online cooperative and competitive clocks survive host loss and pause only after every heartbeat expires',async()=>{
+ for(const mode of ['coop','competitive']){
+  const f=await fixture({pauseWhenDisconnected:true,mode});try{
+   f.tick(10000);let view=await f.call('b');
+   assert(Math.abs(view.clinical.shift.elapsedSeconds-10)<1e-6);
+   for(let i=0;i<5;i++){f.tick(10000);view=await f.call('b');}
+   assert(Math.abs(view.clinical.shift.elapsedSeconds-60)<1e-6);
+   assert.deepEqual(view.clinical.shift.connection.doctors,[{id:'a',status:'disconnected'},{id:'b',status:'connected'}]);
+   const before=await f.read();
+   f.tick(120000);await f.restart();
+   const observed=await f.authority.observe({roomId:'R',actorId:'a'});
+   assert.equal(observed.clinical.shift.connection.allDisconnected,true);
+   assert.deepEqual(await f.read(),before,'read-only observation never extends presence or changes committed state');
+   const resumed=await f.call('a');
+   assert.equal(resumed.recovering,false);
+   assert(Math.abs(resumed.clinical.shift.elapsedSeconds-90)<1e-6,'only the 30-second grace is simulated');
+   assert.equal(resumed.clinical.shift.turn.actor.participating,true);
+   assert.deepEqual(resumed.clinical.shift.connection.doctors,[{id:'a',status:'connected'},{id:'b',status:'disconnected'}]);
+   assert.equal((await f.read()).runtime.pendingQuanta,0);
+   f.tick(5000);view=await f.call('a');
+   assert(Math.abs(view.clinical.shift.elapsedSeconds-95)<1e-6);
+   const left=await f.call('a',{shiftRequest:{op:'leave',turnId:view.clinical.shift.turn.id,requestId:'leave-host'}});
+   assert.equal(left.shiftAcknowledgement.status,'accepted');
+   assert.equal(left.clinical.shift.connection.doctors[0].status,'left');
+   assert.equal(left.clinical.shift.turn.participantIds.includes('b'),true);
+   f.tick(60000);const peer=await f.call('b');
+   assert(Math.abs(peer.clinical.shift.elapsedSeconds-95)<1e-6,'a retired host cannot keep a room running');
+   assert.equal(peer.clinical.shift.connection.doctors[1].status,'connected');
+  }finally{f.dispose();}
+ }
 });
 
-test('saved recovery debt with a recent clock anchor does not block leave or erase committed patient history',async()=>{
- const f=await fixture();try{
+test('online solo and apprentice clocks pause after grace and retain patient progress across restart',async()=>{
+ for(const mode of ['solo','apprentice']){
+  const f=await fixture({pauseWhenDisconnected:true,mode});try{
+   f.tick(10000);await f.call();f.tick(32*24*60*60*1000);await f.restart();
+   const result=await f.call();
+   assert.equal(result.recovering,false);
+   assert(Math.abs(result.clinical.shift.elapsedSeconds-40)<1e-6);
+   assert.equal((await f.read()).runtime.pendingQuanta,0);
+   const left=await f.call('a',{shiftRequest:{op:'leave',turnId:result.clinical.shift.turn.id,requestId:'solo-leave'}});
+   assert.equal(left.shiftAcknowledgement.status,'accepted');
+   assert.equal(left.clinical.shift.turn.status,'paused');
+  }finally{f.dispose();}
+ }
+});
+
+test('legacy active guard with large unprocessed debt can recover and leave without rewriting committed history',async()=>{
+ const f=await fixture({pauseWhenDisconnected:true});try{
   const stored=await f.store.read('R'),value=stored.value;
-  value.runtime.pendingQuanta=161577498240;
+  delete value.connectionClock;value.runtime.pendingQuanta=161577498240;
   assert(await f.store.compareAndSwap('R',stored.etag,value));
   const before=await f.read();
   const recovered=await f.call('a');
@@ -206,13 +232,13 @@ test('saved recovery debt with a recent clock anchor does not block leave or era
   const after=await f.read();
   assert.equal(after.runtime.pendingQuanta,0);
   assert.deepEqual(after.runtime.claims,before.runtime.claims);
+  assert.deepEqual(after.runtime.sessions,before.runtime.sessions);
   const turnId=recovered.clinical.shift.turn.id;
   const left=await f.call('a',{shiftRequest:{op:'leave',turnId,requestId:'debt-leave-a'}});
   assert.equal(left.shiftAcknowledgement.status,'accepted');
   assert.equal(left.clinical.shift.turn.actor.participating,false);
   const last=await f.call('b',{shiftRequest:{op:'leave',turnId,requestId:'debt-leave-b'}});
   assert.equal(last.clinical.shift.turn.status,'paused');
-  assert.equal(last.clinical.shift.turn.participantIds.length,0);
   f.tick(30000);const resume=await f.call('a',{shiftRequest:{op:'resume',turnId,requestId:'debt-resume-a'}});
   assert.equal(resume.shiftAcknowledgement.status,'accepted');
   assert.equal(resume.clinical.shift.turn.actor.participating,true);

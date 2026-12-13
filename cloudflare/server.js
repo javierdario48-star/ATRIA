@@ -25,7 +25,7 @@ export function createBetaServer(env, cache) {
   function clinicalRoute(identity) {
     const scopedStore = identity ? createPostgresGuardStore({...config,accountSession:identity}) : store;
     return createClinicalHttp({
-      authority:createDurableGuardAuthority({store:scopedStore,content:clinicalContent}),
+      authority:createDurableGuardAuthority({store:scopedStore,content:clinicalContent,pauseWhenDisconnected:true}),
       resolveActor:async({body})=>{
         if(identity)return {...identity,id:identity.actorId};
         if(await backend.byActor(clinicalActorId(body.clientKey)))throw Object.assign(Error('account login required'),{status:401});
