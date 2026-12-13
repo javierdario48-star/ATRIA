@@ -1,0 +1,26 @@
+name: ATRIA online connection clock and recovery
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration, atria-5.0-cloudflare-beta]
+    paths:
+      - '.github/workflows/atria-r10u-connection-clock.yml'
+      - 'src/v5/server/guard-connection-clock*'
+      - 'src/v5/server/durable-guard-authority*'
+      - 'src/v5/clinical/guard-runtime.js'
+      - 'cloudflare/server.js'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  disconnect-recovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test src/v5/server/guard-connection-clock.test.js
+      - run: node --test --test-name-pattern='online cooperative|online solo|legacy active guard' src/v5/server/durable-guard-authority.test.js

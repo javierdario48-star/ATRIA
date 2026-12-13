@@ -23,7 +23,7 @@ const fixture=accountGatewayFixture({accountWire,socialOptions:{uuid:()=>'000000
 const socialStorageCalls={reads:0,writes:0,deletes:0,byKey:{}};
 for(const [method,counter] of [['get','reads'],['set','writes'],['delete','deletes']]){const fn=fixture.storage[method];fixture.storage[method]=function(key,...args){socialStorageCalls[counter]++;const category=String(key).split(':').slice(0,2).join(':');const k=method+':'+category;socialStorageCalls.byKey[k]=(socialStorageCalls.byKey[k]||0)+1;return fn.call(this,key,...args);};}
 const backendCalls={};for(const [k,fn] of Object.entries(fixture.backend))if(typeof fn==='function')fixture.backend[k]=function(...args){backendCalls[k]=(backendCalls[k]||0)+1;return fn.apply(this,args);};
-const h=await browserHarness({durable:true,r10u:true,accounts:fixture,launchBrowser:false,postgresWire,postgresColdEvery,now:()=>base+elapsed});
+const h=await browserHarness({durable:true,r10u:true,accounts:fixture,launchBrowser:false,postgresWire,postgresColdEvery,now:()=>base+elapsed,pauseWhenDisconnected:true});
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
 // An unopened channel exercises real signaling and the HTTP fallback without STUN.
 class NoRtc{constructor(){this.connectionState='new';}createDataChannel(){return {readyState:'connecting',close(){}};}async createOffer(){return {type:'offer',sdp:'a=ice-ufrag:bench'};}async createAnswer(){return {type:'answer',sdp:'a=ice-ufrag:bench'};}async setLocalDescription(x){this.localDescription=x;}async setRemoteDescription(x){this.remoteDescription=x;}async addIceCandidate(){}close(){this.connectionState='closed';}}

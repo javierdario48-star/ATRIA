@@ -19,7 +19,7 @@ import {observeRtcBrowser} from './rtc-diagnostics.mjs';
 import {COLLIDING_BROWSER_CLIENTS} from './presence-collision-fixture.mjs';
 
 export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFallback=false,accounts=null,browserArgs=[],now=()=>Date.now(),
- listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false,r10u=false,postgresWire=null,postgresColdEvery=0}={}){
+ listenHost='127.0.0.1',listenPort=0,launchBrowser=true,localV2=false,r10u=false,postgresWire=null,postgresColdEvery=0,pauseWhenDisconnected=false}={}){
  if(r10u&&(!durable||localV2))throw Error('R10U QA needs isolated durable authority');
  if(localV2&&(!durable||accounts))throw Error('V2 local QA requires temporary durable store without accounts');
  const rtcDiagnostics=process.env.V5_QA_RTC_TRACE==='1',signalTrace=new Map();
@@ -40,7 +40,7 @@ export async function browserHarness({apiLatency=0,durable=false,vercelRewriteFa
  if(durable&&accounts)accounts.bindGuardStore(store);
  const wire=postgresWire?createPostgresWireFixture({mode:postgresWire,store,accounts,coldEvery:postgresColdEvery}):null;
  function clinicalRouteFor(identity){return createClinicalHttp({
-  authority:createDurableGuardAuthority({store:wire?wire.storeFor(identity):identity?accounts.scopedGuardStore(identity):store,content,now}),
+  authority:createDurableGuardAuthority({store:wire?wire.storeFor(identity):identity?accounts.scopedGuardStore(identity):store,content,now,pauseWhenDisconnected}),
   enabled:true,readWardPage:accounts?.gate.readWardPage,probe:async()=>({durable:true,kind:'qa-sqlite-cas',schemaVersion:1}),
   resolveActor:accounts?async({body})=>{
    if(identity)return {...identity,id:identity.actorId};
