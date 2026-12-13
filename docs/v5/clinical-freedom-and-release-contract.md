@@ -21,3 +21,7 @@ Fuente canónica: src/v5/ y código compartido versionado. Rama de integración 
 
 ## Estado del traspaso
 Base online certificada 44561d5; candidato de chat libre cf969f7 pasó regresión y pruebas específicas. El HTML local ATRIA-5-OFFLINE-V2-Vega-Riesgo.html contiene cambios posteriores de libertad clínica no presentes en esos SHA: portar y verificar diferencias de fuente. En particular clinical.dangerous-action requiere revisar ledger, proyección online y atria_v5_award_verified: no afirmar paridad ni aplicar migración a ciegas. Los controles sin evolución usan referencia previa y los resultados normales de respaldo no acreditan evidencia patológica. Próxima candidata propuesta: CARD-02 (SCASEST de alto riesgo), conservar V1 hasta certificación. No incorporar una enfermedad por un mero cambio de etiqueta.
+
+
+### Verificación de continuidad 13/12/2026
+El HEAD de partida `41bcd1e5ef22a58975f12a8211ffb2b33e4dc1fa` ya contiene el empaquetador HTML canónico; su CI de empaquetado pasó. La función y las dos restricciones SQL de recibos aún excluyen `clinical.dangerous-action` en el backend inspeccionado. CARD-02 sigue aislada. La certificación y promoción de los tres destinos no se deducen del empaquetado ni del estado READY del preview.

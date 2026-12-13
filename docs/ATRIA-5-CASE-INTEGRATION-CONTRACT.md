@@ -1,6 +1,6 @@
 # ATRIA 5.0 — Contrato obligatorio para incorporar casos clínicos
 
-**Ámbito:** exclusivamente `atria-5.0-core-rebuild-experimental`. No modificar ATRIA 4.8.7, `main` ni otras ramas.
+**Ámbito:** rama canónica `atria-5.0-r10u-online-integration`. No modificar ATRIA 4.8.7 ni `main`. La rama `atria-5.0-cloudflare-beta` sólo se promueve por fast-forward del SHA certificado.
 
 ## Regla de aceptación
 Un caso nuevo **no está terminado** por mostrar síntomas, un diagnóstico y un tratamiento. Debe recorrer el motor clínico real, mantener coherencia fisiológica, admitir variaciones reproducibles, comunicarse por la anamnesis real y cerrar por la autoridad clínica. No crear motores paralelos, respuestas estáticas que evadan el motor ni excepciones por ID cuando existe una abstracción compartida.
