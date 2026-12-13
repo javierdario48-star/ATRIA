@@ -1,16 +1,18 @@
 // Reusable V2 authoring helper. No clinical execution, catalog activation,
 // clinical permission, scoring, clock, or physiology.
 import {defineClinicalCase} from '../clinical-case-definition.js';
+import {withUniversalStudyProtocols} from '../../clinical/r10u-universal-protocols.js';
 import {withPatientVariation} from '../legacy-patient-variation.js';
 import {validateClinicalGraph} from '../../clinical/clinical-graph-observer.js';
 import {assertConcreteV2Care} from './v2-concrete-care.js';
 import {makeV2Graph,validateV2GraphStructure} from './v2-graph-schema.js';
 export {makeV2Graph} from './v2-graph-schema.js';
-export function createV2Revision(original,{source,packId,graph,historyAliases={},escalationDestinations}){
+export function createV2Revision(original,{source,packId,graph,historyAliases={},escalationDestinations,universalStudyProtocols=false}){
  if(!original||!source||!packId)throw Error('explicit V1 revision identity required');
  const candidate=structuredClone(withPatientVariation(original));
  candidate.clinicalRevision='v2-candidate';candidate.revisionSource=source;
  candidate.variation.independentComplicationDraws=true;
+ if(universalStudyProtocols)candidate.studies=withUniversalStudyProtocols(candidate.studies);
  if(escalationDestinations!==undefined){
   if(!Array.isArray(escalationDestinations)||escalationDestinations.some(d=>!candidate.clinicalPolicy.closure.destinations.includes(d)))throw Error('invalid escalation destinations');
   candidate.clinicalPolicy.closure.escalationDestinations=[...new Set(escalationDestinations)];

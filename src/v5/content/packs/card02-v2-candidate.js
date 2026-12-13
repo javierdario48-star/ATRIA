@@ -6,6 +6,7 @@ const source=structuredClone(cardiologyPack.cases.find(c=>c.id==='CARD-02'));
 source.clinicalPolicy.closure.relevantStudies=['g_card02_ecg','g_card02_troponin','g_card02_labs','g_card02_echo'];
 const yes=meaning=>({applicable:true,meaning}),no=reason=>({applicable:false,reason});
 export const card02V2ExperimentalPack=createV2Revision(source,{
+ universalStudyProtocols:true,
  source:'atria-cardiology@1.0.0:CARD-02',packId:'atria-cardiology-card02-v2-staging',
  graph:c=>makeV2Graph(c,{
  labels:{encounter:'SCASEST de alto riesgo',results:'ECG y troponina adquiridos',complication:'Recurrencia de isquemia con deterioro hemodinámico',rescue:'Escalada invasiva confirmada',receiver:'Cardiología evalúa',procedimiento:'Hemodinamia acepta',uti:'Unidad coronaria recibe'},

@@ -34,8 +34,19 @@ export const R10U_PROTOCOLS=Object.freeze(entries.map(([protocolKey,label,type,a
 const byAlias=new Map();const byKey=new Map(R10U_PROTOCOLS.map(d=>[d.protocolKey,d]));
 for(const d of R10U_PROTOCOLS)for(const a of d.aliases){const k=norm(a);if(byAlias.has(k)&&byAlias.get(k)!==d)throw Error('ambiguous universal protocol '+k);byAlias.set(k,d);}
 export const hasR10UProtocols=native=>native.some(s=>s.v2ProtocolContext);
+// Opt-in for newly authored V2 revisions. Only unambiguous exact aliases
+// map to a protocol; a multi-analyte panel is not a single-analyte result.
+// Older certified revisions retain their exact serialized definitions.
+export function withUniversalStudyProtocols(studies){
+ const matches=studies.map(s=>{
+  const keys=new Set([s.label,...(s.aliases||[])].map(a=>byAlias.get(norm(a))?.protocolKey).filter(Boolean));
+  return s.protocolKey??(keys.size===1?[...keys][0]:null);
+ });
+ return studies.map((s,i)=>({...s,v2ProtocolContext:true,
+  ...(matches[i]&&matches.filter(k=>k===matches[i]).length===1?{protocolKey:matches[i]}:{})}));
+}
 export function appendR10UProtocols(rows,cases){
- if(!cases.some(c=>c.r10uStudyRevision))return rows;
+ if(!cases.some(c=>c.r10uStudyRevision||hasR10UProtocols(c.studies||[])))return rows;
  const known=new Set(rows.map(s=>s.id));
  return [...rows,...R10U_PROTOCOLS.filter(s=>!known.has(s.id))];
 }
