@@ -57,3 +57,21 @@ export function createWardChatHistory({storage}={}){
   }
  });
 }
+
+// Transient room speech is presentation only, never a clinical command.
+export function createFreeWardSpeech(){
+ const rows=new Map();
+ return Object.freeze({
+  clear(){rows.clear();},
+  record({id,name,text}){
+   if(typeof id!=='string'||!id||typeof text!=='string'||!text.trim()||text.length>500||/^\s*\//.test(text)||rows.has(id))return false;
+   rows.set(id,{id,name:String(name||'Médico'),text,role:'player'});
+   if(rows.size>300)rows.delete(rows.keys().next().value);
+   return true;
+  },
+  merge(confirmed){
+   const known=new Set(confirmed.map(row=>row.id));
+   return [...confirmed,...[...rows.values()].filter(row=>!known.has(row.id))].slice(-300);
+  }
+ });
+}

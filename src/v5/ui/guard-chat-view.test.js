@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {visibleWardChatRows,createWardChatHistory} from './guard-chat-view.js';
+import {visibleWardChatRows,createWardChatHistory,createFreeWardSpeech} from './guard-chat-view.js';
 import {createNavigation} from '../engine/navigation.js';
 import fs from 'node:fs';
 const map=JSON.parse(fs.readFileSync(new URL('../content/hospital.json',import.meta.url)));
@@ -35,4 +35,16 @@ test('confirmed patient and nurse replies survive moving away and reloading the 
  const away={...args,scene:{...scene,player:{id:'A',x:800,y:1300}},clinicalState:{...clinic,messages:[...clinic.messages,...late]}};
  assert.deepEqual(createWardChatHistory({storage}).read(away).map(row=>row.id),['own','patient','nurse:own']);
  assert.deepEqual(history.read({...away,roomId:'other',clinicalState:{patient:{uid:'Q'},messages:[]}}),[]);
+});
+
+test('free speech persists through render and chart changes without duplicating clinical lines',()=>{
+ const log=createFreeWardSpeech();
+ assert.equal(log.record({id:'player:A:one',name:'Ana',text:'Hola colega'}),true);
+ assert.equal(log.record({id:'player:A:one',name:'Ana',text:'Hola colega'}),false);
+ assert.equal(log.record({id:'player:A:cmd',name:'Ana',text:'/signos'}),false);
+ assert.deepEqual(log.merge([]).map(row=>row.text),['Hola colega']);
+ const confirmed=[{id:'player:A:one',role:'player',name:'Ana',text:'Hola colega'},{id:'npc:one',role:'patient',text:'Hola'}];
+ assert.deepEqual(log.merge(confirmed),confirmed);
+ assert.equal(log.merge([]).length,1);
+ log.clear();assert.deepEqual(log.merge([]),[]);
 });

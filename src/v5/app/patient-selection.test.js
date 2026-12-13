@@ -100,3 +100,17 @@ test('authorized cooperative patient projection opens immediately without an own
  s.shift.confirmedFocusPatientUid='B1';
  assert.equal(directPatientIntent(s,'B1','doctorA'),'selected');
 });
+
+test('physical bedside, not a stale chart, determines the clinical target of free speech',()=>{
+ const coop=state('B1',null,null,'coop');
+ const bind=(nearbyUids,extra={})=>resolveClinicalMessageTarget({clinical:coop,actorId:'doctorA',durable:true,nearbyUids,...extra});
+ assert.equal(bind([],{focusedUid:'B1'}),null);
+ assert.equal(bind(['B2'],{focusedUid:'B1'}),'B2');
+ assert.equal(bind(['B2'],{explicitUid:'B1'}),null);
+ assert.equal(bind(['B1','B2']),null);
+ assert.equal(bind(['B1','B2'],{focusedUid:'B2'}),'B2');
+ coop.shift.patients[1].closed=true;
+ assert.equal(bind(['B2']),null);
+ assert.equal(resolveClinicalMessageTarget({clinical:coop,nearbyUids:['B1'],durable:false}),'B1');
+ coop.shift.ended=true;assert.equal(bind(['B1']),null);
+});

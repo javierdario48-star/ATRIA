@@ -50,7 +50,17 @@ export function createDirectPatientSelection(){
 export function resolveClinicalMessageTarget({clinical,explicitUid=null,focusedUid=null,actorId=null,durable=false,nearbyUids=null}={}){
  const competitive=durable&&clinical?.competition?.mode==='competitive';
  const selected=explicitUid||focusedUid;
- if(!competitive)return selected||(durable?clinical?.patient?.uid??null:null);
+ if(!competitive){
+  if(Array.isArray(nearbyUids)){
+   const records=clinical?.shift?.patients??(clinical?.patient?[clinical.patient]:[]);
+   const reachable=nearbyUids.filter(uid=>records.some(p=>p.uid===uid&&!p.closed&&!p.departed&&!p.patientDied&&!p.caseEnded));
+   if(clinical?.shift?.ended)return null;
+   if(explicitUid)return reachable.includes(explicitUid)?explicitUid:null;
+   if(focusedUid&&reachable.includes(focusedUid))return focusedUid;
+   return reachable.length===1?reachable[0]:null;
+  }
+  return selected||(durable?clinical?.patient?.uid??null:null);
+ }
  const records=clinical.shift?.patients||[];
  const eligible=uid=>records.some(p=>p.uid===uid&&!p.closed&&(!p.ownerId||p.ownerId===actorId));
  const nearby=uid=>!nearbyUids||nearbyUids.includes(uid);

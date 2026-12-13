@@ -8,7 +8,7 @@ import {clinicalWorkflow} from './clinical-workflow.js';
 import {activeNurseGuidance,selectNurseGuidance,finalNurseMessage,visibleClinicalRows} from './guard-message-policy.js';
 export function presentGuardConversation({clinicalState,world,social,coopRoomId,guardChannels,ui,window,
  guardSpeech,seenGuardMessages,seenNpcMessages,seenNurseCues,nurseCueRows,speechTiming,hospitalAudio,
- wardChatHistory,durableClient,transcript}){
+ wardChatHistory,durableClient,transcript,freeWardSpeech=null}){
   const scene=world.snapshot(),self=social.state().user?.id,
    nearBed=canHearWardPatient(scene,clinicalState.patient.uid,world.navigation);
   const channel=guardChannels.update({roomId:coopRoomId,actorId:self,communication:clinicalState.communication});
@@ -79,7 +79,7 @@ export function presentGuardConversation({clinicalState,world,social,coopRoomId,
   const showFarewell=farewell&&(!coopRoomId||nearBed||clinicalState.patient.closure?.actorId===self);
   const display=channel.active==='team'?clinicalState.communication.team:
    channel.active==='activity'?guardActivityRows(clinicalState.communication.activity):
-   [...confirmed,...nurseCueRows,...(showFarewell?[farewell]:[])];
+   [...(freeWardSpeech?freeWardSpeech.merge(confirmed):confirmed),...nurseCueRows,...(showFarewell?[farewell]:[])];
   transcript.replace([...display,...(channel.active==='activity'?[]:pending)]);
  return patientId;
 }
