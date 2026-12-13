@@ -28,7 +28,7 @@ async function database(){
  await db.exec(sql('docs/migration/20261027043549_atria_v5_persistent_accounts.sql').split('-- A narrow definer')[0]);
  for(const path of ['docs/migration/20261027182110_atria_v5_guard_selection_rewards.sql',
   'supabase/migrations/20261112030000_unsafe_discharge_rewards.sql',
-  'supabase/migrations/20261112133500_diagnosis_reveal_rewards.sql',migration,'docs/migration/R10U_vega_tier_rpc_candidate.sql'])await db.exec(sql(path));
+  'supabase/migrations/20261112133500_diagnosis_reveal_rewards.sql',migration,'docs/migration/R10U_vega_tier_rpc_candidate.sql','supabase/migrations/20261213213500_dangerous_action_verified_rewards.sql'])await db.exec(sql(path));
  for(let i=1;i<=3;i++){
   const auth='00000000-0000-4000-8000-'+String(i).padStart(12,'0');
   await db.query('insert into auth.users values($1)',[auth]);
@@ -189,4 +189,35 @@ test('R10U native upgrade settles exactly twenty percent without modifying histo
   await save(db,f);
   for(const i of [1,2,3]){await award(db,i,f.roomId);await award(db,i,f.roomId);assert.equal((await balance(db,i)).xp,reward.xp);}
  }finally{f.dispose();await db.close();}
+});
+
+test('native completed invasive study debits only its author, requires the original proof, and survives replay',async()=>{
+ const db=await database(),roomId='sql-dangerous-study',uid=roomId+':patient';
+ const members=[1,2,3].map(i=>({id:actor(i),name:'Doctor '+i}));
+ const s=createGuardSession({roomId,mode:'coop',actorId:actor(1),actorName:'Doctor 1',members,content,
+  patient:{uid,caseId:'RESP-01'},authenticate:id=>({id,roomId}),resolveContext:()=>({patientUid:uid}),
+  activeParticipants:()=>members.map(m=>m.id)});
+ try{
+  await db.query('update public.atria_v5_accounts set xp=40');
+  const request=await s.post({id:'invasive',text:'/estudio g_neur07_csf'},actor(1));
+  assert(request.clinical.some(row=>row.status==='pending'),JSON.stringify(request));
+  const pending=await s.checkpoint();
+  assert.equal(pending.progress.penalties.filter(p=>p.kind==='clinical.dangerous-action').length,0);
+  s.advance(120);await s.flush();
+  const checkpoint=await s.checkpoint();
+  const penalty=checkpoint.progress.penalties.find(p=>p.kind==='clinical.dangerous-action');
+  assert(penalty,JSON.stringify(checkpoint.patient.orders));
+  assert.equal(penalty.actorId,actor(1));assert.equal(penalty.loss,15);
+  const f={roomId},state={schemaVersion:1,roomId,epoch:1,runtime:{mode:'coop',members,session:checkpoint,claims:[]}};
+  const missing=structuredClone(state);missing.runtime.session.port.receipts=[];
+  await save(db,f,missing);await award(db,1,roomId);assert.equal((await balance(db,1)).xp,40);
+  const foreign=structuredClone(state);foreign.runtime.session.progress.penalties.find(p=>p.kind==='clinical.dangerous-action').actorId=actor(2);
+  await save(db,f,foreign);await award(db,2,roomId);assert.equal((await balance(db,2)).xp,40);
+  await save(db,f,state);
+  for(const i of [1,2,3]){await award(db,i,roomId);await award(db,i,roomId);}
+  assert.deepEqual(await balance(db,1),{xp:25,xp_debt:0,cases_resolved:0});
+  for(const i of [2,3])assert.deepEqual(await balance(db,i),{xp:40,xp_debt:0,cases_resolved:0});
+  const rows=(await db.query("select actor_id,kind,event_id,xp_delta from public.atria_v5_progress_receipts where room_id=$1",[roomId])).rows;
+  assert.deepEqual(rows,[{actor_id:actor(1),kind:penalty.kind,event_id:penalty.eventId,xp_delta:-15}]);
+ }finally{s.dispose();await db.close();}
 });
