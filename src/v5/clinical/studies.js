@@ -253,7 +253,6 @@ export function createStudyService(cases,checkpoint=null){
    const rhythmLabels={sinus:'Ritmo sinusal',sinus_tachycardia:'Taquicardia sinusal',sinus_bradycardia:'Bradicardia sinusal',atrial_fibrillation:'Fibrilación auricular',ventricular_tachycardia:'Taquicardia ventricular',ventricular_fibrillation:'Fibrilación ventricular',asystole:'Asistolia',st_elevation:'Elevación del ST'};
    const rhythmResult=!native&&isEcg&&rhythmLabels[rhythm]?rhythmLabels[rhythm]+(Number.isFinite(hr)?' · FC '+hr+'/min':'')+'. Registro complementario simulado; morfología adicional no cuantificada.':null;
    const complementary=freeV2&&!native;
-   const modeledComplement=!!(supplemental||fallbackVisual?.visual||rhythmResult);
    const sameProtocol=!native&&study.protocolKey?caseDef.studies.find(s=>s.protocolKey===study.protocolKey):null;
    const component=key=>caseDef.studies.find(s=>s.protocolKey===key)?.result;
    const related=study.protocolKey==='cardiopulmonary_us'?[
@@ -265,15 +264,18 @@ export function createStudyService(cases,checkpoint=null){
    const missingEvolution=!!(phase?.unavailable||missingPrerequisite||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done')));
    const unavailable=!freeV2&&missingEvolution;
    const fallbackControl=freeV2&&missingEvolution;
+   // A reference is not a measured current value. Never reuse a prior visual
+   // as if it belonged to the new acquisition, particularly during complications.
+   const referenceReport=fallbackControl?matching.findLast(o=>o.status==='done'&&o.resultSource!=='control-reference'&&typeof o.result==='string')?.result??definition.result:null;
    const studyAdvisories=studyReview(caseDef,definition,native||sameProtocol);
    const order=unavailable?{...acquisition,status:'unavailable',reason:'study-control-unavailable',
     message:phase?.message||'Esta guardia no dispone de un informe de control para ese protocolo.',requestedAtNativeMinute:sampleMinute}:
-    {...acquisition,...(phase?{acquisitionPhase:phase.key}:{}),result:fallbackControl?(matching.findLast(o=>o.status==='done'&&typeof o.result==='string')?.result??definition.result):phase?phase.result:stableControl!==null?stableControl:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
+    {...acquisition,...(phase?{acquisitionPhase:phase.key}:{}),result:fallbackControl?'Resultado actual no modelado. Referencia previa o basal (no acredita el estado actual): '+referenceReport:phase?phase.result:stableControl!==null?stableControl:collection?studyCollectionResult(definition,requestedCount):native&&caseDef.clinicalPolicy?
      currentStudyResult(definition,caseDef,patient,sampleMinute,!control&&!matching.some(o=>minute(o.sampledAtNativeMinute))):complementary?complementaryReport:supplemental??definition.result,
     sampledAtNativeMinute:sampleMinute,...(caseDef.r10uStudyRevision?{protocolId:evidenceId,acquisitionId:eventId}:{}),...(controlContext?{controlContext}:{}),
     resultSource:definition.nativeResult?'native':complementary?'simulated-complementary':'universal-fallback',
-    ...(complementary?{complementary:true,nonDiagnostic:!sameProtocol&&!modeledComplement}:{}),
-    ...(fallbackControl?{nonDiagnostic:true,resultSource:'control-reference',...(matching.findLast(o=>o.status==='done'&&o.visual)?.visual?{visual:copy(matching.findLast(o=>o.status==='done'&&o.visual).visual)}:{})}:{}),
+    ...(complementary?{complementary:true,nonDiagnostic:!sameProtocol}:{}),
+    ...(fallbackControl?{nonDiagnostic:true,resultSource:'control-reference'}:{}),
     ...(studyAdvisories.length?{clinicalAdvisories:studyAdvisories}:{}),
     nativeResult:definition.nativeResult,universalFallback:definition.universalFallback,
     status:'pending',readyAtMinute:atMinute+(caseDef.r10uStudyRevision&&native?native.delay:turnaround(definition)),

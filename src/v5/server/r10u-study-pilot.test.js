@@ -50,7 +50,7 @@ test('R10U actual session: renal and ionogram independent, gas panel expands, pa
   assert(patientStudyEvidence(p,'done',c).has('g_v2_routine_resp_01_gas_lactate'));
  }finally{s.dispose();}
 });
-test('R10U actual session: natural compound nurse order yields distinct studies and unknown result is not normal',async()=>{
+test('R10U actual session: compound nurse order yields distinct studies and supplemental basal glucose is not pathological evidence',async()=>{
  const s=start();
  try{
   const a=await s.post({id:'multi',text:'Enfermera, hemograma, función renal e ionograma'});
@@ -60,9 +60,12 @@ test('R10U actual session: natural compound nurse order yields distinct studies 
   assert.deepEqual(new Set(p.orders.map(o=>o.id)),new Set(['g_resp01_cbc','g_r9_resp_01_renal','g_r9_resp_01_ionograma']));
   assert(p.orders.every(o=>o.status==='done'));
   const b=await s.post({id:'foreign',text:'/estudio glucemia'});
-  assert.equal(b.clinical?.[0]?.status,'rejected');
-  const foreign=s.read().patient.orders.find(o=>o.id==='glucemia');
-  assert(foreign&&foreign.status==='unavailable'&&!foreign.result);
+  assert.equal(b.clinical?.[0]?.status,'pending');s.advance(120);await s.flush();
+  const current=s.read().patient,foreign=current.orders.find(o=>o.id==='glucemia');
+  assert(foreign);assert.equal(foreign.status,'done');assert.equal(foreign.patientUid,uid);
+  assert.match(foreign.result,/Glucemia 105 mg\/dL/);assert.match(foreign.result,/sin cinética seriada modelada/);
+  assert.equal(foreign.nonDiagnostic,true);assert(!patientStudyEvidence(current,'done',c).has(foreign.id));
+  assert.equal(s.read().progress.penalties.length,0);
  }finally{s.dispose();}
 });
 test('R10U native study owner rejects direct fake panel and does not borrow a foreign receipt',()=>{

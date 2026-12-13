@@ -1,7 +1,7 @@
 name: ATRIA Cloudflare runtime smoke
 on:
   push:
-    branches: [atria-5.0-cloudflare-beta, atria-5.0-cloudflare-access]
+    branches: [atria-5.0-cloudflare-beta, atria-5.0-cloudflare-access, atria-5.0-r10u-online-integration]
     paths:
       - 'cloudflare/**'
       - 'wrangler.jsonc'
@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   smoke:
-    if: github.ref == 'refs/heads/atria-5.0-cloudflare-beta' || github.ref == 'refs/heads/atria-5.0-cloudflare-access'
+    if: github.ref == 'refs/heads/atria-5.0-cloudflare-beta' || github.ref == 'refs/heads/atria-5.0-cloudflare-access' || github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
@@ -49,7 +49,7 @@ jobs:
           const health=await fetch(base+'/api/health');
           assert.equal(health.status,200);
           assert.equal(health.headers.get('cache-control'),'private, no-store');
-          assert.deepEqual(await health.json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',accessProtected:false});
+          assert.deepEqual(await health.json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',clinicalRelease:'r10u-ten-staging',checkpointDelta:true,accessProtected:false});
           console.log('PASS: worker runtime health and API disabled by default');
           const page=await fetch(base+'/');
           assert.equal(page.status,200);
@@ -91,7 +91,7 @@ jobs:
           import assert from 'node:assert/strict';
           const base='http://127.0.0.1:8788';
           const code='synthetic_test_code_only_0123456789abcdef';
-          assert.deepEqual(await (await fetch(base+'/api/health')).json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',accessProtected:true});
+          assert.deepEqual(await (await fetch(base+'/api/health')).json(),{service:'atria-cloudflare-beta',configured:false,storage:'postgres-cas',transport:'http',clinicalRelease:'r10u-ten-staging',checkpointDelta:true,accessProtected:true});
           const page=await fetch(base+'/');
           assert.match(await page.text(),/Código de invitación/);
           assert.equal(page.headers.get('cache-control'),'private, no-store');

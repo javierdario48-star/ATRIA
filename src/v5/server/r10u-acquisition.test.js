@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createServerClinicalContent} from './content.js';
 import {R10U_STAGING_RELEASE} from '../content/clinical-release.js';
 import {createGuardSession} from '../clinical/guard-session.js';
+import {patientStudyEvidence,patientStudyOrders} from '../clinical/study-evidence.js';
 import {createStudyService} from '../clinical/studies.js';
 const content=createServerClinicalContent({release:R10U_STAGING_RELEASE});
 const uid='r10u-acq';
@@ -14,8 +15,11 @@ test('R10U new admission: a baseline radiograph is not a new serial control',asy
   assert.equal(a.clinical?.[0]?.status,'pending');s.advance(15);await s.flush();
   const p=s.read().patient;assert.equal(p.orders[0].status,'done');assert.equal(p.orders[0].visual.asset,'cxr-normal-v1');
   const b=await s.post({id:'cxr2',text:'/estudio g_v2_cxr_varix_001'});
-  assert.equal(b.clinical?.[0]?.status,'rejected');
-  const q=s.read().patient.orders;assert.equal(q[1].status,'unavailable');assert.equal(q[1].result,undefined);assert.equal(q[1].visual,undefined);
+  assert.equal(b.clinical?.[0]?.status,'pending');s.advance(120);await s.flush();
+  const current=s.read().patient,q=current.orders,c=content.cases.find(c=>c.id==='VARIX-001');
+  assert.equal(q[1].status,'done');assert.equal(q[1].resultSource,'control-reference');assert.equal(q[1].nonDiagnostic,true);
+  assert.match(q[1].result,/Resultado actual no modelado/);assert.ok(q[1].result.endsWith(p.orders[0].result));assert.equal(q[1].visual,undefined);
+  assert(!patientStudyOrders(current,'done',c).includes(q[1]));
   assert.deepEqual(q[0],p.orders[0]);
  }finally{s.dispose();}
 });
@@ -24,7 +28,11 @@ test('R10U aspiration and aortic leak prevent a misleading normal baseline',()=>
  for(const [caseId,id,episode] of [['NEUR-01','g_v2_cxr_neur_01','neur01_aspiration'],['CARD-08','g_v2_cxr_card_08','card08-aortic-leak']]){
   const p={uid,caseId,orders:[],policyState:{complications:[{id:episode,status:'incipient',onsetAt:5}]}};
   const a=svc.request(p,{id,eventId:caseId+'-1',actorId:'a',atMinute:6,atNativeMinute:6});
-  assert.equal(a.status,'rejected');assert.equal(p.orders[0].status,'unavailable');assert.equal(p.orders[0].result,undefined);assert.equal(p.orders[0].visual,undefined);
+  assert.equal(a.status,'pending');svc.advance(p,180,180);
+  const order=p.orders[0],c=content.cases.find(c=>c.id===caseId);
+  assert.equal(order.status,'done');assert.equal(order.nonDiagnostic,true);assert.equal(order.resultSource,'control-reference');
+  assert.match(order.result,/Resultado actual no modelado/);assert.match(order.result,/no acredita el estado actual/);
+  assert.equal(order.visual,undefined);assert(!patientStudyEvidence(p,'done',c).has(id));
  }
 });
 test('R10U pleural acquisition reads only patient-bound confirmed procedure receipts and preserves each specimen',()=>{

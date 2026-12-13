@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServerClinicalContent} from './content.js';
 import {R10U_STAGING_RELEASE} from '../content/clinical-release.js';
+import {patientStudyEvidence,patientStudyOrders} from '../clinical/study-evidence.js';
 import {createStudyService} from '../clinical/studies.js';
 import {studyOrderVocabulary} from '../clinical/study-order-vocabulary.js';
 import {createGuardSession} from '../clinical/guard-session.js';
@@ -18,12 +19,19 @@ test('R10U shared catalog carries 28 protocols but never fabricates patient resu
   }
  }
 });
-test('R10U unmodeled shared protocol is an explicit unavailable native acquisition',async()=>{
+test('R10U unmodeled innocuous protocol completes as normal reference without pathological evidence',async()=>{
  const uid='unmodeled-protocol',s=createGuardSession({roomId:'r10u-unmodeled-protocol',mode:'solo',actorId:'a',actorName:'A',patient:{uid,caseId:'RESP-01'},content,resolveContext:()=>({patientUid:uid,focusedNpc:'nurse'})});
  try{
   const a=await s.post({id:'a',text:'/estudio ecocardiograma'});
-  assert.equal(a.clinical?.[0]?.status,'rejected');
-  const order=s.read().patient.orders[0];assert.equal(order.id,'v2_protocol_echo');assert.equal(order.status,'unavailable');assert.equal(order.result,undefined);assert.equal(order.visual,undefined);
+  assert.equal(a.clinical?.[0]?.status,'pending');
+  s.advance(180);await s.flush();
+  const p=s.read().patient,order=p.orders[0],c=content.cases.find(c=>c.id==='RESP-01');
+  assert.equal(order.id,'v2_protocol_echo');assert.equal(order.status,'done');
+  assert.match(order.result,/sin hallazgos patológicos agudos ni alteraciones significativas/i);
+  assert.equal(order.resultSource,'simulated-complementary');assert.equal(order.nonDiagnostic,true);
+  assert.equal(order.visual,undefined);assert.equal(order.patientUid,uid);assert.equal(order.actorId,'a');
+  assert(!patientStudyEvidence(p,'done',c).has(order.id));
+  assert.equal(s.read().progress.penalties.length,0);
  }finally{s.dispose();}
 });
 test('R10U TEP troponin is independent of BNP, and qualified unmodeled assay is rejected',()=>{
@@ -32,7 +40,7 @@ test('R10U TEP troponin is independent of BNP, and qualified unmodeled assay is 
  assert.equal(v.resolve('troponina I').error,'study-assay-unavailable');
  assert.equal(v.resolve('BNP').study.id,'g_r9_resp_05_bnp');
 });
-test('R10U bounded stable repeat preserves original value but rejects unmodeled kinetics',()=>{
+test('R10U stable repeat preserves the native value; unmodeled kinetics complete as reference only',()=>{
  const c=content.cases.find(c=>c.id==='RESP-01'),id=c.studies.find(s=>s.protocolKey==='cbc').id;
  const p={uid:'stable-control',caseId:c.id,orders:[],treatments:[],administrationLog:[],liveVitals:{hr:90,rr:20,sys:120,dia:80,spo2:96,temp:37},policyState:{complications:[]}};
  const request=(eventId,atMinute,atNativeMinute)=>svc.request(p,{id,eventId,actorId:'a',atMinute,atNativeMinute});
@@ -40,10 +48,15 @@ test('R10U bounded stable repeat preserves original value but rejects unmodeled 
  assert.equal(request('stable',15,2).status,'pending');svc.advance(p,30,4);
  assert.equal(p.orders[0].result,p.orders[1].result);
  p.liveVitals.hr=105;
- assert.equal(request('unstable',30,4).status,'rejected');assert.equal(p.orders[2].result,undefined);
+ assert.equal(request('unstable',30,4).status,'pending');svc.advance(p,60,8);
  p.liveVitals.hr=90;
- assert.equal(request('too-late',300,36).status,'rejected');
- assert.equal(p.orders[3].result,undefined);
+ assert.equal(request('too-late',300,36).status,'pending');svc.advance(p,360,43);
+ for(const order of p.orders.slice(2)){
+  assert.equal(order.status,'done');assert.equal(order.nonDiagnostic,true);assert.equal(order.resultSource,'control-reference');
+  assert.match(order.result,/Resultado actual no modelado/);assert.ok(order.result.endsWith(p.orders[0].result));
+  assert(!patientStudyOrders(p,'done',c).includes(order));
+ }
+ assert.deepEqual(patientStudyOrders(p,'done',c),p.orders.slice(0,2));
 });
 
 test('R10U preserves the legacy renal panel phrase without swallowing isolated components',()=>{
