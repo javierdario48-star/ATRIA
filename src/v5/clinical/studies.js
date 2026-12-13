@@ -260,7 +260,10 @@ export function createStudyService(cases,checkpoint=null){
     component('lung_us')||'Componente pulmonar: sin alteraciones adicionales modeladas.'
    ].join(' '):study.protocolKey==='bnp'&&component('ntprobnp')?'BNP: perfil natriurético concordante con el NT-proBNP documentado; concentración específica no cuantificada.':
     study.protocolKey==='ntprobnp'&&component('bnp')?'NT-proBNP: perfil natriurético concordante con el BNP documentado; concentración específica no cuantificada.':null;
-   const complementaryReport=sameProtocol?.result||supplemental||rhythmResult||(fallbackVisual?.visual?fallbackVisual.result:null)||related||normalStudyResult(definition);
+   // A culture not authored for this case may be collected, but the engine
+   // cannot assert sterility, identify organisms or simulate susceptibility.
+   const microbiologyReference=/cultivo|microbiolog/i.test(definition.label)?definition.label+': muestra recogida; identificación y sensibilidad no modeladas. No acredita ausencia de infección.':null;
+   const complementaryReport=sameProtocol?.result||supplemental||rhythmResult||(fallbackVisual?.visual?fallbackVisual.result:null)||related||microbiologyReference||normalStudyResult(definition);
    const missingEvolution=!!(phase?.unavailable||missingPrerequisite||baselineOnly&&(control||outdated||matching.some(order=>order.status==='done')));
    const unavailable=!freeV2&&missingEvolution;
    const fallbackControl=freeV2&&missingEvolution;

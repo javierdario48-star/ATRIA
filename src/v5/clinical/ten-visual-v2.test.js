@@ -22,7 +22,7 @@ test('ten-candidate lab compiles exactly 55 IDs without touching eight or active
 });
 
 import {createStudyService} from './studies.js';
-import {studyEvidenceId} from './study-evidence.js';
+import {studyEvidenceId,patientStudyEvidence} from './study-evidence.js';
 test('V2 chest panel reports native chest component and reuses the same acquisition; no fabricated microbiology',()=>{
  const cases=clinicalContent.cases.map(c=>tenVisualV2Packs.flatMap(p=>p.cases).find(v=>v.id===c.id)||c);
  const c=cases.find(c=>c.id==='RESP-01'),s=createStudyService(cases);
@@ -34,14 +34,17 @@ test('V2 chest panel reports native chest component and reuses the same acquisit
  assert.equal(studyEvidenceId(c,p.orders[0].id),'g_resp01_cxr');
  assert.equal(order('g_resp01_cxr','native').sourceEventId,'panel');
  assert.equal(p.orders.length,1);
- assert.equal(order('g_resp02_cultures','foreign').reason,'study-result-unmodeled');
- assert.equal(p.orders[1].status,'unavailable');
- assert.equal(p.orders[1].result,undefined);
- assert.equal(order('g_resp02_cultures','foreign').reason,'study-result-unmodeled');
+ const requested=order('g_resp02_cultures','foreign');assert.equal(requested.status,'pending');
+ assert.equal(p.orders[1].status,'pending');assert.equal(p.orders[1].nonDiagnostic,true);
+ assert.match(p.orders[1].result,/identificación y sensibilidad no modeladas/);
+ assert.match(p.orders[1].result,/No acredita ausencia de infección/);
+ assert.equal(order('g_resp02_cultures','foreign').sourceEventId,'foreign');
  assert.equal(p.orders.length,2);
  s.advance(p,100,100);
  assert.equal(p.orders[0].status,'done');
- assert.equal(p.orders[1].status,'unavailable');
+ assert.equal(p.orders[1].status,'done');
+ assert(!patientStudyEvidence(p,'done',c).has('g_resp02_cultures'));
+ assert(patientStudyEvidence(p,'done',c).has('g_resp01_cxr'));
 });
 test('V2 asthma gasometry panel never fabricates normality or a lactate',()=>{
  const cases=clinicalContent.cases.map(c=>tenVisualV2Packs.flatMap(p=>p.cases).find(v=>v.id===c.id)||c);

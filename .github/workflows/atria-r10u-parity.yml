@@ -5,6 +5,8 @@ on:
     paths:
       - 'src/v5/content/**'
       - 'src/v5/server/r10u-reference-aliases.test.js'
+      - 'src/v5/server/r10u-protocol.test.js'
+      - 'src/v5/clinical/studies.js'
       - '.github/workflows/atria-r10u-parity.yml'
   workflow_dispatch:
 permissions:
