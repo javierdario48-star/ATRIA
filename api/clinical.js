@@ -19,7 +19,7 @@ const store=sqlConfigured?createPostgresGuardStore({
 function routeFor(identity){
  const scopedStore=identity?createPostgresGuardStore({url:process.env.SUPABASE_URL,
   secretKey:process.env.SUPABASE_SECRET_KEY,accountSession:identity}):store;
- return createClinicalHttp({authority:createDurableGuardAuthority({store:scopedStore,content:clinicalContent}),
+ return createClinicalHttp({authority:createDurableGuardAuthority({store:scopedStore,content:clinicalContent,pauseWhenDisconnected:true}),
  resolveActor:accountGateway?async({body})=>{
   if(identity)return {...identity,id:identity.actorId};
   if(await accountBackend.byActor(clinicalActorId(body.clientKey)))

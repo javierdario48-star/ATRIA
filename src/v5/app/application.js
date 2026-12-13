@@ -78,7 +78,7 @@ export async function createApplication({document,window,content,signal,offline=
  const account=createAccountClient({window});
  let progress;try{progress=createProgressionLedger(JSON.parse(storage.getItem(PROGRESS_KEY)||'{}'));}catch{progress=createProgressionLedger();}
  let savedRewardCount=progress.read().receipts.length+progress.read().penalties.length;
- const animatedExperience=new Set();
+ const animatedExperience=new Set(progress.read().penalties.filter(p=>p.kind==='clinical.dangerous-action').map(p=>p.eventId));
  const career=()=>account.read()||progress.read();
  let accountTransition=Promise.resolve();
  let guardRecovery=null;
@@ -141,6 +141,15 @@ export async function createApplication({document,window,content,signal,offline=
  const patientClinical=createPatientClinicalOverlay({document,window,cases:content.cases});
  const clinicalChecklist=createClinicalChecklist({document});
  const vegaHintCard=createVegaHintCard({document,portraitUrl:content.assetUrls.vega});
+ const rebuke=document.createElement('section');rebuke.className='vega-danger-card';rebuke.hidden=true;rebuke.setAttribute('role','alertdialog');rebuke.setAttribute('aria-label','Dr. Vega: conducta peligrosa');
+ const rebukeQueue=[];let showingRebuke=false;
+ const showNextRebuke=()=>{
+  if(showingRebuke||!rebukeQueue.length)return;
+  const p=rebukeQueue.shift();showingRebuke=true;
+  rebuke.innerHTML='<div class="vega-danger-header"><img alt="" src="'+esc(content.assetUrls.vega)+'"><div><small>DR. VEGA · CONDUCTA PELIGROSA</small><h3>¡¿Cómo se te ocurre?!</h3></div><b>−'+p.loss+' XP</b></div><p><strong>'+esc(p.label)+'</strong></p><p>'+esc(p.message)+'</p><p>Acabas de exponer al paciente a un riesgo injustificado.</p><button type="button">Entendido</button>';
+  rebuke.querySelector('button').onclick=()=>{rebuke.hidden=true;showingRebuke=false;showNextRebuke();};rebuke.hidden=false;
+ };document.body.append(rebuke);
+
  function clinicalHintContext(){
   const s=guardSession?.read(),self=durableClient?account.read()?.actorId||social.state().user?.id:
    coopRoomId?social.state().user?.id:'local-player';
@@ -264,7 +273,7 @@ export async function createApplication({document,window,content,signal,offline=
  const clinicalUI=createClinicalInterface({document,session:()=>guardSession,open,close,send:(text,options)=>submitText(text,{...options,clinical:true}),notify:toast,cases:content.cases,
   onTalk:uid=>selectRecipient('patient',uid),therapies:content.therapies,assetUrls:content.assetUrls,revealDiagnosis,
    onMonitorOpen:()=>hospitalAudio.cue('monitorOpen')});
- const social=createCooperativeLink({window,profile,storageOverride:localLab?storage:null,onAccount:value=>account.accept(value),
+ const social=createCooperativeLink({window,profile,storageOverride:offline||localLab?storage:null,onAccount:value=>account.accept(value),
   onSocial:()=>{if(destroyed)return;const s=social.state();renderNotifications(s);if(world.snapshot().phase==='lobby'){
    if(s.user){profile={...profile,id:s.user.id};world.setSocialIdentity(s.user.id);}world.showLobbyPlayers(s.roster.filter(p=>!p.status||p.status==='disponible'),window.performance.now());renderLobbyMessages(s);renderSocialLists();
    if(dialog.open&&dialog.dataset.panel==='lobby-person'&&selectedLobbyPlayerId){
@@ -473,7 +482,7 @@ export async function createApplication({document,window,content,signal,offline=
     const reward=value.clinical.caseReward;
     const revision=JSON.stringify([patientUid,value.clinical.room.revision,reward?.eventId,reward?.creditStatus,reward?.xp,
      value.clinical.communication?.revision,value.clinical.shift?.turn,value.clinical.deathReward,
-     value.clinical.diagnosisReveal?.requestId,value.clinical.dischargeRewards]);
+     value.clinical.diagnosisReveal?.requestId,value.clinical.dischargeRewards,value.clinical.dangerousRewards]);
     if(revision!==lastRemoteRevision){lastRemoteRevision=revision;clinicalChanged();}
     else if(value.acknowledgements?.length)renderGuardCommunication();
     for(const receipt of value.acknowledgements||[])notifyClinicalRejection(receipt);
@@ -704,9 +713,13 @@ export async function createApplication({document,window,content,signal,offline=
    catch{toast('Progreso confirmado en esta sesión; no se pudo guardar en este dispositivo.');}
   }
   updateHud();
+  // Online waits for verified account debit; local uses its own persisted ledger.
+  const dangerous=durableClient?(clinicalState.dangerousRewards||[]).filter(r=>r.creditStatus==='credited'):
+   practice.penalties.filter(p=>p.kind==='clinical.dangerous-action');
+  for(const debit of dangerous)if(animateExperience(debit.eventId,-debit.loss)){rebukeQueue.push(debit);showNextRebuke();}
   const debits=durableClient?(clinicalState.dischargeRewards||[]).filter(r=>r.creditStatus==='credited'):
    practice.penalties.filter(r=>penalties.some(p=>p.eventId===r.eventId));
-  for(const debit of debits)if(debit.kind!=='clinical.death'&&animateExperience(debit.eventId,-debit.loss))
+  for(const debit of debits)if(debit.kind!=='clinical.death'&&debit.kind!=='clinical.dangerous-action'&&animateExperience(debit.eventId,-debit.loss))
    toast((debit.kind==='clinical.unsafe-observation'?'Observación insegura registrada':'Alta insegura registrada')+' · −'+debit.loss+' XP');
   if(closure?.closed&&(!durableClient||closure.creditStatus==='credited'))animateExperience(closure.eventId,closure.xp);
   if(closure?.closed&&announcedClosure===closure.eventId&&dialog.dataset.panel==='outcome'){
@@ -1625,7 +1638,7 @@ export async function createApplication({document,window,content,signal,offline=
   try{hospitalAudio.pause();advanceClinicalTo(now);}catch(error){recordFrameError(error,'pause',now);}
   finally{lastClinicalFrame=null;world.stop();}
  }
- function destroy(){if(destroyed)return;clinicalHintPresenter.cancel();vegaHintCard.destroy();destroyed=true;guardRecovery?.cancel();cancelReceptionAssignment();directSelection.cancel();unassignedGlow.destroy();guardSession?.dispose();guardSession=null;social.dispose();pendingPatientAction=null;patientWheel.hide();patientClinical.hide();clinicalChecklist.hide();pause();close();atriaKeyboard.destroy();hospitalAudio.destroy();renderer.destroy();rootLifecycle.leave();}
+ function destroy(){if(destroyed)return;clinicalHintPresenter.cancel();vegaHintCard.destroy();rebuke.remove();destroyed=true;guardRecovery?.cancel();cancelReceptionAssignment();directSelection.cancel();unassignedGlow.destroy();guardSession?.dispose();guardSession=null;social.dispose();pendingPatientAction=null;patientWheel.hide();patientClinical.hide();clinicalChecklist.hide();pause();close();atriaKeyboard.destroy();hospitalAudio.destroy();renderer.destroy();rootLifecycle.leave();}
  listen(document,'visibilitychange',()=>document.hidden?pause():resume());
  listen(window,'pagehide',event=>event.persisted?pause():destroy());listen(window,'pageshow',resume);
  if(signal)listen(signal,'abort',destroy,{once:true});

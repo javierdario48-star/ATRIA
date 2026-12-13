@@ -4,7 +4,8 @@
 const writers=Object.freeze({
  'clinical.unsafe-discharge':'penalizeUnsafeDischarge',
  'clinical.unsafe-observation':'penalizeUnsafeObservation',
- 'clinical.death':'penalizeDeath'
+ 'clinical.death':'penalizeDeath',
+ 'clinical.dangerous-action':'penalizeDangerousAction'
 });
 export function applyClinicalPenalties(progress,penalties,{actorId,shared=false}){
  if(typeof actorId!=='string'||!actorId)return [];

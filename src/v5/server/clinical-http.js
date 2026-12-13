@@ -6,7 +6,7 @@ export function clinicalActorId(clientKey){
 // The authorized view is evaluated first. Only the exact, already supplied
 // static study catalogue may be omitted on the wire; never omit patient state,
 // account, reward, acknowledgement or access validation.
-const differentialFields=['claims','deaths','dischargePenalties','deliveries','motionReceipts'];
+const differentialFields=['claims','deaths','dischargePenalties','dangerousPenalties','deliveries','motionReceipts'];
 const differentialClinicalFields=['room','progress','communication','messages','exposure'];
 function fingerprint(value){return createHash('sha256').update(JSON.stringify(value)).digest('hex');}
 function projectDifferential(response,known){

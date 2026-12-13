@@ -342,10 +342,11 @@ export async function createGuardRuntime({content,roomId,caseId,members,hostId,m
    const penalties=penaltiesFor(actorId);
    const deaths=penalties.filter(p=>p.kind==='clinical.death');
    const dischargePenalties=penalties.filter(p=>['clinical.unsafe-discharge','clinical.unsafe-observation'].includes(p.kind));
+   const dangerousPenalties=penalties.filter(p=>p.kind==='clinical.dangerous-action'&&p.actorId===actorId&&!p.sourceActorId);
    return clone({clinical,catalog,
     spatial:{nurses:scene.nurses,doctors:[{...scene.player,id:hostId,kind:'doctor'},...scene.others],expert:scene.expert},
     motionReceipts:[...motionReceipts],claims:[...claims].filter(([,claim])=>mode!=='competitive'||claim.actorId===actorId),
-    deaths,dischargePenalties,deliveries:[...deliveries].filter(([id])=>mode!=='competitive'||id===actorId)});
+    deaths,dischargePenalties,dangerousPenalties,deliveries:[...deliveries].filter(([id])=>mode!=='competitive'||id===actorId)});
   },
   async checkpoint(){
    await flush();

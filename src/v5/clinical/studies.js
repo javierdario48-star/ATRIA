@@ -143,6 +143,7 @@ export function createStudyService(cases,checkpoint=null){
   return {status:'executed',patientUid:p.uid,eventId,receipt:{
    ...binding,...qualified,
    actorId:source.actorId,result:order.result,resultSource:order.resultSource,
+   ...(order.clinicalAdvisories?.length?{clinicalAdvisories:copy(order.clinicalAdvisories)}:{}),
    requestedAtMinute:source.requestedAtMinute,readyAtMinute:source.readyAtMinute,
    ...(minute(order.sampledAtNativeMinute)?{sampledAtNativeMinute:order.sampledAtNativeMinute}:{}),
    ...(order.collection?{label:order.label,collection:copy(order.collection)}:{}),

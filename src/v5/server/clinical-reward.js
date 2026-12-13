@@ -74,7 +74,8 @@ function reserveAwardAttempt(backend,actor,room,pending){
 export async function settleClinicalAccount(result,backend,identity,roomId){
  const clinical=result.clinical,actorId=identity.actorId;
  const discharges=(result.dischargePenalties||[]).filter(p=>p.actorId===actorId);
- const claims=[...(result.claims||[]).map(([,claim])=>claim),...(result.deaths||[]),...discharges].filter(claim=>claim.actorId===actorId);
+ const dangerous=(result.dangerousPenalties||[]).filter(p=>p.actorId===actorId);
+ const claims=[...(result.claims||[]).map(([,claim])=>claim),...(result.deaths||[]),...discharges,...dangerous].filter(claim=>claim.actorId===actorId);
  const death=clinical.patient?.patientDied&&claims.find(claim=>claim.kind==='clinical.death'&&claim.patientUid===clinical.patient.uid);
  if(clinical.patient?.patientDied)clinical.deathReward=death?
   {actorId,patientUid:death.patientUid,eventId:death.eventId,creditStatus:'pending',loss:null}:
@@ -104,6 +105,10 @@ export async function settleClinicalAccount(result,backend,identity,roomId){
  if(discharges.length)clinical.dischargeRewards=discharges.map(({kind,actorId,patientUid,eventId})=>{
   const debit=rows.find(row=>row.kind===kind&&row.patient_uid===patientUid&&row.event_id===eventId);
   return {kind,actorId,patientUid,eventId,creditStatus:debit?'credited':'pending',loss:debit?Math.max(0,-debit.xp_delta):null};
+ });
+ if(dangerous.length)clinical.dangerousRewards=dangerous.map(({kind,actorId,patientUid,eventId,label,message})=>{
+  const debit=rows.find(row=>row.kind===kind&&row.patient_uid===patientUid&&row.event_id===eventId);
+  return {kind,actorId,patientUid,eventId,label,message,creditStatus:debit?'credited':'pending',loss:debit?Math.max(0,-debit.xp_delta):null};
  });
  return account;
 }

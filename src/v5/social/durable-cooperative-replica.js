@@ -22,6 +22,9 @@ function retainConfirmedRewards(next,previous){
  if(next.dischargeRewards)next.dischargeRewards=next.dischargeRewards.map(reward=>
   reward.creditStatus==='pending'?(previous?.dischargeRewards||[]).find(prior=>
    prior.creditStatus==='credited'&&sameReward(reward,prior))??reward:reward);
+ if(next.dangerousRewards)next.dangerousRewards=next.dangerousRewards.map(reward=>
+  reward.creditStatus==='pending'?(previous?.dangerousRewards||[]).find(prior=>
+   prior.creditStatus==='credited'&&sameReward(reward,prior))??reward:reward);
  const known=new Map((previous?.shift?.outcomes||[]).filter(row=>row.creditStatus==='credited')
   .map(row=>[row.patientUid,row]));
  for(const row of [...(next.shift?.outcomes||[]),...(next.competition?.outcomes||[])]){
@@ -126,7 +129,7 @@ export function createDurableCooperativeReplica({
       value.catalog=clone(known.catalog);delete value.catalogUnchanged;
      }
      if(value.unchangedFields!==undefined){
-      const allowed=new Set(['claims','deaths','dischargePenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure']);
+      const allowed=new Set(['claims','deaths','dischargePenalties','dangerousPenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure']);
       if(!Array.isArray(value.unchangedFields)||!value.fieldVersions)throw Error('invalid differential response');
       for(const path of value.unchangedFields){
        if(!allowed.has(path)||!fieldBase||fieldBase.versions[path]!==value.fieldVersions[path])
