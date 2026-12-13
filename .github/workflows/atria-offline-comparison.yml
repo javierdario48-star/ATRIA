@@ -1,0 +1,66 @@
+name: ATRIA portable offline comparison builds
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - '.github/workflows/atria-offline-comparison.yml'
+      - 'qa/offline-preview/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: produccion-44561d5
+            sha: 44561d5ecee49d9c795af2a3e89022032d5ecf5e
+          - name: candidato-chat-cf969f7
+            sha: cf969f74d73aacb1a71729ca4258f5eabf0aaf4d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          path: tooling
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+          path: source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build exact source, assemble local adapter, verify and smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd source
+          test "$(git rev-parse HEAD)" = "${{ matrix.sha }}"
+          npm run build:v5
+          mkdir -p "$RUNNER_TEMP/atria-offline"
+          dest="$RUNNER_TEMP/atria-offline"
+          git archive HEAD src qa/v5 package.json | tar -x -C "$dest"
+          cp -a out-v5 "$dest/"
+          cp ../tooling/qa/offline-preview/iniciar-local.mjs ../tooling/qa/offline-preview/LEEME.md ../tooling/qa/offline-preview/INICIAR-WINDOWS.cmd "$dest/"
+          printf '{"sha":"%s","variant":"%s","adapter":"local QA fixture; no production credentials"}\n' "${{ matrix.sha }}" "${{ matrix.name }}" > "$dest/OFFLINE-SOURCE.json"
+          cd "$dest"
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const manifest=JSON.parse(fs.readFileSync('out-v5/manifest.json'));
+          for(const [file,hash] of Object.entries(manifest.files)){
+            assert.equal(createHash('sha256').update(fs.readFileSync('out-v5/'+file)).digest('hex'),hash,file);
+          }
+          console.log('ATRIA_MANIFEST_OK '+Object.keys(manifest.files).length);
+          NODE
+          node iniciar-local.mjs --smoke
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ATRIA-offline-${{ matrix.name }}
+          path: ${{ runner.temp }}/atria-offline/
+          if-no-files-found: error
+          retention-days: 30
