@@ -171,3 +171,51 @@ test('durable movement receipts are monotonic across CAS and restart; stale inpu
   assert.deepEqual(retry.spatial.doctors.find(x=>x.id==='b').target,direction);
  }finally{f.dispose();}
 });
+
+
+test('stale saved guard can resume and explicitly leave without replaying days of unprocessed wall time',async()=>{
+ const f=await fixture();try{
+  const before=await f.read(),elapsed=before.runtime.shift.elapsedSeconds;
+  f.tick(32*24*60*60*1000);
+  const resumed=await f.call('a');
+  assert.equal(resumed.recovering,false);
+  assert.equal(resumed.clinical.shift.elapsedSeconds,elapsed);
+  const recovered=await f.read();
+  assert.equal(recovered.runtime.pendingQuanta,0);
+  assert.equal(recovered.runtime.lastWallMs,f.clock);
+  assert.deepEqual(recovered.runtime.claims,before.runtime.claims);
+  assert.deepEqual(recovered.runtime.sessions,before.runtime.sessions);
+  const left=await f.call('a',{shiftRequest:{op:'leave',turnId:resumed.clinical.shift.turn.id,requestId:'stale-leave-a'}});
+  assert.equal(left.shiftAcknowledgement.status,'accepted');
+  assert.equal(left.clinical.shift.turn.actor.participating,false);
+  const peer=await f.call('b');
+  assert.equal(peer.clinical.shift.turn.actor.participating,true);
+  assert.equal(peer.clinical.shift.elapsedSeconds,elapsed);
+ }finally{f.dispose();}
+});
+
+test('saved recovery debt with a recent clock anchor does not block leave or erase committed patient history',async()=>{
+ const f=await fixture();try{
+  const stored=await f.store.read('R'),value=stored.value;
+  value.runtime.pendingQuanta=161577498240;
+  assert(await f.store.compareAndSwap('R',stored.etag,value));
+  const before=await f.read();
+  const recovered=await f.call('a');
+  assert.equal(recovered.recovering,false);
+  assert.equal(recovered.clinical.shift.elapsedSeconds,before.runtime.shift.elapsedSeconds);
+  const after=await f.read();
+  assert.equal(after.runtime.pendingQuanta,0);
+  assert.deepEqual(after.runtime.claims,before.runtime.claims);
+  const turnId=recovered.clinical.shift.turn.id;
+  const left=await f.call('a',{shiftRequest:{op:'leave',turnId,requestId:'debt-leave-a'}});
+  assert.equal(left.shiftAcknowledgement.status,'accepted');
+  assert.equal(left.clinical.shift.turn.actor.participating,false);
+  const last=await f.call('b',{shiftRequest:{op:'leave',turnId,requestId:'debt-leave-b'}});
+  assert.equal(last.clinical.shift.turn.status,'paused');
+  assert.equal(last.clinical.shift.turn.participantIds.length,0);
+  f.tick(30000);const resume=await f.call('a',{shiftRequest:{op:'resume',turnId,requestId:'debt-resume-a'}});
+  assert.equal(resume.shiftAcknowledgement.status,'accepted');
+  assert.equal(resume.clinical.shift.turn.actor.participating,true);
+  assert.equal(resume.clinical.shift.elapsedSeconds,before.runtime.shift.elapsedSeconds);
+ }finally{f.dispose();}
+});

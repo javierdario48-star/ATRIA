@@ -10,6 +10,11 @@ import {createGuardCommunication} from './guard-communication.js';
 
 export const CLINICAL_RUNTIME_VERSION='atria-guard-runtime-1';
 const STEP=1/60;
+// A full day without settling the clinical clock is an abandoned saved ward,
+// not live patient care. Preserve the committed state and restart its clock.
+// Ordinary interruption recovery (including the remainder of a 24-minute
+// guard) continues to run the original deterministic simulation.
+export const STALE_GUARD_DEBT_QUANTA=24*60*60*60*1000;
 const clone=x=>structuredClone(x);
 const hashes=new WeakMap();
 export async function clinicalContentHash(content){
@@ -193,6 +198,13 @@ export async function createGuardRuntime({content,roomId,caseId,members,hostId,m
    // Decision/leave pauses have no offline clinical debt. Advancing the wall
    // anchor here makes a later explicit resume begin at the recovered present.
    if(!turn.running()){pendingQuanta=0;return {recovering:false,steps:0,lastWallMs};}
+   // Also handles checkpoints with a fresh wall anchor but a large previously
+   // committed recovery debt. No clinical events, rewards, orders or votes are
+   // invented or erased; only unprocessed wall time and transient typing expire.
+   if(pendingQuanta>=STALE_GUARD_DEBT_QUANTA){
+    pendingQuanta=0;typingUntilMs=0;
+    return {recovering:false,steps:0,lastWallMs};
+   }
    let steps=0;
    while(pendingQuanta>=1000&&steps<maxSteps){
     pendingQuanta-=1000;
