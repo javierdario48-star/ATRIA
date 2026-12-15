@@ -47,6 +47,7 @@ export function createBetaServer(env, cache, options={}) {
       },
       enabled:true,readWardPage:social.readWardPage,
       async verifiedRoom(headers,roomId,actorId){
+        if(identity)return identity.actorId===actorId?social.verifiedInvitation(identity,roomId):null;
         const me=await social.route({method:'GET',path:'/api/me',headers});
         if(me.status!==200||me.body.user.id!==actorId)return null;
         const result=await social.route({method:'GET',path:'/api/rooms/'+roomId+'/messages',headers,query:{after:0}});

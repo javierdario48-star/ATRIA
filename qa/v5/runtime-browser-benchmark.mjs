@@ -25,6 +25,13 @@ function observe(){
    const row=m.operations[label]??={calls:0,totalMs:0,maxMs:0},ms=performance.now()-at;row.calls++;row.totalMs+=ms;row.maxMs=Math.max(row.maxMs,ms);
   }};
  };
+ const raf=window.requestAnimationFrame.bind(window);
+ window.requestAnimationFrame=callback=>raf(t=>{
+  const at=performance.now();try{return callback(t);}finally{
+   const row=m.operations['raf.callback']??={calls:0,totalMs:0,maxMs:0},ms=performance.now()-at;
+   row.calls++;row.totalMs+=ms;row.maxMs=Math.max(row.maxMs,ms);
+  }
+ });
  for(const key of ['drawImage','fill','stroke','fillText','createRadialGradient'])wrap(CanvasRenderingContext2D.prototype,key,'canvas.'+key);
  wrap(Element.prototype,'getBoundingClientRect','layout.rect');
  function frame(t){m.frames.push(t-m.last);m.last=t;requestAnimationFrame(frame);}requestAnimationFrame(frame);

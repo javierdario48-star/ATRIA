@@ -21,6 +21,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  try{storage.setItem('atria.v5.motionEpoch',String(motionEpoch));}catch{}
  let savedRoom=storage.getItem(ROOM_KEY),presenceSequence=0;
  let presenceFailures=0,rosterFailures=0,connectionIssue=false,lastWardPageAt=-Infinity,lastWardRequestAt=-Infinity;
+ let lastPresencePose=null,lastPresenceAttempt=-Infinity;
  function markTransport(kind,ok){
   const before=connectionIssue;
   if(kind==='presence')presenceFailures=ok?0:Math.min(10,presenceFailures+1);
@@ -34,6 +35,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   for(const controller of backgroundRequests)controller.abort();
   backgroundRequests.clear();busy=busyRoster=busyRoom=busySpeech=null;
   nextPoll=nextRosterPoll=nextRoomPoll=nextSpeechPoll=0;lastWardPageAt=lastWardRequestAt=-Infinity;
+  lastPresencePose=null;
   return roomEpoch;
  }
  function resetCommitDelivery(){
@@ -136,18 +138,22 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  function applyDirectory(social){
   roster=social.players||[];wardPlayers=social.wardPlayers||[];lobbyMessages=social.messages||[];
  }
+ function applyContacts(me,now){
+  if(me.account)onAccount(me.account);
+  lastContactsAt=now;
+  invites=me.invites.filter(x=>['coop','competitive'].includes(x.mode)&&x.roomId!==room?.id&&x.roomId!==savedRoom);
+  friends=me.friends||[];requests=me.requests||{incoming:[],outgoing:[]};
+ }
  async function pollRoster(now){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
   await connect();if(!active())return;
   const roomId=room?.id||savedRoom;
-  const social=await api('lobby?after=0'+(roomId?'&roomId='+encodeURIComponent(roomId):''),undefined,false,{background:true});if(!active())return;
+  const contacts=!room&&!savedRoom&&now-lastContactsAt>=780;
+  const social=await api('lobby?after=0'+(roomId?'&roomId='+encodeURIComponent(roomId):'')+(contacts?'&contacts=1':''),undefined,false,{background:true});if(!active())return;
   applyDirectory(social);
-  if(!room&&!savedRoom&&now-lastContactsAt>=780){
-   const me=await api('me',undefined,false,{background:true});if(!active())return;
-   if(me.account)onAccount(me.account);
-   lastContactsAt=now;
-   invites=me.invites.filter(x=>['coop','competitive'].includes(x.mode)&&x.roomId!==room?.id&&x.roomId!==savedRoom);
-   friends=me.friends||[];requests=me.requests||{incoming:[],outgoing:[]};
+  if(contacts){
+   const me=social.contacts??await api('me',undefined,false,{background:true});if(!active())return;
+   applyContacts(me,now);
   }
   onSocial();
  }
@@ -345,18 +351,20 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    const personal=durable&&!room&&!savedRoom;
    const authoritative=wardFresh||personal;
    const combined=durable&&!authoritative&&!!room&&pose.roomId===room.id&&!pose.moving;
-   const presenceCadence=authoritative?15000:durable?(pose.moving?1000:15000):260;
+   const presencePose=JSON.stringify([pose.x,pose.y,pose.dir,pose.moving,pose.walkPhase,pose.level,pose.phase,pose.roomId,profile.scrubColor,profile.sex]);
+   const presenceCadence=authoritative?15000:durable?(pose.moving?1000:15000):pose.moving?260:15000;
    const rosterCadence=durable?(pose.moving?1000:15000):260;
+   if(!durable&&presencePose!==lastPresencePose&&now-lastPresenceAttempt>=260)nextPoll=Math.min(nextPoll,now);
    if(durable&&!authoritative&&pose.moving){nextPoll=Math.min(nextPoll,now+1000);nextRosterPoll=Math.min(nextRosterPoll,now+1000);}
    if(disposed)return;
    const epoch=roomEpoch;
-   // Same 260ms social presence as the working lobby, even inside a ward.
-   // Signaling retains its separate slower, serialized room lane. Both are
-   // driven by the existing RAF (no added timers or transport stack).
+   // Motion and directory stay independent: a slow directory cannot delay
+   // local movement publication. Unchanged poses only refresh their lease.
+   // All lanes use the existing RAF; no new timer or transport stack.
    if(!busy&&now>=nextPoll){
-    nextPoll=now+presenceCadence;
+    nextPoll=now+presenceCadence;lastPresencePose=presencePose;lastPresenceAttempt=now;
     const pending=pollPresence(now,pose,presenceCadence,combined).then(()=>{if(epoch===roomEpoch)markTransport('presence',true);},
-     ()=>{if(epoch===roomEpoch)markTransport('presence',false);}).finally(()=>{if(busy===pending)busy=null;});busy=pending;
+     ()=>{if(epoch===roomEpoch){lastPresencePose=null;nextPoll=Math.min(nextPoll,now+260);markTransport('presence',false);}}).finally(()=>{if(busy===pending)busy=null;});busy=pending;
    }
    if(!authoritative&&!combined&&!busyRoster&&now>=nextRosterPoll){
     nextRosterPoll=now+rosterCadence;

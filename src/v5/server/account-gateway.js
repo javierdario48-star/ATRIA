@@ -250,6 +250,10 @@ export function createAccountGateway({backend,legacy,storage,guardControl=null})
      (identity.account.active_guard_id!==query.roomId||identity.account.controller_session_id!==identity.sessionId))
     query={...query,roomId:undefined};
    const result=await legacy.route({...request,headers,query});
+   if(identity&&path==='lobby'&&String(query?.contacts)==='1'&&result.status===200){
+    const me=await legacy.route({method:'GET',path:'me',headers});
+    if(me.status===200)result.body.contacts={invites:me.body.invites||[],friends:me.body.friends||[],requests:me.body.requests||{incoming:[],outgoing:[]},account:publicAccount(identity.account)};
+   }
    if(identity&&path==='me'&&result.status===200)result.body.account=await summary(identity);
    return {...result,cookies:identity?.cookies||[]};
   }catch(error){return reply(error.status||503,{error:error.status?error.message:'No se pudo acceder a la cuenta. Intentá nuevamente.'},
@@ -284,5 +288,14 @@ export function createAccountGateway({backend,legacy,storage,guardControl=null})
   const result=await legacy.route({method:'GET',path:'rooms/'+roomId+'/messages',headers,query:{after}});
   return result.status===200?result.body:null;
  }
- return Object.freeze({route,signalRoute,authenticate,socialHeaders,readWardPage});
+ // Server-only invitation read after fresh account authentication (including
+ // a signed server bridge). It never asks a different origin's browser for
+ // its HttpOnly cookie and never accepts actor identity from a client body.
+ async function verifiedInvitation(identity,roomId){
+  if(!identity?.account||identity.account.actor_id!==identity.actorId||typeof roomId!=='string'||!/^[-a-zA-Z0-9_]{1,100}$/.test(roomId))return null;
+  const headers=await socialHeaders(identity);
+  const result=await legacy.route({method:'GET',path:'rooms/'+roomId+'/messages',headers,query:{after:0}});
+  return result.status===200?result.body.room:null;
+ }
+ return Object.freeze({route,signalRoute,authenticate,socialHeaders,readWardPage,verifiedInvitation});
 }

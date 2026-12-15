@@ -528,3 +528,38 @@ test('personal durable guard maintains public availability without redundant lob
  assert.equal(f.requests.length,start);a.maintain(15000,{x:55,y:40,phase:'guard',roomId:'personal',durable:true});await a.flush();
  assert.deepEqual(f.requests.slice(start),['/api/lobby-sync']);a.dispose();
 });
+
+test('four idle account lobbies stay inside the existing minute budget and still receive contacts and motion',async()=>{
+ const {accountGatewayFixture}=await import('../../../qa/v5/account-fixture.mjs');
+ const f=accountGatewayFixture(),links=[],paths=[];let clock=0;
+ async function make(i){
+  const localStorage=storage(),cookies=new Map(),key='lobby-budget-'+String(i).repeat(40);
+  localStorage.setItem('atria.v5.social.client',key);
+  const win={localStorage,crypto,performance:{now:()=>clock},async fetch(uri,options={}){
+   const url=new URL(uri,'https://test'),headers={...options.headers,cookie:[...cookies].map(([k,v])=>k+'='+v).join('; ')};
+   const input={path:url.pathname,method:options.method||'GET',headers,query:Object.fromEntries(url.searchParams),body:options.body?JSON.parse(options.body):{}};
+   paths.push(url.pathname);
+   const response=await(url.pathname==='/api/lobby-sync'?f.gate.signalRoute(input):f.gate.route(input));
+   for(const cookie of response.cookies||[]){const pair=cookie.split(';')[0],at=pair.indexOf('=');cookies.set(pair.slice(0,at),pair.slice(at+1));}
+   return {ok:response.status<400,status:response.status,json:async()=>response.body};
+  }};
+  const response=await win.fetch('/api/account/register',{method:'POST',body:JSON.stringify({name:'Doctor Lobby '+i,username:'lobby_budget_'+i,password:'safe-test-password-123',clientKey:key,sex:'male',scrubColor:'navy',newCharacter:true})});
+  assert.equal(response.status,200);const {account}=await response.json();
+  const link=createCooperativeLink({window:win,profile:{name:account.name,scrubColor:'navy'}});link.useAccount(account);await link.connect();return link;
+ }
+ try{
+  for(let i=1;i<=4;i++)links.push(await make(i));
+  for(clock=0;clock<60000;clock+=100){for(const [i,link] of links.entries())link.maintain(clock,{x:400+i*40,y:700,dir:'S',moving:false,walkPhase:0,level:1,phase:'lobby'});await Promise.all(links.map(link=>link.flush()));}
+  const minuteRequests=paths.length;
+  assert(minuteRequests<1000,'four idle clients must not exhaust the unchanged global minute budget');
+  assert.equal(paths.filter(p=>p==='/api/me').length,0,'directory carries own account contacts');
+  assert(paths.filter(p=>p==='/api/lobby-sync').length<=20,'stationary poses use the existing heartbeat');
+  const a=links[0],before=paths.filter(p=>p==='/api/lobby-sync').length;
+  a.maintain(clock,{x:445,y:700,dir:'E',moving:true,walkPhase:.2,level:1,phase:'lobby'});await a.flush();
+  assert.equal(paths.filter(p=>p==='/api/lobby-sync').length,before+1,'movement bypasses an idle heartbeat deadline');
+  await a.invite([links[1].state().user.id]);
+  links[1].maintain(clock+1000,{x:440,y:700,dir:'S',moving:false,walkPhase:0,level:1,phase:'lobby'});await links[1].flush();
+  assert.equal(links[1].state().invites.length,1,'piggybacked contacts preserve new invitations');
+  console.log('ATRIA_IDLE_LOBBY_BUDGET '+JSON.stringify({requests:minuteRequests,includingLaterInteractionProbes:paths.length,players:4,seconds:60,unchangedGlobalMinuteLimit:1000}));
+ }finally{for(const link of links)link.dispose();}
+});

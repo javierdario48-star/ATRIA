@@ -66,8 +66,17 @@ try{
   if(streaming&&elapsed%1000===0)await h.advanceResidentTime();
   for(const b of bots){const p=b.packet,shift=p?.clinical?.shift;if(!shift)continue;const d=p.spatial?.doctors?.find(d=>d.id===b.account.actorId);
    if(elapsed%1000===0&&!shift.ended){
-    const open=shift.patients.filter(x=>!x.closed&&!x.departed&&(mode!=='competitive'||!x.ownerId||x.ownerId===b.account.actorId));const patient=mode==='competitive'?open[b.index%Math.max(1,open.length)]:open.at(-1);
-    if(patient&&patient.uid!==b.focus){b.focus=patient.uid;b.claimed=false;b.cursor=0;b.nextAction=elapsed;b.nextReview=elapsed+60000;b.actions=b.index===0||mode==='competitive'?scripted:['Enfermera, hemograma'];const bed=content.beds.find(x=>x.id===patient.bedId),pt=navigation.center(...bed.approach);b.target=pt;b.replica.motion([pt.x,pt.y],++b.motionSeq);}
+    // Give every competitive bot actual bedside work. This is a strategy over
+    // the public reception list, not authority assignment or state injection.
+    // Ownership races are covered by dedicated concurrent authority tests.
+    const open=shift.patients.filter(x=>!x.closed&&!x.departed&&(mode!=='competitive'||!x.ownerId||x.ownerId===b.account.actorId));
+    if(mode==='competitive'&&b.focus&&!open.some(x=>x.uid===b.focus)){
+     b.replica.cancelClaim(b.focus);b.focus=null;b.claimed=false;
+    }
+    const available=open.filter(x=>!x.ownerId&&x.index%players===b.index);
+    const patient=mode==='competitive'?
+     open.find(x=>x.uid===b.focus)||open.find(x=>x.ownerId===b.account.actorId)||available[0]:open.at(-1);
+    if(patient&&patient.uid!==b.focus){if(b.focus)b.replica.cancelClaim(b.focus);b.focus=patient.uid;b.claimed=false;b.cursor=0;b.nextAction=elapsed;b.nextReview=elapsed+60000;b.actions=b.index===0||mode==='competitive'?scripted:['Enfermera, hemograma'];const bed=content.beds.find(x=>x.id===patient.bedId),pt=navigation.center(...(navigation.nearest(...bed.approach,8)||bed.approach));b.target=pt;b.replica.motion([pt.x,pt.y],++b.motionSeq);}
     if(b.focus&&d&&b.target&&!b.claimed&&!d.moving&&Math.hypot(d.x-b.target.x,d.y-b.target.y)<5){b.replica.claim(b.focus);b.claimed=true;}
     const selected=shift.confirmedFocusPatientUid===b.focus&&p.clinical.patient.uid===b.focus&&!p.clinical.patient.caseEnded;
     if(selected&&b.cursor<b.actions.length&&elapsed>=b.nextAction){const text=b.actions[b.cursor],id=b.focus+':'+b.index+':'+b.cursor;post(b,text,b.focus,id);b.cursor++;b.nextAction=elapsed+2000;if(text==='Enfermera, hemograma')b.orders++;if(players>1&&b.cursor===1)post(b,'Paciente en evaluación por médico '+b.index,b.focus,b.focus+':team:'+b.index,'team');}
@@ -75,10 +84,10 @@ try{
    }
    if(elapsed>=b.index*250)b.replica.maintain(elapsed,{moving:!!d?.moving});b.social.maintain(elapsed,{x:d?.x??450,y:d?.y??700,dir:d?.dir??'S',moving:!!d?.moving,walkPhase:0,level:1,phase:'guard',roomId,durable:true});
   }
-  await flush();if(elapsed%60000===0)console.log('ATRIA_BENCH_PROGRESS '+JSON.stringify({players,mode,seconds:elapsed/1000,requests:http.total,writes:h.persistence().writes}));
+  await flush();if(elapsed%60000===0)console.log('ATRIA_BENCH_PROGRESS '+JSON.stringify({players,mode,seconds:elapsed/1000,requests:http.total,writes:h.persistence().writes,...(process.env.ATRIA_BENCHMARK_TRACE==='1'?{bots:bots.map(b=>({doctor:b.index,focus:b.focus,cursor:b.cursor,orders:b.orders,uid:b.packet?.clinical?.patient?.uid,confirmed:b.packet?.clinical?.shift?.confirmedFocusPatientUid,pose:b.packet?.spatial?.doctors?.find(d=>d.id===b.account.actorId)}))}:{})}));
  }
  elapsed=duration*1000;await Promise.allSettled([...jobs]);for(const b of bots)await b.replica.sync();
- const final=await h.readGuard(roomId),shift=final.runtime.shift,sessions=[final.runtime.session,...(final.runtime.sessions||[]).map(([,s])=>s)].filter(Boolean),uniqueSessions=[...new Map(sessions.map(s=>[s.patient.uid,s])).values()];
+ const final=await h.readGuard(roomId);if(process.env.ATRIA_BENCHMARK_TRACE==='1'){await mkdir('qa/r10u-benchmark-results',{recursive:true});await writeFile('qa/r10u-benchmark-results/trace-checkpoint-'+players+'-'+mode+'.json',JSON.stringify(final));}const shift=final.runtime.shift,sessions=[final.runtime.session,...(final.runtime.sessions||[]).map(([,s])=>s)].filter(Boolean),uniqueSessions=[...new Map(sessions.map(s=>[s.patient.uid,s])).values()];
  if(duration===1440){assert.equal(shift.elapsedSeconds,1440);assert.equal(shift.records.length,6);assert.equal(new Set(shift.records.map(p=>p.uid)).size,6);assert(bots.every(b=>b.packet.clinical.shift.ended));assert(bots.every(b=>b.orders>0),'each doctor must request a study');}
  const orders=uniqueSessions.flatMap(s=>s.patient.orders||[]);if(duration===1440)assert(orders.some(o=>o.id==='g_resp01_cbc'&&o.status==='done'),'native hemogram must mature');
  for(const s of uniqueSessions){const rows=s.patient.orders||[];assert(rows.every(o=>o.patientUid===s.patient.uid));assert.equal(new Set(rows.map(o=>o.sourceEventId)).size,rows.length);}
@@ -88,5 +97,5 @@ try{
  if(streaming)await writeFile('qa/r10u-benchmark-results/'+variant+'-stream-'+players+'.json',JSON.stringify({...h.streamStats(),clients:bots.map(b=>b.replica.transportDiagnostics())},null,2));
  const report={passed:true,variant,realtime,sourceSha:process.env.GITHUB_SHA||null,players,mode,virtualGuardSeconds:duration,clock:shift.elapsedSeconds,admissions:shift.records.length,elapsedMs:performance.now()-wallStart,setup,http,recordedRequests:requests.length,latencyMs:{p50:percentile(latency,.5),p95:percentile(latency,.95),p99:percentile(latency,.99),max:latency.at(-1)},processCpuMs:(cpu.user+cpu.system)/1000,peakRssKB:process.resourceUsage().maxRSS,persistence,postgresWire:h.postgresWire(),accountWire:fixture.accountWire(),accountBackendCalls:backendCalls,socialStorageCalls,finalCheckpointBytes:Buffer.byteLength(JSON.stringify(final)),clinical:{orders:orders.length,completedOrders:orders.filter(x=>x.status==='done').length,closed:shift.records.filter(x=>x.closed).length,claims:final.runtime.claims.length,botOrders:bots.map(b=>b.orders),botAcks:bots.map(b=>b.acks)},httpRequestsObserved:http.total,providerBillingMeasured:false,caveats:['Virtual time; no live provider usage','Node process CPU includes bot and server work','SQLite and account fixture, not live Supabase or workerd billing','HTTP fallback without RTC','Fixture deliberately does not credit account XP']};
  await mkdir('qa/r10u-benchmark-results',{recursive:true});await writeFile('qa/r10u-benchmark-results/'+variant+'-'+players+'-'+mode+'-'+duration+(postgresWire?'-'+postgresWire:'')+'.json',JSON.stringify(report,null,2));console.log('ATRIA_BENCHMARK '+JSON.stringify(report));
-}catch(e){console.error('ATRIA_BENCHMARK_FAIL '+JSON.stringify({players,mode,phase,elapsed,errors,error:String(e.stack||e),http,persistence:h.persistence()}));throw e;}
+}catch(e){console.error('ATRIA_BENCHMARK_FAIL '+JSON.stringify({players,mode,phase,elapsed,errors,bots:bots.map(b=>({doctor:b.index,focus:b.focus,cursor:b.cursor,orders:b.orders,uid:b.packet?.clinical?.patient?.uid,confirmed:b.packet?.clinical?.shift?.confirmedFocusPatientUid})),error:String(e.stack||e),http,persistence:h.persistence()}));throw e;}
 finally{for(const b of bots){b.replica?.dispose();b.social.dispose();}await h.close();}
