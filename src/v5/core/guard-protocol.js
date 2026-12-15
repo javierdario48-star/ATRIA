@@ -27,7 +27,8 @@ export function readModelDelta(before,after,path=[],out=[]){
  // repeated long JSON paths. Histories, catalogues and clinical aggregates
  // always retain their granular/append deltas. Values remain exact JSON.
  const keys=Object.keys(after);
- if(path.length&&out.length-start>1&&keys.length<=32&&keys.every(k=>!object(after[k]))){
+ const trajectory=path.length===3&&path[0]==='spatial'&&['nurses','doctors'].includes(path[1]);
+ if(path.length&&out.length-start>1&&(trajectory||keys.length<=32&&keys.every(k=>!object(after[k])))){
   const replacement={path,value:after};
   if(JSON.stringify(replacement).length<JSON.stringify(out.slice(start)).length)out.splice(start,out.length-start,replacement);
  }
@@ -44,14 +45,20 @@ export function applyReadModelDelta(base,changes){
   else if(remove)delete next[key];else next[key]=immutableReadModel(value);
   return freezeReadModelNode(next);
  }
- let next=base;for(const change of changes){if(!Array.isArray(change.path))throw Error('invalid guard delta path');next=set(next,change.path,change.value,change.remove===true);}return next;
+ let next=base;for(const entry of changes){
+  const change=Array.isArray(entry)?{path:entry[0],value:entry[1],remove:entry.length===1}:entry;
+  if(Array.isArray(entry)&&(entry.length<1||entry.length>2)||!Array.isArray(change.path))throw Error('invalid guard delta path');
+  next=set(next,change.path,change.value,change.remove===true);
+ }return next;
 }
 /** Per-connection revisions, separate from the clinical receipt revision. */
 export function createGuardViewStream(roomId){
  let base=null,sequence=0;
- return {reset(){base=null;},encode(view,requestId=null){
-  const next=immutableReadModel(view,base),frame={v:GUARD_PROTOCOL_VERSION,roomId,seq:++sequence,requestId};
-  const packet=base?{...frame,kind:'delta',base:sequence-1,changes:readModelDelta(base,next)}:{...frame,kind:'state',value:next};
+ return {reset(){base=null;},encode(view,requestId=null,channel=null){
+  const next=immutableReadModel(view,base),frame={v:GUARD_PROTOCOL_VERSION,roomId,seq:++sequence,requestId,...(channel?{channel}:{})};
+  // JSON tuples retain exact paths/values without repeating property names
+  // thousands of times. [path] deletes; [path,value] replaces/appends.
+  const packet=base?{...frame,kind:'delta',base:sequence-1,changes:readModelDelta(base,next).map(c=>c.remove||c.value===undefined?[c.path]:[c.path,c.value])}:{...frame,kind:'state',value:next};
   base=next;return packet;
  }};
 }

@@ -1,0 +1,74 @@
+name: ATRIA resident room candidate acceptance
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['cloudflare/guard-room.js', 'cloudflare/room-*.js', 'src/v5/server/resident-guard-authority.js', 'src/v5/server/guard-*.js', 'src/v5/core/guard-protocol.js', 'src/v5/social/room-socket-transport.js', 'qa/v5/room-*.mjs', 'qa/v5/runtime-browser-benchmark.mjs', '.github/workflows/atria-resident-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: atria-resident-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  workerd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save wrangler@4.173.1 esbuild@0.28.2
+      - run: node --test cloudflare/*.test.js src/v5/core/guard-protocol.test.js src/v5/server/guard-bridge.test.js src/v5/server/guard-publication.test.js src/v5/server/resident-guard-authority.test.js
+      - run: npm run build:v5
+      - name: Actual workerd, SQLite, socket hibernation and command replay
+        run: |
+          ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/room-workerd-smoke.mjs
+  full-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: {players: [1,2,3,4]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save ws@8.18.3
+      - name: Full native guard, real loopback sockets, isolated SQLite journal
+        env:
+          ATRIA_PLAYERS: ${{ matrix.players }}
+          ATRIA_BENCHMARK_STREAMING: '1'
+          ATRIA_BENCHMARK_VARIANT: integral-certified-candidate
+          ATRIA_BENCHMARK_SECONDS: '1440'
+        run: ATRIA_WS_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/ws" node qa/v5/r10u-full-guard-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'resident-native-${{ matrix.players }}', path: qa/r10u-benchmark-results/, retention-days: 14}
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: {players: [1,2,3,4], browser: [chromium,webkit]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: '"$RUNNER_TEMP/runtime-tools/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}'
+      - name: Production room class and visible clinical controls
+        env:
+          ATRIA_PLAYERS: ${{ matrix.players }}
+          ATRIA_BROWSER: ${{ matrix.browser }}
+          ATRIA_RUNTIME_VARIANT: integral
+          ATRIA_BROWSER_SECONDS: '12'
+        run: |
+          PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/runtime-tools/node_modules/playwright" ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/runtime-browser-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'resident-browser-${{ matrix.players }}-${{ matrix.browser }}', path: qa/runtime-browser-results/, retention-days: 14}

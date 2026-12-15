@@ -1,0 +1,40 @@
+# Guardia residente: implementación y puerta de publicación
+
+Rama canónica: `atria-5.0-r10u-online-integration`. No activar como estable por compilar. No modificar `main`.
+
+## Propietarios
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `server/guard-transaction.js` | Único intérprete de un lote contra el runtime clínico existente. Compartido por CAS y residente. |
+| `server/resident-guard-authority.js` | Una instancia clínica por guardia; cola ordenada y acotada, recuperación, barrera durable antes de ACK. |
+| `cloudflare/room-store.js` | SQLite: checkpoint compacto, diario diferencial, recibos y marca de outbox en una transacción. Tickets y nonces acotados. |
+| `cloudflare/room-projection.js` | Consumidor de outbox: exportación CAS e imputación mediante el RPC de XP existente. Reintentos durables. |
+| `cloudflare/guard-room.js` | Adaptador de sala, autenticación de sesión/controlador, WebSocket Hibernation API y alarmas. |
+| `server/guard-publication.js` | Frecuencia de publicación independiente del paso clínico. Eventos inmediatos y trayectorias por cambios. |
+| `core/guard-protocol.js` | Protocolo JSON v1, estados iniciales, revisiones por conexión y diferencias. Tuplas `[ruta,valor]`, borrado `[ruta]`. |
+| `social/room-socket-transport.js` | Correlación, renovación de autenticación, reconexión y control de sobrecarga; sin nuevos temporizadores. |
+| `engine/trajectory.js` | Presentación del recorrido validado, incluidas enfermeras; nunca concede proximidad ni ejecuta tratamientos. |
+| `core/immutable-read-model.js` | Compartición de ramas inmutables; selectores de monitor y progreso sin proyección clínica completa. |
+
+No se cambian catálogo, fórmulas, diez V2, paso de 1/60 s, reloj nativo ni reglas de puntuación. La simulación sigue siendo del runtime original. Las alarmas agrupan pasos, el render continúa en RAF y las vistas pasivas se publican cada tres segundos; eventos clínicos y nuevas intenciones se transmiten inmediatamente. No se espera un round trip para mover al médico local.
+
+## Transición y seguridad
+
+`ATRIA_GUARDS` identifica cada DO como `guard:<roomId>`. Un registro PostgreSQL existente conserva la vía CAS hasta terminar: no se migra una guardia activa automáticamente. Los registros nuevos residentes reservan primero un marcador durable `authority.kind=room-do`; la autoridad CAS rechaza ese marcador. La reserva no se hace sobre una guardia existente ni sobre una lease activa. SQLite es el escritor de efectos y recibos; PostgreSQL es una proyección para las cuentas, nunca el ciclo de juego.
+
+La activación de nuevas guardias reside en `ATRIA_RESIDENT_GUARDS_ENABLED`, desactivada por defecto. Desactivarla detiene nuevas admisiones residentes, pero las ya creadas mantienen su dueño y continúan recuperándose. Un rollback debe conservar el enrutador y el rechazo del marcador; no restaurar una versión anterior a esa barrera mientras existan salas residentes.
+
+Las conexiones usan tickets de un solo uso, vencimiento de 30 s y origen exacto. La sesión se renueva con autenticación HTTP y sin reiniciar la vista. Actor, paciente, controlador, generación, idempotencia y proximidad se validan en sus propietarios. Un traspaso de dispositivo primero cerca al controlador en el DO, luego cambia la cuenta y finalmente habilita la nueva generación. Un fallo intermedio mantiene la barrera, no dos controladores. Los estados de transporte permanecen fuera del chat clínico.
+
+Vercel requiere `ATRIA_CLOUDFLARE_AUTHORITY_URL`, `ATRIA_GUARD_BRIDGE_SECRET` y `ATRIA_GUARD_BRIDGE_ORIGIN`. Cloudflare requiere el mismo secreto y `ATRIA_GUARD_BRIDGE_ORIGINS` con orígenes exactos. Usar un secreto aleatorio de al menos 32 caracteres, exclusivamente servidor. La firma HMAC liga cuerpo, destino, origen, tiempo y nonce; los reenvíos se rechazan. No abrir CORS, registro ni protección de preview. Nunca incrustar claves en HTML.
+
+## Reproducción y evidencia
+
+`qa/v5/r10u-full-guard-benchmark.mjs` conserva el mismo guion, pacientes y reloj para cliente HTTP, autoridad residente HTTP y arquitectura integral. `ATRIA_BENCHMARK_RESIDENT=1` selecciona la segunda autoridad y `ATRIA_BENCHMARK_STREAMING=1` prueba sockets reales y el diario SQLite. `ATRIA_PLAYERS=1..4`, `ATRIA_BENCHMARK_SECONDS=1440`; la matriz es tiempo clínico acelerado, no 24 minutos físicos. Contar juntos los bytes HTTP y WebSocket, no atribuir la reducción de HTTP a todo el tráfico. Las estimaciones antiguas de invocaciones del informe HTTP no incluyen mensajes WS ni alarmas: no son facturación de Cloudflare.
+
+`qa/v5/room-workerd-smoke.mjs` ejecuta el Worker y la clase publicados en workerd real, con SQLite, hibernación forzada y reenvío de una orden, contra Auth/PostgREST sintéticos. `qa/v5/runtime-browser-benchmark.mjs` utiliza controles visibles, registra percentiles de cuadro/entrada, tareas largas y CPU/memoria cuando el navegador los expone. No reduce artificialmente la red. Escritorio/Pixel son emulados; no acreditan Android o iPhone físicos.
+
+El workflow `atria-resident-runtime.yml` conserva informes por SHA, navegador y número de jugadores. La CI integral existente sigue siendo obligatoria. Antes de activar: cerrar sus fallos, aceptar Chromium/WebKit con anfitrión/invitado, confirmar recuperación/controlador/XP con el Supabase real y medir cuotas de la cuenta de Cloudflare. No equiparar los fixtures sin crédito de XP con el ledger real, ni los tests acelerados con una guardia física de 24 minutos.
+
+Los tres destinos se empaquetan desde la misma fuente. `scripts/build-offline.mjs` crea la autoridad local autónoma. El build de Cloudflare incluye la clase SQLite mediante la migración `v2-guard-rooms`; Vercel puede compartir exactamente esa autoridad mediante el puente firmado. Promoción Cloudflare exclusivamente fast-forward desde un SHA con puertas aprobadas; preview Vercel privado del mismo SHA. No promover un candidato que todavía tenga pendientes sin declararlos.

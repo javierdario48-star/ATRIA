@@ -24,6 +24,10 @@
       {
         "name": "ATRIA_SOCIAL",
         "class_name": "AtriaSocial"
+      },
+      {
+        "name": "ATRIA_GUARDS",
+        "class_name": "AtriaGuardRoom"
       }
     ]
   },
@@ -33,10 +37,15 @@
       "new_sqlite_classes": [
         "AtriaSocial"
       ]
+    },
+    {
+      "tag": "v2-guard-rooms",
+      "new_sqlite_classes": ["AtriaGuardRoom"]
     }
   ],
   "keep_vars": true,
   "vars": {
-    "ATRIA_CHECKPOINT_DELTA_ENABLED": "1"
+    "ATRIA_CHECKPOINT_DELTA_ENABLED": "1",
+    "ATRIA_RESIDENT_GUARDS_ENABLED": "0"
   }
 }

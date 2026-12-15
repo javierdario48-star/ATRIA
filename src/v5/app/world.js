@@ -244,12 +244,15 @@ export function createWorld(content,profile,checkpoint=null){
     .sort((x,y)=>x.distance-y.distance||x.uid.localeCompare(y.uid))
     .map(x=>x.uid);
   },
-  applySharedSpatial({nurses:sharedNurses,doctors,expert:sharedExpert,trajectoryVersion=null},now=Date.now(),acknowledgedMotion=null){
+  applySharedSpatial({nurses:sharedNurses,doctors,expert:sharedExpert,trajectoryVersion=null,serverTimeMs=null},now=Date.now(),acknowledgedMotion=null){
    if(authoritative||phase!=='guard')return false;
    if(trajectoryVersion===1){
     const ids=new Set();
     for(const remote of [...sharedNurses,...doctors.filter(d=>d.id!==profile.id),...(sharedExpert?[sharedExpert]:[])]){
-     ids.add(remote.id);const previous=trajectories.get(remote.id);trajectories.set(remote.id,createTrajectoryTrack(remote,navigation,now,previous?sampleTrajectory(previous,now):null));
+     ids.add(remote.id);const previous=trajectories.get(remote.id);
+     if(previous&&Number.isSafeInteger(remote.trajectoryRevision)&&remote.trajectoryRevision<=previous.revision)continue;
+     const anchor=Number.isFinite(serverTimeMs)&&Number.isFinite(remote.trajectoryStartedAt)?now-Math.max(0,serverTimeMs-remote.trajectoryStartedAt):now;
+     const track=createTrajectoryTrack(remote,navigation,anchor,previous?sampleTrajectory(previous,now):null);track.revision=remote.trajectoryRevision;trajectories.set(remote.id,track);
     }
     for(const id of trajectories.keys())if(!ids.has(id))trajectories.delete(id);
     nurses=structuredClone(sharedNurses);others=structuredClone(doctors.filter(d=>d.id!==profile.id));expert=sharedExpert?structuredClone(sharedExpert):null;

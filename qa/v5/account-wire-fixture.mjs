@@ -60,5 +60,5 @@ export function createAccountWireFixture({model,rows,sessions,cache}){
   count(path,opts.body,raw);return {ok:status>=200&&status<300,status,text:async()=>raw};
  }
  const backend=createSupabaseAccountStore({url:'https://isolated.supabase.co',secretKey:'sb_secret_synthetic_only',fetchImpl});
- return {backend:{...backend},storage:{...createPersistentSocialStorage({backend,cache})},stats:()=>structuredClone(stats)};
+ return {backend:{...backend},storage:{...createPersistentSocialStorage({backend,cache})},fetch:fetchImpl,stats:()=>structuredClone(stats)};
 }

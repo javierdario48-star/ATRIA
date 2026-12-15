@@ -49,7 +49,7 @@ function retainConfirmedRewards(next,previous){
  */
 export function createDurableCooperativeReplica({
  window,roomId,clientKey,storage,actorId=null,authorization=()=>null,onSnapshot=()=>{},onError=()=>{},onCommitted=()=>{},
- wardCursor=()=>null,onWardPage=()=>{},onWardSpeech=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
+ wardCursor=()=>null,onWardPage=()=>{},onWardSpeech=()=>{},onSpatial=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
 }){
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(roomId)||!/^[-a-zA-Z0-9]{32,120}$/.test(clientKey))
   throw Error('invalid durable cooperative credentials');
@@ -171,7 +171,11 @@ export function createDurableCooperativeReplica({
   }finally{controllers.delete(controller);}
  }
  const stream=typeof window.WebSocket==='function'?createRoomSocketTransport({window,roomId,
-  ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);}}):null;
+  ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);},onSpatial:response=>{
+   if(disposed||!current||response.epoch<epoch)return;
+   current=immutableReadModel({...current,spatial:response.spatial,motionReceipts:response.motionReceipts??current.motionReceipts},current);
+   onSpatial(response.spatial);
+  }}):null;
  function observe(patientUid=desiredFocus){
   if(disposed)return Promise.reject(Error('replica-disposed'));
   const target=current?.clinical.shift?.mode==='competitive'?null:patientUid;

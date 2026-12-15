@@ -13,19 +13,19 @@ import {betaConfigured,isSameOrigin,json,readBody} from './http.js';
 
 // Keep the existing clinical CAS, identity, membership and XP contracts.
 // No Vercel modules, implicit guest cache or Blob fallback.
-export function createBetaServer(env, cache) {
+export function createBetaServer(env, cache, options={}) {
   if (!betaConfigured(env)) return async () => json(503,{error:'ATRIA beta not configured'});
   const deltaMemo=env.ATRIA_CHECKPOINT_DELTA_ENABLED==='1'?createCheckpointReadMemo():null;
   const config = {url:env.SUPABASE_URL,secretKey:env.SUPABASE_SECRET_KEY,deltaMemo};
   const backend = createSupabaseAccountStore(config);
   const storage = createPersistentSocialStorage({backend,cache});
-  const social = createAccountGateway({backend,legacy:createV5QaSocialServer(storage),storage});
+  const social = createAccountGateway({backend,legacy:createV5QaSocialServer(storage),storage,guardControl:options.guardControl});
   const store = createPostgresGuardStore(config);
   const probe = createClinicalStoreProbe({store,kind:'postgres-atomic-cas'});
   function clinicalRoute(identity) {
     const scopedStore = identity ? createPostgresGuardStore({...config,accountSession:identity}) : store;
     return createClinicalHttp({
-      authority:createDurableGuardAuthority({store:scopedStore,content:clinicalContent,pauseWhenDisconnected:true}),
+      authority:options.authorityFor?.(identity,scopedStore)??createDurableGuardAuthority({store:scopedStore,content:clinicalContent,pauseWhenDisconnected:true}),
       resolveActor:async({body})=>{
         if(identity)return {...identity,id:identity.actorId};
         if(await backend.byActor(clinicalActorId(body.clientKey)))throw Object.assign(Error('account login required'),{status:401});
@@ -42,6 +42,7 @@ export function createBetaServer(env, cache) {
       },
       async afterTransact({roomId,result}){
         if(!identity)return null;
+        if(options.settle)return options.settle({roomId,result,identity,backend});
         return publicAccount(await settleClinicalAccount(result,backend,identity,roomId));
       },
       enabled:true,readWardPage:social.readWardPage,
@@ -54,7 +55,7 @@ export function createBetaServer(env, cache) {
       probe
     });
   }
-  return async function handle(request) {
+  const handle=async function handle(request, trusted={}) {
     if(!isSameOrigin(request))return json(403,{error:'Origen no permitido'});
     const url=new URL(request.url),method=request.method;
     if(!['GET','POST','PUT','PATCH','DELETE'].includes(method))return json(405,{error:'Método no permitido'});
@@ -63,8 +64,14 @@ export function createBetaServer(env, cache) {
     try{
       const body=await readBody(request),query=Object.fromEntries(url.searchParams);
       if(url.pathname==='/api/clinical'){
-        identity=await social.authenticate(headers);
+        identity=trusted.identity??await social.authenticate(headers);
+        if(body.action==='socket'&&options.socketTicket){
+          if(!identity)return json(401,{error:'Iniciá sesión para recuperar la guardia.',code:'unauthenticated'});
+          return json(200,await options.socketTicket(identity,body,trusted.origin??url.origin),identity.cookies||[]);
+        }
         const result=await clinicalRoute(identity)({method,headers,body});
+        if(result.status===200&&options.roomTransport)result.body.roomTransport=options.roomTransport();
+        if(result.body.roomTransport==='room-websocket'&&result.body.spatial)result.body.spatial={...result.body.spatial,trajectoryVersion:1};
         return json(result.status,result.body,identity?.cookies||[]);
       }
       // Direct routes are canonical; retain the old explicit /api/social rewrite only.
@@ -78,4 +85,5 @@ export function createBetaServer(env, cache) {
       return json(status,{error:status===413?'Solicitud demasiado extensa':status===401?'Sesión vencida. Iniciá sesión.':status===400?'Solicitud inválida':'Servicio no disponible'},error.cookies||identity?.cookies||[]);
     }
   };
+  return Object.assign(handle,{backend,social,clinicalRoute});
 }

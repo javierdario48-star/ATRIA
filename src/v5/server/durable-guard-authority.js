@@ -1,9 +1,13 @@
+import {applyGuardTransaction,guardEventRevisions as eventRevisions} from './guard-transaction.js';
 import {createGuardRuntime} from '../clinical/guard-runtime.js';
 import {SHIFT_ARRIVAL_SECONDS,SHIFT_DURATION_SECONDS} from '../clinical/shift-flow.js';
 import {connectedElapsed,connectionContacts,nextConnectionClock,connectionView} from './guard-connection-clock.js';
+import {runtimeMetrics} from '../core/runtime-metrics.js';
 
 const copy=x=>structuredClone(x);
 const fail=(code,message)=>Object.assign(Error(message),{code});
+const loadRuntime=options=>runtimeMetrics.measure('authority.reconstruct',()=>{runtimeMetrics.count('runtime.constructions');return createGuardRuntime(options);});
+const checkpoint=runtime=>runtimeMetrics.measure('authority.checkpoint',()=>runtime.checkpoint());
 // An idle coalescing window must never hide an admission or completed turn
 // that is due at the current authoritative wall clock. No second clock.
 export function idleCrossesShiftBoundary(runtime,at){
@@ -15,11 +19,6 @@ export function idleCrossesShiftBoundary(runtime,at){
  const next=shift.nextIndex,due=runtime.mode==='competitive'&&next>0?SHIFT_ARRIVAL_SECONDS[next-1]:SHIFT_ARRIVAL_SECONDS[next];
  return projected>=duration-1e-8||Number.isFinite(due)&&elapsed<due&&projected>=due-1e-8;
 }
-const eventRevisions=checkpoint=>JSON.stringify([
- checkpoint.session?.authority?.revision??0,
- ...(checkpoint.sessions||[]).map(([uid,session])=>[uid,session.authority?.revision??0]),
- checkpoint.communication?.revision??0,checkpoint.turn?.number??1
-]);
 /** Store contract: read returns null or {etag,value}; compareAndSwap is atomic,
  * returns null on conflict and otherwise the new etag. No TTL, cache or fallback.
  * A short durable lease fences active workers; the final CAS fences a worker
@@ -27,6 +26,7 @@ const eventRevisions=checkpoint=>JSON.stringify([
 export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uuid=()=>crypto.randomUUID(),leaseMs=10000,maxSteps=3600,pauseWhenDisconnected=false}){
  if(typeof store?.read!=='function'||typeof store?.compareAndSwap!=='function'||leaseMs<1000)throw Error('atomic durable guard store required');
  function validate(record,roomId,actorId){
+  if(record.authority?.kind==='room-do')throw fail('fenced','guard owned by resident room authority');
   if(record.schemaVersion!==1||record.roomId!==roomId||!Number.isSafeInteger(record.epoch))throw fail('incompatible','incompatible durable guard');
   if(!record.runtime.members.some(x=>x.id===actorId))throw fail('forbidden','not a clinical member');
  }
@@ -36,7 +36,7 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
  }
  async function viewRecord(record,roomId,actorId,targetPatientUid=null){
   validate(record,roomId,actorId);
-  const runtime=await createGuardRuntime({content,roomId,nowMs:now(),checkpoint:record.runtime});
+  const runtime=await loadRuntime({content,roomId,nowMs:now(),checkpoint:record.runtime});
   try{return withConnections({epoch:record.committedEpoch??(record.lease?Math.max(0,record.epoch-1):record.epoch),recovering:record.runtime.pendingQuanta>=1000,
    readOnly:true,...runtime.view(actorId,{patientUid:targetPatientUid})},record,now());}
   finally{runtime.dispose();}
@@ -48,8 +48,8 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
  }
  async function bootstrap({roomId,caseId,members,hostId,actorId,mode='coop',guardSelection=null}){
   if(actorId!==hostId)throw fail('forbidden','only the verified host can create a clinical guard');
-  const runtime=await createGuardRuntime({content,roomId,caseId,members,hostId,mode,guardSelection,nowMs:now()});
-   try{const value={schemaVersion:1,roomId,epoch:0,committedEpoch:0,lease:null,runtime:await runtime.checkpoint()};
+  const runtime=await loadRuntime({content,roomId,caseId,members,hostId,mode,guardSelection,nowMs:now()});
+   try{const value={schemaVersion:1,roomId,epoch:0,committedEpoch:0,lease:null,runtime:await checkpoint(runtime)};
    if(pauseWhenDisconnected)value.connectionClock={version:1,contacts:[[actorId,value.runtime.lastWallMs]]};
    const etag=await store.compareAndSwap(roomId,null,value);if(!etag)throw fail('exists','clinical guard already exists');
    return withConnections({epoch:0,...runtime.view(actorId)},value,value.runtime.lastWallMs);
@@ -89,28 +89,12 @@ export function createDurableGuardAuthority({store,content,now=()=>Date.now(),uu
   if(!acquired)throw fail('busy','clinical authority changed; retry the same event');
   let runtime;
   try{
-   runtime=await createGuardRuntime({content,roomId,nowMs:at,checkpoint:fenced.runtime});
+   runtime=await loadRuntime({content,roomId,nowMs:at,checkpoint:fenced.runtime});
    const target=Math.max(at,Math.ceil(fenced.runtime.lastWallMs));
-   const recovery=await runtime.advanceTo(target,{maxSteps,...(pauseWhenDisconnected?connectedElapsed(fenced,target):{})});
-   const acknowledgements=[];let confirmationAccepted=null,hintAcknowledgement=null,shiftAcknowledgement=null;
-   if(!recovery.recovering){
-    if(actorProfile&&Number.isSafeInteger(actorProfile.level)&&actorProfile.level>0)
-     runtime.updateDoctorLevel(actorId,actorProfile.level);
-    // A display acknowledgement refers to an instruction already painted
-    // for the old focus. Settle it before commands that can end that encounter.
-    if(hintRequest?.op==='displayed')hintAcknowledgement=await runtime.hint(actorId,hintRequest);
-    if(shiftRequest&&shiftRequest.op!=='leave')shiftAcknowledgement=runtime.shiftControl(actorId,shiftRequest);
-    if(motion)runtime.motion(actorId,motion,motionSequence);
-    if(claim)runtime.claim(actorId,claim);
-    if(typeof typing==='boolean')runtime.typing(actorId,typing,at);
-    if(confirmation)confirmationAccepted=runtime.confirm(actorId,confirmation.revision,confirmation.outcomeId);
-    for(const command of commands)acknowledgements.push(await runtime.post(actorId,command));
-    // A save decision follows the doctor's already queued orders. Their
-    // prescriptions and same-event receipts remain in this committed guard.
-    if(shiftRequest?.op==='leave')shiftAcknowledgement=runtime.shiftControl(actorId,shiftRequest);
-    if(hintRequest&&hintRequest.op!=='displayed')hintAcknowledgement=await runtime.hint(actorId,hintRequest);
-   }
-   const next={schemaVersion:1,roomId,epoch,committedEpoch:epoch,lease:null,runtime:await runtime.checkpoint()};
+   const {recovery,acknowledgements,confirmationAccepted,hintAcknowledgement,shiftAcknowledgement}=await applyGuardTransaction(runtime,
+    {actorId,commands,motion,motionSequence,claim,typing,confirmation,actorProfile,hintRequest,shiftRequest},
+    {at:target,maxSteps,clockOptions:pauseWhenDisconnected?connectedElapsed(fenced,target):{}});
+   const next={schemaVersion:1,roomId,epoch,committedEpoch:epoch,lease:null,runtime:await checkpoint(runtime)};
    if(pauseWhenDisconnected)next.connectionClock=nextConnectionClock(fenced,next.runtime,actorId,target);
    // Every external effect is clinical data in this aggregate. A stale worker
    // can calculate privately but cannot publish, ACK or execute a second dose.

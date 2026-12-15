@@ -41,7 +41,7 @@ function appearance(body,previous={}){
 }
 /** Adapts verified Supabase sessions to the existing social owner. The private
  * bridge token never leaves the server or authenticates a browser. */
-export function createAccountGateway({backend,legacy,storage}){
+export function createAccountGateway({backend,legacy,storage,guardControl=null}){
  const publisherTTL=604800;
  // Write suppression only: never cache session verification or controller rights.
  const bridgeProjections=new Map();
@@ -115,7 +115,18 @@ export function createAccountGateway({backend,legacy,storage}){
   return publicAccount(identity.account);
  }
  async function guardRecovery(identity,operation='inspect',roomId=null){
-  const recovery=await backend.guardRecovery(identity.actorId,identity.sessionId,operation,roomId);
+  const activeRoom=identity.account.active_guard_id;
+  const fenced=guardControl&&activeRoom&&['take-control','release'].includes(operation)&&(!roomId||roomId===activeRoom);
+  let token=null,databaseAccepted=false,recovery;
+  if(fenced)token=await guardControl({phase:'prepare',identity,operation,roomId:activeRoom});
+  try{
+   recovery=await backend.guardRecovery(identity.actorId,identity.sessionId,operation,roomId);
+   databaseAccepted=operation==='take-control'?recovery?.status==='available':recovery?.status==='none';
+   if(fenced)await guardControl({phase:databaseAccepted?'commit':'abort',identity,operation,roomId:activeRoom,token});
+  }catch(error){
+   if(fenced&&!databaseAccepted)await guardControl({phase:'abort',identity,operation,roomId:activeRoom,token}).catch(()=>{});
+   throw error;
+  }
   if(!recovery||!['none','available','changed','participating','unavailable'].includes(recovery.status))
    throw fail(503,'No se pudo comprobar tu guardia. Volvé a intentarlo.');
   identity.account=await backend.byAuth(identity.account.auth_user_id);
@@ -178,7 +189,9 @@ export function createAccountGateway({backend,legacy,storage}){
     }
     if(path==='account/logout'&&method==='POST'){
      // Revoke this device, keeping the guard for explicit takeover on login.
+     const token=guardControl&&identity.account.active_guard_id?await guardControl({phase:'prepare',identity,operation:'logout',roomId:identity.account.active_guard_id}):null;
      await backend.logout(identity.tokens);
+     if(token)await guardControl({phase:'commit',identity,operation:'logout',roomId:identity.account.active_guard_id,token});
      // A delayed heartbeat or concurrent logout from another device must
      // leave the new publisher intact and cannot make this session live again.
      await storage.set(presenceRevocationKey(identity.actorId,identity.sessionId),true,{ttl:publisherTTL});

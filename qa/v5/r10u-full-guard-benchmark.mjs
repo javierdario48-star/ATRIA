@@ -9,7 +9,11 @@ import {createDurableCooperativeReplica} from '../../src/v5/social/durable-coope
 import {createServerClinicalContent} from '../../src/v5/server/content.js';
 import {R10U_STAGING_RELEASE} from '../../src/v5/content/clinical-release.js';
 import {createWorld} from '../../src/v5/app/world.js';
+import {runtimeMetrics} from '../../src/v5/core/runtime-metrics.js';
+import {createRequire} from 'node:module';
+runtimeMetrics.enable();
 const players=Number(process.env.ATRIA_PLAYERS||1),variant=process.env.ATRIA_BENCHMARK_VARIANT||'baseline';
+const streaming=process.env.ATRIA_BENCHMARK_STREAMING==='1';
 assert([1,2,3,4].includes(players));
 const mode=players===1?'solo':process.env.ATRIA_BENCHMARK_MODE||'coop';
 const realtime=process.env.ATRIA_BENCHMARK_REALTIME==='1';
@@ -23,7 +27,7 @@ const fixture=accountGatewayFixture({accountWire,socialOptions:{uuid:()=>'000000
 const socialStorageCalls={reads:0,writes:0,deletes:0,byKey:{}};
 for(const [method,counter] of [['get','reads'],['set','writes'],['delete','deletes']]){const fn=fixture.storage[method];fixture.storage[method]=function(key,...args){socialStorageCalls[counter]++;const category=String(key).split(':').slice(0,2).join(':');const k=method+':'+category;socialStorageCalls.byKey[k]=(socialStorageCalls.byKey[k]||0)+1;return fn.call(this,key,...args);};}
 const backendCalls={};for(const [k,fn] of Object.entries(fixture.backend))if(typeof fn==='function')fixture.backend[k]=function(...args){backendCalls[k]=(backendCalls[k]||0)+1;return fn.apply(this,args);};
-const h=await browserHarness({durable:true,r10u:true,accounts:fixture,launchBrowser:false,postgresWire,postgresColdEvery,now:()=>base+elapsed,pauseWhenDisconnected:true});
+const h=await browserHarness({durable:true,r10u:true,accounts:fixture,launchBrowser:false,postgresWire,postgresColdEvery,now:()=>base+elapsed,pauseWhenDisconnected:true,resident:process.env.ATRIA_BENCHMARK_RESIDENT==='1'||streaming,streaming});
 const storage=()=>{const data=new Map();return {getItem:k=>data.get(k)||null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)};};
 // An unopened channel exercises real signaling and the HTTP fallback without STUN.
 class NoRtc{constructor(){this.connectionState='new';}createDataChannel(){return {readyState:'connecting',close(){}};}async createOffer(){return {type:'offer',sdp:'a=ice-ufrag:bench'};}async createAnswer(){return {type:'answer',sdp:'a=ice-ufrag:bench'};}async setLocalDescription(x){this.localDescription=x;}async setRemoteDescription(x){this.remoteDescription=x;}async addIceCandidate(){}close(){this.connectionState='closed';}}
@@ -40,12 +44,13 @@ async function makeBot(index){
   const raw=await response.text();http.responseBytes+=Buffer.byteLength(raw);return new Response(raw,{status:response.status,headers:response.headers});
  }};
  const res=await win.fetch('/api/account/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,username:'bench_'+index,password:'safe-test-password-123',clientKey:key,sex:'male',scrubColor:'navy',newCharacter:true})});const data=await res.json();assert.equal(res.status,200,JSON.stringify(data));
+ if(streaming){const {WebSocket}=createRequire(import.meta.url)(process.env.ATRIA_WS_MODULE||'ws');win.WebSocket=class extends WebSocket{constructor(url){super(url,{origin:h.url});}};win.location={href:h.url};}
  const b={index,key,name,account:data.account,win,session,packet:null,replica:null,focus:null,claimed:false,cursor:0,nextAction:0,nextReview:0,motionSeq:0,orders:0,acks:0};
- b.social=createCooperativeLink({window:win,profile:{name,scrubColor:'navy',sex:'male'},onPacket:(sender,p)=>{if(p.kind==='clinical.committed'&&b.replica)queue(b.replica.invalidate(p.epoch));}});b.social.useAccount(b.account);await b.social.connect();return b;
+ b.social=createCooperativeLink({window:win,profile:{name,scrubColor:'navy',sex:'male'},streamingRoom:()=>b.replica,onPacket:(sender,p)=>{if(p.kind==='clinical.committed'&&b.replica)queue(b.replica.invalidate(p.epoch));}});b.social.useAccount(b.account);await b.social.connect();return b;
 }
 const guardSelection={scope:'specific',selection:'RESP-01'};
 const post=(b,text,uid,id,channel)=>queue(b.replica.post({id,text,targetPatientUid:uid,...(channel?{channel}:{})}).then(a=>{if(a?.status==='received')b.acks++;}));
-const flush=async()=>{const all=await Promise.allSettled(bots.flatMap(b=>[b.social.flush(),b.replica?.flush()].filter(Boolean)));for(const r of all)if(r.status==='rejected'&&r.reason?.status!==409)throw r.reason;if(jobs.size)await new Promise(resolve=>setImmediate(resolve));};
+const flush=async()=>{const all=await Promise.allSettled(bots.flatMap(b=>[b.social.flush(),b.replica?.flush()].filter(Boolean)));for(const r of all)if(r.status==='rejected'&&r.reason?.status!==409)throw r.reason;if(jobs.size||streaming)await new Promise(resolve=>setImmediate(resolve));};
 const cpuStart=process.cpuUsage(),wallStart=performance.now();
 try{
  for(let i=0;i<players;i++)bots.push(await makeBot(i));
@@ -58,6 +63,7 @@ try{
  const guardWallStart=performance.now();
  for(elapsed=0;elapsed<=duration*1000;elapsed+=250){
   if(realtime){const delay=guardWallStart+elapsed-performance.now();if(delay>0)await new Promise(resolve=>setTimeout(resolve,delay));}
+  if(streaming&&elapsed%1000===0)await h.advanceResidentTime();
   for(const b of bots){const p=b.packet,shift=p?.clinical?.shift;if(!shift)continue;const d=p.spatial?.doctors?.find(d=>d.id===b.account.actorId);
    if(elapsed%1000===0&&!shift.ended){
     const open=shift.patients.filter(x=>!x.closed&&!x.departed&&(mode!=='competitive'||!x.ownerId||x.ownerId===b.account.actorId));const patient=mode==='competitive'?open[b.index%Math.max(1,open.length)]:open.at(-1);
@@ -78,6 +84,8 @@ try{
  for(const s of uniqueSessions){const rows=s.patient.orders||[];assert(rows.every(o=>o.patientUid===s.patient.uid));assert.equal(new Set(rows.map(o=>o.sourceEventId)).size,rows.length);}
  assert.deepEqual(errors,[]);
  const cpu=process.cpuUsage(cpuStart),persistence=h.persistence(),requests=h.requests.filter(x=>x.path.startsWith('/api/')),latency=requests.filter(x=>Number.isFinite(x.startedAt)).map(x=>x.finishedAt-x.startedAt).sort((a,b)=>a-b),percentile=(a,q)=>a[Math.max(0,Math.ceil(q*a.length)-1)]||0;
+ await mkdir('qa/r10u-benchmark-results',{recursive:true});await writeFile('qa/r10u-benchmark-results/'+variant+'-metrics-'+players+'.json',JSON.stringify(runtimeMetrics.read(),null,2));
+ if(streaming)await writeFile('qa/r10u-benchmark-results/'+variant+'-stream-'+players+'.json',JSON.stringify({...h.streamStats(),clients:bots.map(b=>b.replica.transportDiagnostics())},null,2));
  const report={passed:true,variant,realtime,sourceSha:process.env.GITHUB_SHA||null,players,mode,virtualGuardSeconds:duration,clock:shift.elapsedSeconds,admissions:shift.records.length,elapsedMs:performance.now()-wallStart,setup,http,recordedRequests:requests.length,latencyMs:{p50:percentile(latency,.5),p95:percentile(latency,.95),max:latency.at(-1)},processCpuMs:(cpu.user+cpu.system)/1000,peakRssKB:process.resourceUsage().maxRSS,persistence,postgresWire:h.postgresWire(),accountWire:fixture.accountWire(),accountBackendCalls:backendCalls,socialStorageCalls,finalCheckpointBytes:Buffer.byteLength(JSON.stringify(final)),clinical:{orders:orders.length,completedOrders:orders.filter(x=>x.status==='done').length,closed:shift.records.filter(x=>x.closed).length,claims:final.runtime.claims.length,botOrders:bots.map(b=>b.orders),botAcks:bots.map(b=>b.acks)},estimatedWorkerInvocations:http.total,estimatedDoInvocations:http.total,estimatedBudgetRowWrites:3*http.total,caveats:['Virtual time; no live provider usage','Node process CPU includes bot and server work','SQLite and account fixture, not live Supabase or workerd billing','HTTP fallback without RTC','Fixture deliberately does not credit account XP']};
  await mkdir('qa/r10u-benchmark-results',{recursive:true});await writeFile('qa/r10u-benchmark-results/'+variant+'-'+players+'-'+mode+'-'+duration+(postgresWire?'-'+postgresWire:'')+'.json',JSON.stringify(report,null,2));console.log('ATRIA_BENCHMARK '+JSON.stringify(report));
 }catch(e){console.error('ATRIA_BENCHMARK_FAIL '+JSON.stringify({players,mode,phase,elapsed,errors,error:String(e.stack||e),http,persistence:h.persistence()}));throw e;}

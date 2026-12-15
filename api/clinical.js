@@ -1,5 +1,6 @@
 import * as blob from '@vercel/blob';
-import {socialService as social,accountBackend,accountGateway} from './_accounts.js';
+import {socialService as social,accountBackend,accountGateway,sharedGuardAuthorityEnabled,guardBridgeConfig} from './_accounts.js';
+import {forwardGuardBridge} from '../src/v5/server/guard-bridge.js';
 import {createPrivateBlobGuardStore} from '../src/v5/server/private-blob-guard-store.js';
 import {createPostgresGuardStore} from '../src/v5/server/postgres-guard-store.js';
 import {createDurableGuardAuthority} from '../src/v5/server/durable-guard-authority.js';
@@ -62,6 +63,14 @@ export default async function clinical(req,res){
   if(typeof body==='string'){if(Buffer.byteLength(body)>16000){res.statusCode=413;res.end(JSON.stringify({error:'request too large'}));return;}body=JSON.parse(body||'{}');}
   if(JSON.stringify(body).length>16000){res.statusCode=413;res.end(JSON.stringify({error:'request too large'}));return;}
   identity=accountGateway?await accountGateway.authenticate(req.headers):null;
+  if(sharedGuardAuthorityEnabled){
+   if(!identity)throw Object.assign(Error('verified account required'),{status:401});
+   const browserOrigin='https://'+host;
+   if(browserOrigin!==guardBridgeConfig.origin)throw Object.assign(Error('Vercel guard origin is not configured'),{status:503});
+   const result=await forwardGuardBridge({...guardBridgeConfig,origin:browserOrigin,identity,body});
+   if(identity.cookies?.length)res.setHeader('Set-Cookie',identity.cookies);
+   res.statusCode=result.status;res.end(JSON.stringify(result.body));return;
+  }
   const result=await routeFor(identity)({method:req.method,headers:req.headers,body});
   if(identity?.cookies?.length)res.setHeader('Set-Cookie',identity.cookies);
   res.statusCode=result.status;res.end(JSON.stringify(result.body));

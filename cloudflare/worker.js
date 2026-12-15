@@ -2,7 +2,9 @@ import {DurableObject} from 'cloudflare:workers';
 import {ACTIVE_CLINICAL_RELEASE} from '../src/v5/content/clinical-release.js';
 import {createSqlCache} from './cache.js';
 import {createBetaServer} from './server.js';
-import {betaConfigured,betaConfigChecks,isSameOrigin,json} from './http.js';
+import {betaConfigured,betaConfigChecks,isSameOrigin,json,readBody} from './http.js';
+import {verifyGuardBridge} from '../src/v5/server/guard-bridge.js';
+export {AtriaGuardRoom} from './guard-room.js';
 import {gateConfigured,gatePage,sessionId,readInvite,codeMatches,issueSession} from './access.js';
 import {createBudget,limitedResponse} from './budget.js';
 
@@ -13,6 +15,13 @@ const unavailable=()=>json(503,{error:'ATRIA beta not configured'});
 const denied=()=>json(401,{error:'Se requiere invitación de la beta.',code:'beta-access-required'});
 const samePostOrigin=request=>request.headers.get('origin')===new URL(request.url).origin;
 const redirect=cookie=>new Response(null,{status:303,headers:{Location:'/', 'Set-Cookie':cookie,'Cache-Control':'private, no-store'}});
+const roomStub=(env,id)=>env.ATRIA_GUARDS.get(env.ATRIA_GUARDS.idFromName('guard:'+id));
+const roomIdValid=id=>typeof id==='string'&&/^[-a-zA-Z0-9_]{1,100}$/.test(id);
+const allowedBridgeOrigins=env=>String(env.ATRIA_GUARD_BRIDGE_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
+function guardControl(env){return async({phase,identity,operation,roomId,token=null})=>{
+ const response=await roomStub(env,roomId).fetch(new Request('https://guard.internal/__control',{method:'POST',body:JSON.stringify({phase,identity:{actorId:identity.actorId,sessionId:identity.sessionId},control:operation,roomId,token})}));
+ if(!response.ok)throw Object.assign(Error('No se pudo verificar el control de la guardia.'),{status:503});return (await response.json()).token??null;
+};}
 
 // A single durable admission ledger protects all API calls before contacting
 // Supabase. Account authentication and clinical authority remain independent.
@@ -21,7 +30,7 @@ export class AtriaSocial extends DurableObject {
     super(ctx,env);
     this.env=env;
     this.budget=createBudget(ctx.storage);
-    this.handle=ready(env)?createBetaServer(env,createSqlCache(ctx.storage.sql)):unavailable;
+    this.handle=ready(env)?createBetaServer(env,createSqlCache(ctx.storage.sql),{guardControl:guardControl(env)}):unavailable;
   }
   async fetch(request){
     const env=this.env,path=new URL(request.url).pathname;
@@ -51,6 +60,23 @@ export default {
       if(new URL(request.url).searchParams.get('details')==='1')health.checks=betaConfigChecks(env);
       return json(200,health);
     }
+    if(path==='/api/guard-bridge'){
+      if(!ready(env))return unavailable();
+      try{
+        const verified=await verifyGuardBridge(request.clone(),{secret:env.ATRIA_GUARD_BRIDGE_SECRET,origins:allowedBridgeOrigins(env)});
+        const body=verified.body,id=body.roomId??body.body?.roomId;
+        if(body.body?.action==='capability')return json(200,{durable:true,clinicalEnabled:true,kind:'cloudflare-room-authority',schemaVersion:1,protocolVersion:1});
+        if(!roomIdValid(id))return json(400,{error:'invalid guard room'});
+        return await roomStub(env,id).fetch(request);
+      }catch{return json(403,{error:'invalid guard bridge'});}
+    }
+    if(path.startsWith('/api/guard-socket/')){
+      if(!ready(env))return unavailable();
+      const id=path.slice('/api/guard-socket/'.length),origin=request.headers.get('origin');
+      if(!roomIdValid(id)||request.headers.get('upgrade')?.toLowerCase()!=='websocket'||
+        origin!==new URL(request.url).origin&&!allowedBridgeOrigins(env).includes(origin))return json(403,{error:'invalid guard socket origin'});
+      try{return await roomStub(env,id).fetch(request);}catch{return unavailable();}
+    }
     if(ENTRY.has(path)){
       if(!gateConfigured(env)&&env.ATRIA_CLOUDFLARE_BETA_ENABLED==='1')return unavailable();
       if(gateConfigured(env)&&!sessionId(request,env))return gatePage();
@@ -73,6 +99,10 @@ export default {
       return env.ASSETS.fetch(request);
     }
     try{
+      if(path==='/api/clinical'&&request.method==='POST'){
+        const body=await readBody(request.clone());
+        if(roomIdValid(body.roomId))return await roomStub(env,body.roomId).fetch(request);
+      }
       const stub=env.ATRIA_SOCIAL.get(env.ATRIA_SOCIAL.idFromName('beta-social-v1'));
       return await stub.fetch(request);
     }catch{return json(503,{error:'Servicio no disponible'});}

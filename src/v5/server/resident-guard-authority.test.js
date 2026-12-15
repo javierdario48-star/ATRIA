@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createSqliteGuardStore} from '../../../qa/v5/sqlite-guard-store.mjs';
+import {createResidentGuardAuthority} from './resident-guard-authority.js';
+import {createDurableGuardAuthority} from './durable-guard-authority.js';
+import {clinicalContent as content} from './content.js';
+import {createWorld} from '../app/world.js';
+import {runtimeMetrics} from '../core/runtime-metrics.js';
+
+async function fixture(){
+ const store=createSqliteGuardStore(':memory:');let clock=100000,failCommit=false;
+ const guarded={...store,compareAndSwap:async(...args)=>{if(failCommit){failCommit=false;throw Error('disk unavailable');}return store.compareAndSwap(...args);}};
+ const make=()=>createResidentGuardAuthority({roomId:'R',store:guarded,content,now:()=>clock});let a=make();
+ await a.bootstrap({roomId:'R',caseId:'RESP-01',mode:'coop',actorId:'a',hostId:'a',members:[{id:'a',name:'A'},{id:'b',name:'B'}]});
+ return {store,get a(){return a;},tick(ms){clock+=ms;},fail(){failCommit=true;},
+  async restart(){await a.dispose();a=make();},
+  call:(actorId='a',extra={})=>a.transact({roomId:'R',actorId,...extra}),
+  async near(){const view=await a.observe({roomId:'R',actorId:'a'}),bed=content.beds.find(b=>b.id===view.clinical.shift.patients[0].bedId);
+   const p=createWorld(content,{id:'nav',name:'N'}).navigation.center(...bed.approach);
+   await this.call('a',{motion:[p.x,p.y],motionSequence:1});await this.call('b',{motion:[p.x,p.y],motionSequence:1});clock+=20000;await this.call();},
+  async close(){await a.dispose();store.close();}};
+}
+test('resident authority stays constructed once during normal reads, motion and commands',async()=>{
+ runtimeMetrics.enable();runtimeMetrics.reset();const f=await fixture();try{
+  for(let i=0;i<25;i++){f.tick(1000);await f.call();await f.a.observe({roomId:'R',actorId:'b'});}
+  assert.equal(runtimeMetrics.read().counts['runtime.constructions'],1);
+ }finally{runtimeMetrics.enable(false);await f.close();}
+});
+test('concurrent clinical inputs serialize and retries preserve one study across resident restart',async()=>{
+ const f=await fixture();try{await f.near();
+  const cmd={id:'study',text:'Enfermera hemograma',targetPatientUid:'R:patient'};
+  const results=await Promise.all([f.call('a',{commands:[cmd]}),f.call('b',{commands:[{id:'monitor',text:'Enfermera monitor'}]}),f.call('a',{commands:[cmd]})]);
+  assert(results.every(r=>r.acknowledgements.length===1));
+  await f.restart();f.tick(5000);const recovered=await f.call('a',{commands:[cmd]});
+  assert.equal(recovered.clinical.patient.orders.filter(o=>/hemograma/i.test(o.label)).length,1);
+  assert.equal(recovered.clinical.messages.filter(m=>m.id==='player:a:study').length,1);
+  assert.equal(recovered.acknowledgements[0].commandId,'study');
+ }finally{await f.close();}
+});
+test('failed SQLite commit publishes no ACK and discards speculative clinical memory',async()=>{
+ const f=await fixture();try{await f.near();f.fail();
+  await assert.rejects(f.call('a',{commands:[{id:'retry',text:'Hola'}]}),/disk unavailable/);
+  const before=await f.a.observe({roomId:'R',actorId:'a'});assert(!before.clinical.room.transcript.some(r=>r.id==='retry'));
+  const retry=await f.call('a',{commands:[{id:'retry',text:'Hola'}]});
+  assert.equal(retry.clinical.room.transcript.filter(r=>r.id==='retry').length,1);
+ }finally{await f.close();}
+});
+test('disconnect recovery preserves the existing thirty second grace and no offline clinical debt',async()=>{
+ const f=await fixture();try{f.tick(600000);await f.restart();const result=await f.call();
+  assert.equal(result.clinical.shift.elapsedSeconds,30);assert.equal(result.recovering,false);
+  await f.restart();f.tick(1000);const next=await f.call();assert.equal(next.clinical.shift.elapsedSeconds,31);
+ }finally{await f.close();}
+});
+test('legacy authority cannot write a resident checkpoint, and intruders cannot read it',async()=>{
+ const f=await fixture();try{
+  const legacy=createDurableGuardAuthority({store:f.store,content});
+  await assert.rejects(legacy.transact({roomId:'R',actorId:'a'}),e=>e.code==='fenced');
+  await assert.rejects(f.a.observe({roomId:'R',actorId:'intruder'}),e=>e.code==='forbidden');
+ }finally{await f.close();}
+});
+test('an existing socket resumes after a long background pause without adding offline clinical time',async()=>{
+ const f=await fixture();try{
+  f.tick(30000);await f.a.tick();f.tick(600000);await f.a.contact('a');
+  f.tick(1000);await f.a.tick();const view=await f.a.observe({roomId:'R',actorId:'a'});
+  assert.equal(view.clinical.shift.elapsedSeconds,31);assert.equal(view.recovering,false);
+ }finally{await f.close();}
+});
