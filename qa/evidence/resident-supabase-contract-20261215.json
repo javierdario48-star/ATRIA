@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-15",
+  "project": "atria-clinical",
+  "migration": "20261215051448_resident_guard_projection.sql",
+  "probe": "qa/v5/persistence/resident-room-deployed-probe.sql",
+  "sqlSha256": "45e422e49736aad3003f47db870037e846d38e2c3eaf8bcb8615d0df12b6047c",
+  "passed": true,
+  "syntheticTransactionRolledBack": true,
+  "realAuthLogin": false,
+  "clinicalJourney": false,
+  "checks": [
+    "unique reservation",
+    "guest admission",
+    "legacy CAS fence",
+    "room capability",
+    "controller fence and consumed one-use permit",
+    "old controller rejection",
+    "idempotent owned projection",
+    "old epoch rejection",
+    "synthetic closure ledger credited once across replay",
+    "room identity cannot change",
+    "projection and ledger retry without a live browser session",
+    "expired session denied"
+  ],
+  "limits": [
+    "All identities and closure proofs in this SQL test are synthetic.",
+    "Does not certify native gameplay, Cloudflare deployment, real-user XP or physical-device performance."
+  ]
+}

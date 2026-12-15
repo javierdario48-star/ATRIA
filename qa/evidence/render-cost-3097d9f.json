@@ -1,0 +1,869 @@
+{
+  "sourceSha": "3097d9fbbf5116040b8b0bb5df1d0c0df98779f3",
+  "runtimeSourceUnchangedFrom": "3aa09fc8ef0f7239b0fd135d3a08350729705129",
+  "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49562027013",
+  "notes": [
+    "Temporary CSS ablations are fixture-only and not production variants.",
+    "Original restored after the ablations is a control for timing and warmup.",
+    "Four simultaneous contexts share a runner; this is not a physical-device test.",
+    "Removing blur improves Chromium frame rate here, but changes visual parity and does not satisfy WebKit. No such CSS change is shipped."
+  ],
+  "reports": [
+    {
+      "sourceSha": "3097d9fbbf5116040b8b0bb5df1d0c0df98779f3",
+      "players": 1,
+      "browser": "chromium",
+      "seconds": 12,
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "productionModified": false,
+      "samples": [
+        {
+          "phase": "lobby",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 60.00832292967124,
+              "frameMs": {
+                "p50": 16.699999999999818,
+                "p95": 16.700000000000728,
+                "p99": 16.800000000000182
+              },
+              "frames": 721,
+              "elapsedMs": 12015.000000000002,
+              "browserCpuMs": 4467.7519999999995,
+              "heapBytes": 9105464
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 59.99150120399614,
+              "frameMs": {
+                "p50": 16.700000000000728,
+                "p95": 16.700000000000728,
+                "p99": 16.80000000000291
+              },
+              "frames": 720,
+              "elapsedMs": 12001.699999999993,
+              "browserCpuMs": 5514.461000000001,
+              "heapBytes": 10042576
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "without-backdrop",
+          "rows": [
+            {
+              "fps": 60.081330622312585,
+              "frameMs": {
+                "p50": 16.69999999999709,
+                "p95": 16.799999999995634,
+                "p99": 16.80000000000291
+              },
+              "frames": 721,
+              "elapsedMs": 12000.400000000001,
+              "browserCpuMs": 5434.514999999999,
+              "heapBytes": 12116028
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-layer",
+          "rows": [
+            {
+              "fps": 60.08455111347824,
+              "frameMs": {
+                "p50": 16.69999999999709,
+                "p95": 16.700000000004366,
+                "p99": 16.80000000000291
+              },
+              "frames": 722,
+              "elapsedMs": 12016.400000000001,
+              "browserCpuMs": 5389.656999999999,
+              "heapBytes": 10970168
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-hidden",
+          "rows": [
+            {
+              "fps": 60.03230587334094,
+              "frameMs": {
+                "p50": 16.69999999999709,
+                "p95": 16.799999999995634,
+                "p99": 16.80000000000291
+              },
+              "frames": 721,
+              "elapsedMs": 12010.200000000012,
+              "browserCpuMs": 621.5400000000031,
+              "heapBytes": 12104380
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original-restored",
+          "rows": [
+            {
+              "fps": 60.069817624367865,
+              "frameMs": {
+                "p50": 16.69999999999709,
+                "p95": 16.70000000001164,
+                "p99": 16.80000000000291
+              },
+              "frames": 721,
+              "elapsedMs": 12002.699999999997,
+              "browserCpuMs": 5258.6089999999995,
+              "heapBytes": 10963932
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "sourceSha": "3097d9fbbf5116040b8b0bb5df1d0c0df98779f3",
+      "players": 4,
+      "browser": "chromium",
+      "seconds": 12,
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "productionModified": false,
+      "samples": [
+        {
+          "phase": "lobby",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 26.612997122469693,
+              "frameMs": {
+                "p50": 33.39999999999782,
+                "p95": 50.100000000000364,
+                "p99": 83.29999999999927
+              },
+              "frames": 320,
+              "elapsedMs": 12024.199999999997,
+              "browserCpuMs": 6611.0470000000005,
+              "heapBytes": 8693904
+            },
+            {
+              "fps": 26.119216756226198,
+              "frameMs": {
+                "p50": 33.399999999999636,
+                "p95": 66.69999999999891,
+                "p99": 83.29999999999927
+              },
+              "frames": 314,
+              "elapsedMs": 12021.799999999996,
+              "browserCpuMs": 7356.5689999999995,
+              "heapBytes": 8870680
+            },
+            {
+              "fps": 26.89739020368736,
+              "frameMs": {
+                "p50": 33.39999999999782,
+                "p95": 50.100000000000364,
+                "p99": 66.60000000000036
+              },
+              "frames": 323,
+              "elapsedMs": 12008.599999999999,
+              "browserCpuMs": 7173.439,
+              "heapBytes": 14952968
+            },
+            {
+              "fps": 26.450185484005118,
+              "frameMs": {
+                "p50": 33.399999999999636,
+                "p95": 50.100000000000364,
+                "p99": 83.39999999999964
+              },
+              "frames": 318,
+              "elapsedMs": 12022.600000000002,
+              "browserCpuMs": 6486.5599999999995,
+              "heapBytes": 12967360
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 17.726069805762236,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.70000000000437
+              },
+              "frames": 213,
+              "elapsedMs": 12016.19999999999,
+              "browserCpuMs": 3922.753,
+              "heapBytes": 12262956
+            },
+            {
+              "fps": 18.011587177742,
+              "frameMs": {
+                "p50": 50,
+                "p95": 83.29999999999563,
+                "p99": 116.70000000000437
+              },
+              "frames": 217,
+              "elapsedMs": 12047.799999999996,
+              "browserCpuMs": 3936.218999999998,
+              "heapBytes": 12726748
+            },
+            {
+              "fps": 17.66283971806109,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.70000000000437
+              },
+              "frames": 212,
+              "elapsedMs": 12002.599999999999,
+              "browserCpuMs": 4066.8170000000023,
+              "heapBytes": 10377928
+            },
+            {
+              "fps": 17.522442844448868,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.70000000000073
+              },
+              "frames": 211,
+              "elapsedMs": 12041.700000000004,
+              "browserCpuMs": 4200.858,
+              "heapBytes": 11185872
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "without-backdrop",
+          "rows": [
+            {
+              "fps": 41.221488470474576,
+              "frameMs": {
+                "p50": 16.700000000004366,
+                "p95": 33.400000000001455,
+                "p99": 50
+              },
+              "frames": 495,
+              "elapsedMs": 12008.300000000003,
+              "browserCpuMs": 10381.152,
+              "heapBytes": 10538324
+            },
+            {
+              "fps": 41.67877454439786,
+              "frameMs": {
+                "p50": 16.700000000004366,
+                "p95": 33.400000000001455,
+                "p99": 50.099999999998545
+              },
+              "frames": 502,
+              "elapsedMs": 12044.5,
+              "browserCpuMs": 10386.555000000002,
+              "heapBytes": 12152888
+            },
+            {
+              "fps": 39.88110601380437,
+              "frameMs": {
+                "p50": 16.700000000004366,
+                "p95": 49.900000000001455,
+                "p99": 50
+              },
+              "frames": 479,
+              "elapsedMs": 12010.699999999997,
+              "browserCpuMs": 10231.860999999999,
+              "heapBytes": 11941492
+            },
+            {
+              "fps": 39.38187933991641,
+              "frameMs": {
+                "p50": 16.700000000004366,
+                "p95": 49.89999999999418,
+                "p99": 50
+              },
+              "frames": 473,
+              "elapsedMs": 12010.599999999999,
+              "browserCpuMs": 10530.500999999998,
+              "heapBytes": 11260900
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-layer",
+          "rows": [
+            {
+              "fps": 17.60534139414374,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.60000000000582
+              },
+              "frames": 212,
+              "elapsedMs": 12041.799999999996,
+              "browserCpuMs": 3673.446999999996,
+              "heapBytes": 16036788
+            },
+            {
+              "fps": 17.82145236508993,
+              "frameMs": {
+                "p50": 50,
+                "p95": 83.30000000000291,
+                "p99": 116.69999999999709
+              },
+              "frames": 214,
+              "elapsedMs": 12008.000000000007,
+              "browserCpuMs": 3776.603999999999,
+              "heapBytes": 16481140
+            },
+            {
+              "fps": 18.047839249476034,
+              "frameMs": {
+                "p50": 50,
+                "p95": 66.80000000000291,
+                "p99": 116.69999999999709
+              },
+              "frames": 217,
+              "elapsedMs": 12023.599999999999,
+              "browserCpuMs": 3840.2629999999967,
+              "heapBytes": 12939140
+            },
+            {
+              "fps": 17.54852875130991,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.70000000000437
+              },
+              "frames": 211,
+              "elapsedMs": 12023.799999999996,
+              "browserCpuMs": 3975.2839999999983,
+              "heapBytes": 13921120
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-hidden",
+          "rows": [
+            {
+              "fps": 23.38937905776594,
+              "frameMs": {
+                "p50": 33.40000000000873,
+                "p95": 66.69999999999709,
+                "p99": 83.39999999999418
+              },
+              "frames": 281,
+              "elapsedMs": 12014,
+              "browserCpuMs": 868.4809999999957,
+              "heapBytes": 14051572
+            },
+            {
+              "fps": 23.903192072107952,
+              "frameMs": {
+                "p50": 33.40000000000873,
+                "p95": 50.10000000000582,
+                "p99": 83.39999999999418
+              },
+              "frames": 288,
+              "elapsedMs": 12048.600000000006,
+              "browserCpuMs": 880.3160000000005,
+              "heapBytes": 15548428
+            },
+            {
+              "fps": 23.80258832341556,
+              "frameMs": {
+                "p50": 33.40000000000873,
+                "p95": 50.10000000000582,
+                "p99": 83.39999999999418
+              },
+              "frames": 286,
+              "elapsedMs": 12015.500000000015,
+              "browserCpuMs": 947.2179999999994,
+              "heapBytes": 13776108
+            },
+            {
+              "fps": 23.22194015564525,
+              "frameMs": {
+                "p50": 33.40000000000873,
+                "p95": 66.70000000001164,
+                "p99": 83.39999999999418
+              },
+              "frames": 279,
+              "elapsedMs": 12014.500000000007,
+              "browserCpuMs": 1024.3040000000008,
+              "heapBytes": 10000904
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original-restored",
+          "rows": [
+            {
+              "fps": 18.223879106613836,
+              "frameMs": {
+                "p50": 50,
+                "p95": 66.80000000000291,
+                "p99": 116.60000000000582
+              },
+              "frames": 219,
+              "elapsedMs": 12017.200000000012,
+              "browserCpuMs": 3701.143000000002,
+              "heapBytes": 11967728
+            },
+            {
+              "fps": 18.05579824101578,
+              "frameMs": {
+                "p50": 50,
+                "p95": 83.30000000000291,
+                "p99": 116.69999999999709
+              },
+              "frames": 217,
+              "elapsedMs": 12018.300000000003,
+              "browserCpuMs": 3697.607000000005,
+              "heapBytes": 13725828
+            },
+            {
+              "fps": 18.08077189064883,
+              "frameMs": {
+                "p50": 50,
+                "p95": 83.30000000000291,
+                "p99": 116.69999999999709
+              },
+              "frames": 217,
+              "elapsedMs": 12001.699999999997,
+              "browserCpuMs": 3921.871000000003,
+              "heapBytes": 10990604
+            },
+            {
+              "fps": 17.79758984040387,
+              "frameMs": {
+                "p50": 50,
+                "p95": 100,
+                "p99": 116.69999999999709
+              },
+              "frames": 214,
+              "elapsedMs": 12024.099999999991,
+              "browserCpuMs": 3969.4740000000015,
+              "heapBytes": 12600440
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "sourceSha": "3097d9fbbf5116040b8b0bb5df1d0c0df98779f3",
+      "players": 1,
+      "browser": "webkit",
+      "seconds": 12,
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "productionModified": false,
+      "samples": [
+        {
+          "phase": "lobby",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 9.74188176519567,
+              "frameMs": {
+                "p50": 83,
+                "p95": 91,
+                "p99": 93
+              },
+              "frames": 117,
+              "elapsedMs": 12010
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 2.5447381382367427,
+              "frameMs": {
+                "p50": 274,
+                "p95": 1091,
+                "p99": 1265
+              },
+              "frames": 31,
+              "elapsedMs": 12182
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "without-backdrop",
+          "rows": [
+            {
+              "fps": 5.755159089040533,
+              "frameMs": {
+                "p50": 164,
+                "p95": 220,
+                "p99": 489
+              },
+              "frames": 70,
+              "elapsedMs": 12163
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-layer",
+          "rows": [
+            {
+              "fps": 3.6933683519369667,
+              "frameMs": {
+                "p50": 273,
+                "p95": 290,
+                "p99": 316
+              },
+              "frames": 45,
+              "elapsedMs": 12184
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-hidden",
+          "rows": [
+            {
+              "fps": 3.877887788778878,
+              "frameMs": {
+                "p50": 255,
+                "p95": 268,
+                "p99": 383
+              },
+              "frames": 47,
+              "elapsedMs": 12120
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original-restored",
+          "rows": [
+            {
+              "fps": 3.7223922574241044,
+              "frameMs": {
+                "p50": 271,
+                "p95": 279,
+                "p99": 282
+              },
+              "frames": 45,
+              "elapsedMs": 12089
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    {
+      "sourceSha": "3097d9fbbf5116040b8b0bb5df1d0c0df98779f3",
+      "players": 4,
+      "browser": "webkit",
+      "seconds": 12,
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "productionModified": false,
+      "samples": [
+        {
+          "phase": "lobby",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 7.602049248058172,
+              "frameMs": {
+                "p50": 132,
+                "p95": 158,
+                "p99": 168
+              },
+              "frames": 92,
+              "elapsedMs": 12102
+            },
+            {
+              "fps": 7.2631231429514695,
+              "frameMs": {
+                "p50": 140,
+                "p95": 165,
+                "p99": 176
+              },
+              "frames": 88,
+              "elapsedMs": 12116
+            },
+            {
+              "fps": 6.97732369798156,
+              "frameMs": {
+                "p50": 142,
+                "p95": 173,
+                "p99": 221
+              },
+              "frames": 84,
+              "elapsedMs": 12039
+            },
+            {
+              "fps": 4.231311706629055,
+              "frameMs": {
+                "p50": 181,
+                "p95": 248,
+                "p99": 2598
+              },
+              "frames": 51,
+              "elapsedMs": 12053
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original",
+          "rows": [
+            {
+              "fps": 4.085301086690094,
+              "frameMs": {
+                "p50": 235,
+                "p95": 309,
+                "p99": 518
+              },
+              "frames": 50,
+              "elapsedMs": 12238.999999999985
+            },
+            {
+              "fps": 3.966286564204264,
+              "frameMs": {
+                "p50": 245,
+                "p95": 310,
+                "p99": 371
+              },
+              "frames": 48,
+              "elapsedMs": 12102
+            },
+            {
+              "fps": 4.137702747434624,
+              "frameMs": {
+                "p50": 241,
+                "p95": 322,
+                "p99": 345
+              },
+              "frames": 50,
+              "elapsedMs": 12084
+            },
+            {
+              "fps": 1.3049506565532991,
+              "frameMs": {
+                "p50": 625,
+                "p95": 1587,
+                "p99": 1587
+              },
+              "frames": 16,
+              "elapsedMs": 12261
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "without-backdrop",
+          "rows": [
+            {
+              "fps": 4.890988974550278,
+              "frameMs": {
+                "p50": 212,
+                "p95": 260,
+                "p99": 295
+              },
+              "frames": 59,
+              "elapsedMs": 12063
+            },
+            {
+              "fps": 4.716200562634453,
+              "frameMs": {
+                "p50": 202,
+                "p95": 313,
+                "p99": 334
+              },
+              "frames": 57,
+              "elapsedMs": 12086
+            },
+            {
+              "fps": 4.602991944764097,
+              "frameMs": {
+                "p50": 205,
+                "p95": 344,
+                "p99": 376
+              },
+              "frames": 56,
+              "elapsedMs": 12166
+            },
+            {
+              "fps": 2.0161290322580645,
+              "frameMs": {
+                "p50": 492,
+                "p95": 645,
+                "p99": 867
+              },
+              "frames": 25,
+              "elapsedMs": 12400
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-layer",
+          "rows": [
+            {
+              "fps": 4.252882963932281,
+              "frameMs": {
+                "p50": 239,
+                "p95": 265,
+                "p99": 298
+              },
+              "frames": 52,
+              "elapsedMs": 12227
+            },
+            {
+              "fps": 4.162157662532257,
+              "frameMs": {
+                "p50": 236,
+                "p95": 286,
+                "p99": 314
+              },
+              "frames": 50,
+              "elapsedMs": 12013
+            },
+            {
+              "fps": 4.16077223932762,
+              "frameMs": {
+                "p50": 236,
+                "p95": 280,
+                "p99": 367
+              },
+              "frames": 50,
+              "elapsedMs": 12017
+            },
+            {
+              "fps": 1.6394786457906405,
+              "frameMs": {
+                "p50": 585,
+                "p95": 891,
+                "p99": 1056
+              },
+              "frames": 20,
+              "elapsedMs": 12198.999999999985
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "canvas-hidden",
+          "rows": [
+            {
+              "fps": 4.636145376272871,
+              "frameMs": {
+                "p50": 214,
+                "p95": 258,
+                "p99": 318
+              },
+              "frames": 56,
+              "elapsedMs": 12079
+            },
+            {
+              "fps": 4.609432875133756,
+              "frameMs": {
+                "p50": 213,
+                "p95": 275,
+                "p99": 288
+              },
+              "frames": 56,
+              "elapsedMs": 12149
+            },
+            {
+              "fps": 4.695222405271829,
+              "frameMs": {
+                "p50": 211,
+                "p95": 258,
+                "p99": 272
+              },
+              "frames": 57,
+              "elapsedMs": 12140
+            },
+            {
+              "fps": 1.9243104554201433,
+              "frameMs": {
+                "p50": 502,
+                "p95": 588,
+                "p99": 606
+              },
+              "frames": 24,
+              "elapsedMs": 12471.999999999985
+            }
+          ]
+        },
+        {
+          "phase": "guard",
+          "probe": "original-restored",
+          "rows": [
+            {
+              "fps": 4.1895999342807855,
+              "frameMs": {
+                "p50": 234,
+                "p95": 285,
+                "p99": 328
+              },
+              "frames": 51,
+              "elapsedMs": 12173
+            },
+            {
+              "fps": 4.182384779399705,
+              "frameMs": {
+                "p50": 239,
+                "p95": 280,
+                "p99": 301
+              },
+              "frames": 51,
+              "elapsedMs": 12194
+            },
+            {
+              "fps": 4.2107001321003965,
+              "frameMs": {
+                "p50": 238,
+                "p95": 275,
+                "p99": 286
+              },
+              "frames": 51,
+              "elapsedMs": 12112
+            },
+            {
+              "fps": 1.7810880829015545,
+              "frameMs": {
+                "p50": 566,
+                "p95": 607,
+                "p99": 621
+              },
+              "frames": 22,
+              "elapsedMs": 12352
+            }
+          ]
+        }
+      ],
+      "passed": true
+    }
+  ]
+}
