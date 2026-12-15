@@ -9,9 +9,10 @@ import os from 'node:os';
 import {roomWorkerdHarness} from './room-workerd-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
+const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callbacks','copy-filters'].includes(mode));
 const seconds=8,sourceSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const report={sourceSha,productionModified:false,physicalDevice:false,networkThrottle:false,localProviderSimulation:true,
- platform:process.platform,cpus:os.availableParallelism(),browser:'webkit',seconds,profiles:[]};
+ mode,platform:process.platform,cpus:os.availableParallelism(),browser:'webkit',seconds,profiles:[]};
 function instrument(){
  const raw=requestAnimationFrame.bind(window),data={enabled:false,callbacks:[],canvas:{},layout:{},mutations:0};
  window.__webkitCost=data;
@@ -66,27 +67,42 @@ try{
   try{
    const context=await browser.newContext({ignoreHTTPSErrors:true,...options}),page=await context.newPage();page.setDefaultTimeout(90000);
    page.on('pageerror',e=>row.errors.push(e.message));await page.addInitScript(instrument);
-   await page.goto('about:blank');row.samples.push(await sample(page,'empty-document-control'));
+   if(mode==='callbacks'){await page.goto('about:blank');row.samples.push(await sample(page,'empty-document-control'));}
    const cookie=h.newCookie(),at=cookie.indexOf('=');await context.addCookies([{name:cookie.slice(0,at),value:cookie.slice(at+1),url:h.url+'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
    await page.goto(h.url);await page.waitForFunction(()=>document.body.dataset.boot==='ready');
    await page.locator('#doctorName').fill('Doctor WebKit '+(name==='desktop'?'A':'B'));await page.locator('#welcomeNameForm button').click();
    await page.locator('#enterButton').click();await page.locator('#newDoctorPassword').fill('safe-test-password-123');await page.locator('#welcomePasswordForm button').click();
    await page.waitForFunction(()=>atriaV5.snapshot().phase==='lobby'&&document.getElementById('splash').hidden);
-   row.samples.push(await sample(page,'unmodified-lobby'));
+   if(mode==='callbacks')row.samples.push(await sample(page,'unmodified-lobby'));
    await clickHudAction(page,'guardButton');await page.locator('[data-mode="solo"]').click();
    await page.locator('input[name="guardScope"][value="specific"]').check();await page.locator('#caseChoice').selectOption('RESP-01');await page.locator('[data-action="start-guard"]').click();
    await page.waitForFunction(()=>atriaV5.snapshot().phase==='guard'&&atriaV5.diagnostics().cooperative.durable);
    await clickHudAction(page,'receptionButton');await page.locator('[data-action="reception-approach"]').first().click();
    await page.waitForFunction(()=>{const s=atriaV5.snapshot(),p=s.entities.find(e=>e.kind==='patient');return p&&!s.player.moving&&Math.hypot(p.x-s.player.x,p.y-s.player.y)<100;});
    if(await page.locator('#patientWheel [data-patient-action="talk"]').isVisible())await page.locator('#patientWheel [data-patient-action="talk"]').click();
-   row.samples.push(await sample(page,'unmodified-guard'));
+   if(mode==='callbacks')row.samples.push(await sample(page,'unmodified-guard'));
    const copy=await presentationCopy(page,h.url+'/');
    // The guard is already measured. Close its page so the copies do not share
    // the runner with an otherwise active simulation; no state is injected.
    await page.close();
-   for(const repaint of [false,true]){
+   for(const repaint of mode==='callbacks'?[false,true]:[]){
     const p=await context.newPage();await p.setContent(copy.html,{waitUntil:'load'});await drawCopy(p,copy.canvases,repaint);
     row.samples.push(await sample(p,repaint?'exact-presentation-repainting-copy':'exact-presentation-static-copy'));await p.close();
+   }
+   if(mode==='copy-filters'){
+    const p=await context.newPage();await p.setContent(copy.html,{waitUntil:'load'});await drawCopy(p,copy.canvases,true);
+    for(const [label,css] of [
+     ['copy-original',''],
+     ['copy-without-backdrop','*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}'],
+     ['copy-without-filter','*,*::before,*::after{filter:none!important}'],
+     ['copy-without-shadows','*,*::before,*::after{box-shadow:none!important;text-shadow:none!important}'],
+     ['copy-without-masks','*,*::before,*::after{mask-image:none!important;-webkit-mask-image:none!important}'],
+     ['copy-original-restored','']
+    ]){
+     const style=css?await p.addStyleTag({content:css}):null;
+     try{row.samples.push(await sample(p,label));}finally{if(style)await style.evaluate(s=>s.remove());}
+    }
+    await p.close();
    }
    assert.deepEqual(row.errors,[]);row.passed=true;
    console.log('ATRIA_WEBKIT_DIAGNOSTIC_PROFILE '+JSON.stringify(row));
@@ -94,6 +110,6 @@ try{
  }
  report.passed=report.profiles.every(p=>p.passed);
 }finally{
- await h.close();await mkdir('qa/webkit-diagnostic-results',{recursive:true});await writeFile('qa/webkit-diagnostic-results/diagnostic.json',JSON.stringify(report,null,2));
+ await h.close();await mkdir('qa/webkit-diagnostic-results',{recursive:true});await writeFile('qa/webkit-diagnostic-results/'+mode+'.json',JSON.stringify(report,null,2));
  console.log('ATRIA_WEBKIT_DIAGNOSTIC '+JSON.stringify(report));
 }

@@ -1,0 +1,563 @@
+{
+  "sourceSha": "20d461db28132a7c225d868ca3fe8428f86c5e67",
+  "productionModified": false,
+  "physicalDevice": false,
+  "networkThrottle": false,
+  "localProviderSimulation": true,
+  "platform": "linux",
+  "cpus": 4,
+  "browser": "webkit",
+  "seconds": 8,
+  "profiles": [
+    {
+      "name": "desktop",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "empty-document-control",
+          "fps": 60.9010358167977,
+          "frameMs": {
+            "n": 488,
+            "p50": 16,
+            "p95": 17,
+            "p99": 17,
+            "total": 8013
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": 0,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            null,
+            null
+          ]
+        },
+        {
+          "label": "unmodified-lobby",
+          "fps": 11.854255053656102,
+          "frameMs": {
+            "n": 95,
+            "p50": 75,
+            "p95": 81,
+            "p99": 865,
+            "total": 8014
+          },
+          "applicationCallbackMs": {
+            "n": 95,
+            "p50": 1,
+            "p95": 1.9999999999990905,
+            "p99": 2,
+            "total": 90.00000000000273
+          },
+          "allCallbackMs": {
+            "n": 95,
+            "p50": 1,
+            "p95": 1.9999999999990905,
+            "p99": 2,
+            "total": 90.00000000000273
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 95,
+              "ms": 1.999999999998181
+            },
+            "drawImage": {
+              "count": 2755,
+              "ms": 13.999999999997272
+            },
+            "fillRect": {
+              "count": 380,
+              "ms": 0
+            },
+            "fill": {
+              "count": 190,
+              "ms": 0
+            },
+            "measureText": {
+              "count": 95,
+              "ms": 7
+            },
+            "stroke": {
+              "count": 95,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 190,
+              "ms": 4
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 760,
+              "ms": 5
+            },
+            "getClientRects": {
+              "count": 380,
+              "ms": 0
+            }
+          },
+          "mutations": 413,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "unmodified-guard",
+          "fps": 5.22713130056005,
+          "frameMs": {
+            "n": 42,
+            "p50": 131,
+            "p95": 612,
+            "p99": 937,
+            "total": 8035
+          },
+          "applicationCallbackMs": {
+            "n": 42,
+            "p50": 4,
+            "p95": 7,
+            "p99": 19,
+            "total": 200.00000000002183
+          },
+          "allCallbackMs": {
+            "n": 42,
+            "p50": 4,
+            "p95": 7,
+            "p99": 19,
+            "total": 200.00000000002183
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 42,
+              "ms": 1
+            },
+            "drawImage": {
+              "count": 1302,
+              "ms": 18.999999999992724
+            },
+            "fillRect": {
+              "count": 168,
+              "ms": 0.999999999992724
+            },
+            "fill": {
+              "count": 373,
+              "ms": 2
+            },
+            "measureText": {
+              "count": 470,
+              "ms": 21.000000000021828
+            },
+            "stroke": {
+              "count": 79,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 161,
+              "ms": 7.000000000007276
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 420,
+              "ms": 28
+            },
+            "getClientRects": {
+              "count": 210,
+              "ms": 3.000000000007276
+            }
+          },
+          "mutations": 447,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "exact-presentation-static-copy",
+          "fps": 13.493253373313344,
+          "frameMs": {
+            "n": 108,
+            "p50": 68,
+            "p95": 72,
+            "p99": 314.99999999999994,
+            "total": 8004
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "exact-presentation-repainting-copy",
+          "fps": 13.528608663274172,
+          "frameMs": {
+            "n": 109,
+            "p50": 73,
+            "p95": 78,
+            "p99": 83,
+            "total": 8057
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "pixel5-emulated",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "empty-document-control",
+          "fps": 61.6729088639201,
+          "frameMs": {
+            "n": 494,
+            "p50": 16,
+            "p95": 17,
+            "p99": 17,
+            "total": 8010
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": 0,
+          "visibility": "visible",
+          "pixelRatio": 1.1028060913085938,
+          "viewport": [
+            980,
+            1812
+          ],
+          "canvasSize": [
+            null,
+            null
+          ]
+        },
+        {
+          "label": "unmodified-lobby",
+          "fps": 10.151027482050013,
+          "frameMs": {
+            "n": 82,
+            "p50": 84,
+            "p95": 91,
+            "p99": 1185,
+            "total": 8078
+          },
+          "applicationCallbackMs": {
+            "n": 82,
+            "p50": 1,
+            "p95": 2,
+            "p99": 2.000000000001819,
+            "total": 99.99999999999818
+          },
+          "allCallbackMs": {
+            "n": 82,
+            "p50": 1,
+            "p95": 2,
+            "p99": 2.000000000001819,
+            "total": 99.99999999999818
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 82,
+              "ms": 1
+            },
+            "drawImage": {
+              "count": 1640,
+              "ms": 8.000000000002728
+            },
+            "fillRect": {
+              "count": 328,
+              "ms": 0
+            },
+            "fill": {
+              "count": 164,
+              "ms": 2
+            },
+            "measureText": {
+              "count": 82,
+              "ms": 8.00000000000091
+            },
+            "stroke": {
+              "count": 82,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 164,
+              "ms": 3.999999999998181
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 902,
+              "ms": 3
+            },
+            "getClientRects": {
+              "count": 328,
+              "ms": 0
+            }
+          },
+          "mutations": 362,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "unmodified-guard",
+          "fps": 3.141614306428226,
+          "frameMs": {
+            "n": 26,
+            "p50": 275,
+            "p95": 608,
+            "p99": 970,
+            "total": 8276
+          },
+          "applicationCallbackMs": {
+            "n": 26,
+            "p50": 4,
+            "p95": 12,
+            "p99": 21,
+            "total": 148
+          },
+          "allCallbackMs": {
+            "n": 26,
+            "p50": 4,
+            "p95": 12,
+            "p99": 21,
+            "total": 148
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 26,
+              "ms": 0
+            },
+            "drawImage": {
+              "count": 806,
+              "ms": 5.000000000007276
+            },
+            "fillRect": {
+              "count": 104,
+              "ms": 0
+            },
+            "fill": {
+              "count": 219,
+              "ms": 2.999999999992724
+            },
+            "measureText": {
+              "count": 239,
+              "ms": 9
+            },
+            "stroke": {
+              "count": 37,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 63,
+              "ms": 3
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 338,
+              "ms": 26
+            },
+            "getClientRects": {
+              "count": 130,
+              "ms": 2
+            }
+          },
+          "mutations": 367,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "exact-presentation-static-copy",
+          "fps": 4.4139283962726825,
+          "frameMs": {
+            "n": 36,
+            "p50": 207,
+            "p95": 470,
+            "p99": 602,
+            "total": 8156
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "exact-presentation-repainting-copy",
+          "fps": 4.638105699987794,
+          "frameMs": {
+            "n": 38,
+            "p50": 211,
+            "p95": 245,
+            "p99": 320.9999999999999,
+            "total": 8193
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49665517817"
+}
