@@ -6,6 +6,7 @@ import {createDurableGuardAuthority} from './durable-guard-authority.js';
 import {clinicalContent as content} from './content.js';
 import {createWorld} from '../app/world.js';
 import {runtimeMetrics} from '../core/runtime-metrics.js';
+import {createGuardPublication} from './guard-publication.js';
 
 async function fixture(){
  const store=createSqliteGuardStore(':memory:');let clock=100000,failCommit=false;
@@ -25,6 +26,21 @@ test('resident authority stays constructed once during normal reads, motion and 
   for(let i=0;i<25;i++){f.tick(1000);await f.call();await f.a.observe({roomId:'R',actorId:'b'});}
   assert.equal(runtimeMetrics.read().counts['runtime.constructions'],1);
  }finally{runtimeMetrics.enable(false);await f.close();}
+});
+test('the final native alarm publishes the terminal turn before the resident stops scheduling',async()=>{
+ const f=await fixture();try{
+  // Advance the real native runtime normally; no checkpoint or clinical
+  // effect is injected. A preceding delivery intentionally falls inside the
+  // last passive interval, matching the deployed four-socket reproduction.
+  for(let second=0;second<1420;second+=20){f.tick(20000);await f.call();}
+  f.tick(19500);await f.call();
+  const before=await f.a.observe({roomId:'R',actorId:'a'});assert.equal(before.clinical.shift.elapsedSeconds,1439.5);
+  let at=0;const publication=createGuardPublication({now:()=>at});publication.plan(f.a.publicationRead());
+  f.tick(500);at=500;await f.a.tick();
+  assert.equal(f.a.inspect().running,false,'the native end stops future simulation alarms');
+  const after=await f.a.observe({roomId:'R',actorId:'b'});assert(after.clinical.shift.ended);
+  assert(publication.plan(f.a.publicationRead()).clinical,'this final alarm must broadcast without a client poll');
+ }finally{await f.close();}
 });
 test('concurrent clinical inputs serialize and retries preserve one study across resident restart',async()=>{
  const f=await fixture();try{await f.near();

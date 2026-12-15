@@ -2,6 +2,22 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGuardPublication} from './guard-publication.js';
 import {createTrajectoryTrack,sampleTrajectory} from '../engine/trajectory.js';
+import {guardEventRevisions} from './guard-transaction.js';
+test('the native end of a guard publishes before its final alarm stops, without publishing every clock tick',()=>{
+ let at=0;const publication=createGuardPublication({now:()=>at});
+ const checkpoint={session:{authority:{revision:7}},sessions:[],communication:{revision:0},
+  turn:{number:1,participantIds:['a','b'],continuedIds:[]},shift:{elapsedSeconds:1438,durationSeconds:1440}};
+ const metadata=state=>({epoch:1,events:guardEventRevisions(state),spatial:{nurses:[],doctors:[],expert:null}});
+ assert(publication.plan(metadata(checkpoint)).clinical);
+ at=1000;
+ assert.equal(publication.plan(metadata({...checkpoint,shift:{...checkpoint.shift,elapsedSeconds:1439}})).clinical,false);
+ at=2000;
+ const ended={...checkpoint,shift:{...checkpoint.shift,elapsedSeconds:1440}};
+ assert(publication.plan(metadata(ended)).clinical,'the decision screen must arrive even inside the passive publication interval');
+ at=2100;assert.equal(publication.plan(metadata(ended)).clinical,false,'a repeated terminal read is not a new event');
+ at=2200;assert(publication.plan(metadata({...ended,turn:{...ended.turn,continuedIds:['a']}})).clinical);
+ at=2300;assert(publication.plan(metadata({...ended,turn:{...ended.turn,participantIds:['a']}})).clinical);
+});
 test('presentation publishes a validated route once while native steps change its intermediate pose',()=>{
  let at=0;const p=createGuardPublication({now:()=>at}),actor={id:'n',x:0,y:0,path:[[0,0],[1,0],[1,1]],pathIndex:1,moving:true,speed:10,journeyId:'dose'};
  const m={epoch:1,events:'same',spatial:{nurses:[actor],doctors:[],expert:null}};
