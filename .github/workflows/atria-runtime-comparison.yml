@@ -1,0 +1,28 @@
+name: ATRIA four-stage runtime comparison
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['qa/v5/runtime-comparison.mjs', '.github/workflows/atria-runtime-comparison.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: {players: [1,2,3,4]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save ws@8.18.3
+      - name: Equivalent 1440-second native guards in all four stages
+        env:
+          ATRIA_PLAYERS: ${{ matrix.players }}
+        run: ATRIA_WS_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/ws" node qa/v5/runtime-comparison.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'runtime-comparison-${{ matrix.players }}', path: qa/runtime-comparison-results/, retention-days: 30}

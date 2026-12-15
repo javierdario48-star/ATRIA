@@ -14,7 +14,7 @@ const h=variant==='integral'?await roomWorkerdHarness({https:true}):await browse
  assets:variant==='baseline'?process.env.ATRIA_BASELINE_ASSETS||'../ATRIA-baseline/out-v5':'out-v5'});
 const browser=await pw[browserName].launch({headless:true,...(browserName==='chromium'?{args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling'],...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})}:{})});
 console.log('ATRIA_RUNTIME_BROWSER_START '+JSON.stringify({variant,count,browserName,url:h.url}));
-const pages=[],contexts=[],cdps=[],errors=[],traffic={requests:0,bytes:0,clinical:0},report={variant,players:count,browser:browserName,hostIndex,seconds,sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
+const pages=[],contexts=[],cdps=[],errors=[],failedApi=[],traffic={requests:0,bytes:0,clinical:0},report={variant,players:count,browser:browserName,hostIndex,seconds,sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
  physicalDevice:false,networkThrottle:false,localProviderSimulation:true,stages:[]};let stage='entry';
 function observe(){
  const m={frames:[],input:[],longTasks:[],last:performance.now()};window.__runtimeSample=m;
@@ -51,7 +51,10 @@ try{
   const page=await context.newPage();pages.push(page);page.setDefaultTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
   const cdp=browserName==='chromium'?await context.newCDPSession(page):null;if(cdp)await cdp.send('Performance.enable');cdps.push(cdp);
   page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/')){traffic.requests++;if(new URL(r.url()).pathname==='/api/clinical')traffic.clinical++;}});
-  page.on('response',async r=>{if(new URL(r.url()).pathname.startsWith('/api/'))try{traffic.bytes+=(await r.body()).length;}catch{}});
+  page.on('response',async r=>{if(new URL(r.url()).pathname.startsWith('/api/'))try{
+   const raw=await r.body();traffic.bytes+=raw.length;
+   if(r.status()>=400&&failedApi.length<32){let body;try{body=JSON.parse(raw.toString());}catch{}failedApi.push({path:new URL(r.url()).pathname,status:r.status(),action:JSON.parse(r.request().postData()||'{}').action??null,code:body?.code,error:body?.error});}
+  }catch{}});
   page.on('websocket',ws=>ws.on('framereceived',({payload})=>{traffic.bytes+=typeof payload==='string'?Buffer.byteLength(payload):payload.length;}));
   await page.addInitScript(observe);await enter(page,i);
   console.log('ATRIA_RUNTIME_BROWSER_ENTERED '+i);
@@ -85,8 +88,11 @@ try{
  assert(views.every(v=>v.patient.orders.filter(o=>o.id==='g_resp01_cbc').length===1),'one completed hemogram across doctors');
  assert(views.every(v=>v.room.transcript.filter(row=>row.text==='Enfermera, hemograma').length===count),'each doctor command retained');
  assert.deepEqual(errors,[]);report.passed=true;report.uniqueHemogram=true;report.traffic=traffic;
+ const active=report.stages.filter(s=>s.label!=='lobby').flatMap(s=>s.rows),inputs=active.filter(r=>r.inputMs.n>0);
+ report.performanceAcceptance={inputLocalP95AtMost50ms:inputs.length===count&&inputs.every(r=>r.inputMs.p95<=50),atLeast30fps:active.every(r=>r.fps>=30),noRecurrentLongTasks:active.every(r=>r.longTasks.count<=1)};
+ report.performanceAccepted=Object.values(report.performanceAcceptance).every(Boolean);
  await host.screenshot({path:'qa/runtime-browser-results/'+variant+'-'+count+'-'+browserName+'.png'}).catch(()=>{});
-}catch(error){report.passed=false;report.error=String(error.stack||error);report.stage=stage;report.errors=errors;
+}catch(error){report.passed=false;report.error=String(error.stack||error);report.stage=stage;report.errors=errors;report.failedApi=failedApi;report.providerBoundary=h.stats??null;
  report.ui=await Promise.all(pages.map(p=>p.evaluate(()=>({phase:document.body.dataset.phase,panel:document.getElementById('modal')?.dataset.panel,modal:document.getElementById('modalContent')?.textContent,toast:document.getElementById('toast')?.textContent})).catch(()=>null)));throw error;}
 finally{
  await mkdir('qa/runtime-browser-results',{recursive:true});await writeFile('qa/runtime-browser-results/'+variant+'-'+count+'-'+browserName+'-host'+hostIndex+'.json',JSON.stringify(report,null,2));

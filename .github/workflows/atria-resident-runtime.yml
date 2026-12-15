@@ -26,6 +26,7 @@ jobs:
       - name: Actual workerd, SQLite, socket hibernation and command replay
         run: |
           ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/room-workerd-smoke.mjs
+          ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/room-workerd-cooperative.mjs
   full-guard:
     runs-on: ubuntu-24.04
     timeout-minutes: 12
@@ -49,6 +50,7 @@ jobs:
         if: always()
         with: {name: 'resident-native-${{ matrix.players }}', path: qa/r10u-benchmark-results/, retention-days: 14}
   browser:
+    needs: workerd
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:

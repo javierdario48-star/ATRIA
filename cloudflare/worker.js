@@ -16,6 +16,12 @@ const denied=()=>json(401,{error:'Se requiere invitación de la beta.',code:'bet
 const samePostOrigin=request=>request.headers.get('origin')===new URL(request.url).origin;
 const redirect=cookie=>new Response(null,{status:303,headers:{Location:'/', 'Set-Cookie':cookie,'Cache-Control':'private, no-store'}});
 const roomStub=(env,id)=>env.ATRIA_GUARDS.get(env.ATRIA_GUARDS.idFromName('guard:'+id));
+async function admitGuardHttp(env,request,bridgeScope=null){
+ const headers=new Headers(request.headers);headers.delete('x-atria-bridge-scope');
+ if(bridgeScope)headers.set('x-atria-bridge-scope',bridgeScope);
+ return env.ATRIA_SOCIAL.get(env.ATRIA_SOCIAL.idFromName('beta-social-v1')).fetch(
+  new Request('https://admission.internal/__guard',{method:'POST',headers}));
+}
 const roomIdValid=id=>typeof id==='string'&&/^[-a-zA-Z0-9_]{1,100}$/.test(id);
 const allowedBridgeOrigins=env=>String(env.ATRIA_GUARD_BRIDGE_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
 function guardControl(env){return async({phase,identity,operation,roomId,token=null})=>{
@@ -34,6 +40,12 @@ export class AtriaSocial extends DurableObject {
   }
   async fetch(request){
     const env=this.env,path=new URL(request.url).pathname;
+    if(path==='/__guard'&&new URL(request.url).origin==='https://admission.internal'){
+      if(!ready(env))return unavailable();
+      const id=request.headers.get('x-atria-bridge-scope')??sessionId(request,env);
+      if(!id)return denied();const quota=this.budget.take('api',id);
+      return quota.allowed?json(200,{allowed:true}):limitedResponse(quota.retryAfter);
+    }
     if(path==='/beta/access'){
       if(!gateConfigured(env))return unavailable();
       if(request.method!=='POST'||!samePostOrigin(request))return json(403,{error:'Origen no permitido'});
@@ -67,6 +79,8 @@ export default {
         const body=verified.body,id=body.roomId??body.body?.roomId;
         if(body.body?.action==='capability')return json(200,{durable:true,clinicalEnabled:true,kind:'cloudflare-room-authority',schemaVersion:1,protocolVersion:1});
         if(!roomIdValid(id))return json(400,{error:'invalid guard room'});
+        const admission=await admitGuardHttp(env,request,verified.origin+':'+String(body.identity?.actorId??'service'));
+        if(!admission.ok)return admission;
         return await roomStub(env,id).fetch(request);
       }catch{return json(403,{error:'invalid guard bridge'});}
     }
@@ -101,7 +115,10 @@ export default {
     try{
       if(path==='/api/clinical'&&request.method==='POST'){
         const body=await readBody(request.clone());
-        if(roomIdValid(body.roomId))return await roomStub(env,body.roomId).fetch(request);
+        if(roomIdValid(body.roomId)){
+          const admission=await admitGuardHttp(env,request);if(!admission.ok)return admission;
+          return await roomStub(env,body.roomId).fetch(request);
+        }
       }
       const stub=env.ATRIA_SOCIAL.get(env.ATRIA_SOCIAL.idFromName('beta-social-v1'));
       return await stub.fetch(request);
