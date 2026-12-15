@@ -10,7 +10,7 @@ import {send} from './cooperative-ui.mjs';
 const variant=process.env.ATRIA_RUNTIME_VARIANT||'integral',count=Number(process.env.ATRIA_PLAYERS||4),browserName=process.env.ATRIA_BROWSER||'chromium',hostIndex=Number(process.env.ATRIA_HOST_INDEX||0),seconds=Number(process.env.ATRIA_BROWSER_SECONDS||12);
 assert([1,2,3,4].includes(count));assert(hostIndex>=0&&hostIndex<count);assert(['baseline','client','resident','integral'].includes(variant));
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
-const h=variant==='integral'?await roomWorkerdHarness():await browserHarness({durable:true,r10u:true,accounts:accountGatewayFixture(),launchBrowser:false,resident:variant==='resident',pauseWhenDisconnected:true,
+const h=variant==='integral'?await roomWorkerdHarness({https:true}):await browserHarness({durable:true,r10u:true,accounts:accountGatewayFixture(),launchBrowser:false,resident:variant==='resident',pauseWhenDisconnected:true,
  assets:variant==='baseline'?process.env.ATRIA_BASELINE_ASSETS||'../ATRIA-baseline/out-v5':'out-v5'});
 const browser=await pw[browserName].launch({headless:true,...(browserName==='chromium'?{args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling'],...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})}:{})});
 console.log('ATRIA_RUNTIME_BROWSER_START '+JSON.stringify({variant,count,browserName,url:h.url}));
@@ -46,7 +46,7 @@ async function sample(label,exercise=false){
 }
 try{
  for(let i=0;i<count;i++){
-  const context=await browser.newContext(i===count-1?pw.devices['Pixel 5']:{viewport:{width:1280,height:960}});contexts.push(context);
+  const context=await browser.newContext({ignoreHTTPSErrors:variant==='integral',...(i===count-1?pw.devices['Pixel 5']:{viewport:{width:1280,height:960}})});contexts.push(context);
   if(h.cookie){const cookie=h.newCookie?.()??h.cookie,at=cookie.indexOf('=');await context.addCookies([{name:cookie.slice(0,at),value:cookie.slice(at+1),url:h.url.replace('http:','https:')+'/',secure:true,httpOnly:true,sameSite:'Strict'}]);}
   const page=await context.newPage();pages.push(page);page.setDefaultTimeout(90000);page.on('pageerror',e=>errors.push(e.message));
   const cdp=browserName==='chromium'?await context.newCDPSession(page):null;if(cdp)await cdp.send('Performance.enable');cdps.push(cdp);

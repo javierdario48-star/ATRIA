@@ -9,7 +9,7 @@ import {issueSession} from '../../cloudflare/access.js';
 
 // Real workerd + production Worker, room class, SQLite and hibernating sockets.
 // Only the outbound Auth/PostgREST service is an isolated synthetic boundary.
-export async function roomWorkerdHarness({assets='out-v5',persist=null}={}){
+export async function roomWorkerdHarness({assets='out-v5',persist=null,https=false}={}){
  const require=createRequire(import.meta.url),{Miniflare,convertV4MiniflareOptions}=require(process.env.ATRIA_MINIFLARE_MODULE||'miniflare'),{build}=require(process.env.ATRIA_ESBUILD_MODULE||'esbuild');
  const fixture=accountGatewayFixture({accountWire:true}),remote=createSqliteGuardStore(':memory:');fixture.bindGuardStore(remote);
  const cache={get:async k=>fixture.data.get(k),set:async(k,v)=>fixture.data.set(k,v),delete:async k=>fixture.data.delete(k)};
@@ -39,7 +39,7 @@ export async function roomWorkerdHarness({assets='out-v5',persist=null}={}){
   return new Response(result||null,{status,headers:{'Content-Type':'application/json'}});
  }
  const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.avif':'image/avif','.png':'image/png','.m4a':'audio/mp4','.wav':'audio/wav'};
- const options={name:'atria-runtime',host:'127.0.0.1',port:0,modules:[{type:'ESModule',path:'atria-worker.mjs',contents:output.outputFiles[0].text}],
+ const options={name:'atria-runtime',host:'127.0.0.1',port:0,https,modules:[{type:'ESModule',path:'atria-worker.mjs',contents:output.outputFiles[0].text}],
   compatibilityDate:'2025-09-01',compatibilityFlags:['nodejs_compat'],bindings:env,
   durableObjects:{ATRIA_SOCIAL:{className:'AtriaSocial',useSQLite:true},ATRIA_GUARDS:{className:'AtriaGuardRoom',useSQLite:true}},durableObjectsPersist:directory,
   outboundService:outbound,serviceBindings:{ASSETS:async request=>{
