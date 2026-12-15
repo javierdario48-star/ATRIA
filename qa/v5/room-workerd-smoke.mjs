@@ -40,6 +40,17 @@ try{
  assert(receiver.read().clinical.room.revision>=before);
  const replay=await h.mf.dispatchFetch(ticket.body.socket.url.replace(/^ws/,'http'),{headers:{Upgrade:'websocket',Origin:h.url}});assert.equal(replay.status,403);
  const badOrigin=await h.mf.dispatchFetch(h.url+'/api/guard-socket/'+roomId,{headers:{Upgrade:'websocket',Origin:'https://evil.example'}});assert.equal(badOrigin.status,403);
+ const replacementCookies=new Map([h.cookie.split('=')]);
+ const replacement=async(path,body)=>{
+  const r=await fetch(h.url+path,{method:'POST',headers:{Cookie:[...replacementCookies].map(([k,v])=>k+'='+v).join('; '),'Content-Type':'application/json',Origin:h.url},body:JSON.stringify(body)});
+  for(const raw of r.headers.getSetCookie()){const pair=raw.split(';')[0],at=pair.indexOf('=');replacementCookies.set(pair.slice(0,at),pair.slice(at+1));}
+  return {status:r.status,body:await r.json()};
+ };
+ const login=await replacement('/api/account/login',{username:'workerd',password:'safe-test-password-123',remember:false});assert.equal(login.status,200);
+ const transferred=await replacement('/api/account/take-control',{roomId,expectedActorId:account.account.actorId});assert.equal(transferred.status,200,JSON.stringify(transferred.body));
+ const retired=await post({action:'socket',roomId,clientKey:'w'.repeat(40)});
+ assert.equal(retired.status,403,'an old controller is denied rather than retried as an outage');assert.equal(retired.body.code,'forbidden');
+ const resumed=await replacement('/api/clinical',{action:'socket',roomId,clientKey:'w'.repeat(40)});assert.equal(resumed.status,200);
  socket.close(1000,'test complete');
- console.log('ATRIA_WORKERD_PASS '+JSON.stringify({frames:frames.length,deltas:frames.filter(f=>f.kind==='delta').length,source:'production Worker and room class',sqlite:true,hibernationRecovery:true,studyRetryUnique:true,syntheticAuthAndPostgres:true,providerBilling:false,backend:h.stats}));
+ console.log('ATRIA_WORKERD_PASS '+JSON.stringify({frames:frames.length,deltas:frames.filter(f=>f.kind==='delta').length,source:'production Worker and room class',sqlite:true,hibernationRecovery:true,studyRetryUnique:true,controllerTransfer:true,oldControllerStatus:retired.status,syntheticAuthAndPostgres:true,providerBilling:false,backend:h.stats}));
 }finally{await h.close();}

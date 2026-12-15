@@ -3,6 +3,22 @@ import assert from 'node:assert/strict';
 import {createClinicalHttp,clinicalActorId} from './clinical-http.js';
 const key='a'.repeat(64),actorId=clinicalActorId(key);
 const room={id:'room',mode:'coop',hostUserId:actorId,allAccepted:true,members:[{userId:actorId,name:'A'},{userId:'guest',name:'B'}]};
+test('socket admission uses the same clinical authorization errors instead of reporting a transient outage',async()=>{
+ const http=createClinicalHttp({enabled:true,resolveActor:async()=>({id:actorId,account:{name:'A'}}),
+  socketTicket:async()=>{throw Object.assign(Error('guard controlled by another session'),{code:'forbidden'});}});
+ const response=await http({method:'POST',body:{action:'socket',clientKey:key,roomId:'room'}});
+ assert.equal(response.status,403);assert.equal(response.body.code,'forbidden');
+});
+test('socket admission requires a verified identity, expected actor and valid room before issuing a ticket',async()=>{
+ const identity={id:actorId,sessionId:'verified-session',account:{name:'A'}};let who=identity,calls=0;
+ const http=createClinicalHttp({enabled:true,resolveActor:async()=>who,
+  socketTicket:async(actor,body)=>{calls++;assert.equal(actor,identity);assert.equal(body.roomId,'room');return {transport:'room-websocket'};}});
+ const request=extra=>http({method:'POST',body:{action:'socket',clientKey:key,roomId:'room',...extra}});
+ assert.equal((await request({expectedActorId:'somebody-else'})).status,409);assert.equal(calls,0);
+ assert.equal((await request({roomId:'../another-room'})).status,400);assert.equal(calls,0);
+ who=null;assert.equal((await request({})).status,401);assert.equal(calls,0);
+ who=identity;const result=await request({expectedActorId:actorId});assert.equal(result.status,200);assert.equal(result.body.transport,'room-websocket');assert.equal(calls,1);
+});
 function fixture(verified=room){const calls=[];return {calls,http:createClinicalHttp({
  enabled:true,
  authority:{async bootstrap(input){calls.push(input);return {epoch:0};},async transact(input){calls.push(input);return {epoch:1};}},

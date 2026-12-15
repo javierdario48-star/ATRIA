@@ -22,7 +22,7 @@ export function createBetaServer(env, cache, options={}) {
   const social = createAccountGateway({backend,legacy:createV5QaSocialServer(storage),storage,guardControl:options.guardControl});
   const store = createPostgresGuardStore(config);
   const probe = createClinicalStoreProbe({store,kind:'postgres-atomic-cas'});
-  function clinicalRoute(identity) {
+  function clinicalRoute(identity,origin) {
     const scopedStore = identity ? createPostgresGuardStore({...config,accountSession:identity}) : store;
     return createClinicalHttp({
       authority:options.authorityFor?.(identity,scopedStore)??createDurableGuardAuthority({store:scopedStore,content:clinicalContent,pauseWhenDisconnected:true}),
@@ -46,6 +46,7 @@ export function createBetaServer(env, cache, options={}) {
         return publicAccount(await settleClinicalAccount(result,backend,identity,roomId));
       },
       enabled:true,readWardPage:social.readWardPage,
+      socketTicket:options.socketTicket?(_identity,body)=>options.socketTicket(identity,body,origin):null,
       async verifiedRoom(headers,roomId,actorId){
         if(identity)return identity.actorId===actorId?social.verifiedInvitation(identity,roomId):null;
         const me=await social.route({method:'GET',path:'/api/me',headers});
@@ -66,11 +67,7 @@ export function createBetaServer(env, cache, options={}) {
       const body=await readBody(request),query=Object.fromEntries(url.searchParams);
       if(url.pathname==='/api/clinical'){
         identity=trusted.identity??await social.authenticate(headers);
-        if(body.action==='socket'&&options.socketTicket){
-          if(!identity)return json(401,{error:'Iniciá sesión para recuperar la guardia.',code:'unauthenticated'});
-          return json(200,await options.socketTicket(identity,body,trusted.origin??url.origin),identity.cookies||[]);
-        }
-        const result=await clinicalRoute(identity)({method,headers,body});
+        const result=await clinicalRoute(identity,trusted.origin??url.origin)({method,headers,body});
         if(result.status===200&&options.roomTransport)result.body.roomTransport=options.roomTransport();
         if(result.body.roomTransport==='room-websocket'&&result.body.spatial)result.body.spatial={...result.body.spatial,trajectoryVersion:1};
         return json(result.status,result.body,identity?.cookies||[]);

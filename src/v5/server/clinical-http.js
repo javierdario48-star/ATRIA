@@ -37,7 +37,7 @@ const statusFor={forbidden:403,'42501':403,missing:404,exists:409,busy:409,fence
  * durable roster and possession of the existing device secret suffice, even
  * if the ephemeral social cache or original host has disappeared. */
 export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=()=>{},enabled=false,
- resolveActor=null,beforeTransact=async()=>{},afterTransact=async()=>{},memberProfile=async m=>m,readWardPage=null}){
+ resolveActor=null,beforeTransact=async()=>{},afterTransact=async()=>{},memberProfile=async m=>m,readWardPage=null,socketTicket=null}){
  return async function route({method,headers={},body={}}){
   if(method!=='POST')return {status:405,body:{error:'POST required'}};
   let actorId,identity;try{identity=resolveActor?await resolveActor({headers,body}):null;actorId=identity?.id||clinicalActorId(body.clientKey);}
@@ -57,6 +57,10 @@ export function createClinicalHttp({authority,verifiedRoom,probe,onUnavailable=(
    if(body.action==='capability')return {status:200,body:{...await probe(),clinicalEnabled:enabled}};
    if(!enabled)return {status:503,body:{error:'clinical recovery client not enabled',code:'recovery-client-not-enabled'}};
    if(typeof body.roomId!=='string'||!/^[-a-zA-Z0-9_]{1,100}$/.test(body.roomId))return {status:400,body:{error:'invalid room'}};
+   if(body.action==='socket'&&socketTicket){
+    if(!identity)return {status:401,body:{error:'Iniciá sesión para recuperar la guardia.',code:'unauthenticated'}};
+    return {status:200,body:await socketTicket(identity,body)};
+   }
    if(body.action==='start'){
     const personal=identity?.account&&['solo','apprentice'].includes(body.mode);
     const room=personal?{id:body.roomId,mode:body.mode,allAccepted:true,hostUserId:actorId,
