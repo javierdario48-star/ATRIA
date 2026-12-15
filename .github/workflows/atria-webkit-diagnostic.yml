@@ -1,0 +1,25 @@
+name: ATRIA focused WebKit frame diagnostic
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['qa/v5/webkit-frame-diagnostic.mjs', '.github/workflows/atria-webkit-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: '"$RUNNER_TEMP/runtime-tools/node_modules/.bin/playwright" install --with-deps webkit'
+      - name: Measure callback cost and exact presentation controls
+        run: PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/runtime-tools/node_modules/playwright" ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/webkit-frame-diagnostic.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: webkit-frame-diagnostic, path: qa/webkit-diagnostic-results/, retention-days: 14}
