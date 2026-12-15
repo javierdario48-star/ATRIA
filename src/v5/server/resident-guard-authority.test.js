@@ -65,3 +65,13 @@ test('an existing socket resumes after a long background pause without adding of
   assert.equal(view.clinical.shift.elapsedSeconds,31);assert.equal(view.recovering,false);
  }finally{await f.close();}
 });
+
+test('controller fencing during asynchronous native work prevents effects and permits an idempotent retry',async()=>{
+ const f=await fixture();try{await f.near();
+  await assert.rejects(f.call('a',{commands:[{id:'fenced-at-commit',text:'Hola'}],beforeCommit(){throw Object.assign(Error('controller changed'),{code:'forbidden'});}}),/controller changed/);
+  const before=await f.a.observe({roomId:'R',actorId:'a'});
+  assert(!before.clinical.room.transcript.some(r=>r.id==='fenced-at-commit'));
+  const retry=await f.call('a',{commands:[{id:'fenced-at-commit',text:'Hola'}]});
+  assert.equal(retry.clinical.room.transcript.filter(r=>r.id==='fenced-at-commit').length,1);
+ }finally{await f.close();}
+});

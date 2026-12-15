@@ -12,7 +12,7 @@ export function createSqliteRoomStore(storage,{roomId,now=()=>Date.now(),compact
  sql.exec('CREATE TABLE IF NOT EXISTS atria_room_nonces (nonce TEXT PRIMARY KEY, expires INTEGER NOT NULL)');
  sql.exec('CREATE TABLE IF NOT EXISTS atria_room_tickets (token TEXT PRIMARY KEY, expires INTEGER NOT NULL, attachment TEXT NOT NULL)');
  let memo=null;
- const rewardKey=r=>JSON.stringify([r?.runtime?.claims,r?.runtime?.session?.progress?.penalties,...(r?.runtime?.sessions||[]).map(([,s])=>s.progress?.penalties)]);
+ const rewardKey=r=>JSON.stringify([r?.runtime?.turn,r?.runtime?.claims,r?.runtime?.session?.progress?.penalties,...(r?.runtime?.sessions||[]).map(([,s])=>s.progress?.penalties)]);
  function read(id){
   if(id!==roomId)throw Error('wrong SQLite room');
   const head=rows('SELECT * FROM atria_room_head WHERE room_id=?',id)[0];if(!head)return null;

@@ -38,3 +38,11 @@ Vercel requiere `ATRIA_CLOUDFLARE_AUTHORITY_URL`, `ATRIA_GUARD_BRIDGE_SECRET` y 
 El workflow `atria-resident-runtime.yml` conserva informes por SHA, navegador y número de jugadores. La CI integral existente sigue siendo obligatoria. Antes de activar: cerrar sus fallos, aceptar Chromium/WebKit con anfitrión/invitado, confirmar recuperación/controlador/XP con el Supabase real y medir cuotas de la cuenta de Cloudflare. No equiparar los fixtures sin crédito de XP con el ledger real, ni los tests acelerados con una guardia física de 24 minutos.
 
 Los tres destinos se empaquetan desde la misma fuente. `scripts/build-offline.mjs` crea la autoridad local autónoma. El build de Cloudflare incluye la clase SQLite mediante la migración `v2-guard-rooms`; Vercel puede compartir exactamente esa autoridad mediante el puente firmado. Promoción Cloudflare exclusivamente fast-forward desde un SHA con puertas aprobadas; preview Vercel privado del mismo SHA. No promover un candidato que todavía tenga pendientes sin declararlos.
+
+## Contrato durable de proyección y controlador
+
+La migración `20261215051448_resident_guard_projection.sql` añade reserva, lectura, proyección y admisión explícitas. La capacidad de 256 bits pertenece al SQLite de la sala; nunca al navegador ni al checkpoint compartido. PostgreSQL guarda su hash. La proyección se puede reintentar sin una sesión de navegador, pero requiere esa capacidad; así el cierre de sesión no pierde un resultado ya confirmado. El RPC CAS anterior, incluidas versiones ya desplegadas y memo, rechaza un registro residente.
+
+Un trigger exige un permiso de un solo uso emitido después del cercado local del DO antes de cambiar el controlador de una cuenta residente. El commit SQLite vuelve a comprobar la generación después del trabajo asíncrono nativo. Las nuevas órdenes clínicas comprueban revocación de sesión; el movimiento, pings y reloj siguen fuera de PostgreSQL.
+
+Estado operativo: la aplicación remota de esta migración fue cancelada y la verificación posterior confirmó que no existe en el backend. No reintentar su aplicación automáticamente. La bandera residente permanece en cero. La prueba `resident-room-sql.test.mjs` ejecuta los SQL de producción en PostgreSQL WASM con rol service_role, pruebas de sesión, idempotencia, controlador y privilegios; no sustituye aceptación contra Supabase desplegado.

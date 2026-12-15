@@ -1,5 +1,5 @@
 import {DurableObject} from 'cloudflare:workers';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {createBetaServer} from './server.js';
 import {createSqlCache} from './cache.js';
 import {createSqliteRoomStore} from './room-store.js';
@@ -33,6 +33,8 @@ export class AtriaGuardRoom extends DurableObject {
   if(!validRoom(id)||this.roomId&&this.roomId!==id)throw fail('forbidden','wrong room authority');
   if(this.roomId)return;
   this.roomId=id;this.store=createSqliteRoomStore(this.ctx.storage,{roomId:id});
+  this.ownerToken=this.store.getMeta('projection-owner');
+  if(!this.ownerToken){this.ownerToken=randomBytes(32).toString('hex');this.store.setMeta('projection-owner',this.ownerToken);}
   this.remote=createPostgresGuardStore({url:this.env.SUPABASE_URL,secretKey:this.env.SUPABASE_SECRET_KEY});
   this.http=createBetaServer(this.env,createSqlCache(this.ctx.storage.sql),{
    authorityFor:(identity,scoped)=>Object.fromEntries(['bootstrap','transact','observe'].map(op=>[op,input=>this.dispatch(identity,scoped,op,input)])),
@@ -44,7 +46,7 @@ export class AtriaGuardRoom extends DurableObject {
     return projection?.account??publicAccount(identity.account);
    }
   });
-  this.projection=createRoomProjection({store:this.store,remote:this.remote,backend:this.http.backend,roomId:id,authority:()=>this.resident(this.remote)});
+  this.projection=createRoomProjection({store:this.store,remote:this.remote,backend:this.http.backend,roomId:id,ownerToken:this.ownerToken,authority:()=>this.resident(this.remote)});
  }
  async initialize(id){await this.ready;if(!this.roomId){this.configure(id);await this.ctx.storage.put('atriaRoomId',id);}if(id!==this.roomId)throw fail('forbidden','wrong room');}
  async resolveLane(){
@@ -57,8 +59,8 @@ export class AtriaGuardRoom extends DurableObject {
  resident(scoped){
   if(this.authority)return this.authority;
   this.authority=createResidentGuardAuthority({roomId:this.roomId,store:this.store,content:clinicalContent,
-   admit:async initial=>{const tag=await scoped.compareAndSwap(this.roomId,null,initial);if(!tag)throw fail('exists','clinical guard already exists');},
-   restore:async()=>{const saved=await this.remote.read(this.roomId);return saved?.value.authority?.kind==='room-do'?saved.value:null;},
+   admit:async initial=>{const tag=await scoped.reserveResident(initial,this.ownerToken);if(!tag)throw fail('exists','clinical guard already exists');},
+   restore:async()=>{const saved=await this.remote.readResident(this.roomId,this.ownerToken);return saved?.value.authority?.kind==='room-do'?saved.value:null;},
    onCommit:()=>{this.ctx.waitUntil(this.schedule());}});
   return this.authority;
  }
@@ -72,9 +74,7 @@ export class AtriaGuardRoom extends DurableObject {
    // Initial actor admission/controller binding is a remote authorization
    // operation, never part of a normal simulation or socket input cycle.
    const scoped=createPostgresGuardStore({url:this.env.SUPABASE_URL,secretKey:this.env.SUPABASE_SECRET_KEY,accountSession:identity});
-   let bound=false;
-   for(let i=0;i<4&&!bound;i++){const row=await this.remote.read(this.roomId);if(!row||row.value.authority?.kind!=='room-do')throw fail('fenced','resident guard routing fence missing');bound=!!await scoped.compareAndSwap(this.roomId,row.etag,row.value);}
-   if(!bound)throw fail('busy','guard admission changed; retry');
+   await scoped.admitResident(this.roomId);
    this.store.setMeta(key,{sessionId:identity.sessionId,generation:1,locked:null});
   }
   this.accounts.set(identity.actorId,{identity,public:publicAccount(identity.account)});
@@ -84,7 +84,8 @@ export class AtriaGuardRoom extends DurableObject {
   if(!identity)throw fail('forbidden','verified account required');
   const authority=this.resident(scoped);
   if(op!=='bootstrap')await this.grant(identity);
-  const result=await authority[op](input);
+  const control=this.store.getMeta('controller:'+identity.actorId);
+  const result=await authority[op]({...input,...(control?{beforeCommit:()=>this.assertController({actorId:identity.actorId,sessionId:identity.sessionId,generation:control.generation,until:Infinity})}:{})});
   if(op==='bootstrap')await this.grant(identity);
   return result;
  }
@@ -158,8 +159,15 @@ export class AtriaGuardRoom extends DurableObject {
    if(m.action==='renew'){
     const token=m.body.ticket,entry=this.store.getTicket(token);
     if(!entry||entry.expires<at||entry.attachment.actorId!==actor.actorId||entry.attachment.sessionId!==actor.sessionId||entry.attachment.generation!==actor.generation)throw fail('forbidden','invalid renewal ticket');
-    this.store.deleteTicket(token);socket.serializeAttachment({...actor,until:entry.attachment.until});
+    this.store.deleteTicket(token);socket.serializeAttachment({...actor,until:entry.attachment.until,profile:entry.attachment.profile});
     socket.send(JSON.stringify({v:1,kind:'renewed',roomId:this.roomId,requestId:m.id}));return;
+   }
+   // Session revocation is checked for new clinical effects and conversations.
+   // Movement/pings and native simulation never wait on the remote database.
+   if(m.action==='observe'||m.action==='speech'||m.body.commands?.length||m.body.claim||m.body.hintRequest||m.body.shiftRequest){
+    const allowed=await this.http.backend.rpc('atria_v5_can_control_guard',{p_actor_id:actor.actorId,p_room_id:this.roomId,p_session_id:actor.sessionId});
+    if(allowed!==true)throw fail('forbidden','guard session revoked');
+    this.assertController(actor);
    }
    if(m.action==='speech'){
     const {id,text}=m.body;
@@ -174,7 +182,7 @@ export class AtriaGuardRoom extends DurableObject {
    }
    const input={roomId:this.roomId,actorId:actor.actorId,...m.body,actorProfile:actor.profile};
    // Actor/room/profile are bound by the server after reading untrusted body.
-   input.roomId=this.roomId;input.actorId=actor.actorId;input.actorProfile=actor.profile;
+   input.roomId=this.roomId;input.actorId=actor.actorId;input.actorProfile=actor.profile;input.beforeCommit=()=>this.assertController(actor);
    const result=m.action==='observe'?await this.resident(this.remote).observe({...input,targetPatientUid:m.body.targetPatientUid??null}):
     await this.resident(this.remote).transact(input);
    this.sendView(socket,result,m.id);await this.publish(socket);await this.schedule();
@@ -211,13 +219,19 @@ export class AtriaGuardRoom extends DurableObject {
   const key='controller:'+message.identity.actorId,known=this.store.getMeta(key);
   if(!known)return {token:null};
   if(message.phase==='prepare'){
-   if(known.locked){if(known.locked.sessionId!==message.identity.sessionId||known.locked.operation!==message.control)throw fail('busy','guard controller transition pending');return {token:known.locked.token};}
+   if(known.locked&&(known.locked.sessionId!==message.identity.sessionId||known.locked.operation!==message.control))throw fail('busy','guard controller transition pending');
    if(message.control!=='take-control'&&known.sessionId!==message.identity.sessionId)throw fail('forbidden','not current controller');
-   const token=randomUUID();this.store.setMeta(key,{...known,locked:{token,sessionId:message.identity.sessionId,operation:message.control},prior:known.sessionId});
+   const token=known.locked?.token??randomUUID();
+   if(!known.locked)this.store.setMeta(key,{...known,locked:{token,sessionId:message.identity.sessionId,operation:message.control},prior:known.sessionId});
+   // Leave/release projects the final native effects before changing account
+   // participation. Failure keeps the controller fenced and remains retryable.
+   if(message.control==='release'){await this.project();if(this.store.pendingProjection())throw fail('busy','guard results are still being persisted');}
+   await this.remote.controlResident(this.roomId,this.ownerToken,message.identity,message.control,token);
    return {token};
   }
   if(!message.token)return {token:null};
   if(known.locked?.token!==message.token||known.locked.sessionId!==message.identity.sessionId||known.locked.operation!==message.control)throw fail('fenced','controller transition changed');
+  await this.remote.controlResident(this.roomId,this.ownerToken,message.identity,message.control,message.token,true);
   this.store.setMeta(key,{sessionId:message.phase==='abort'?known.prior:message.control==='take-control'?message.identity.sessionId:null,
    generation:known.generation+1,locked:null});
   for(const socket of this.ctx.getWebSockets())if(socket.deserializeAttachment()?.actorId===message.identity.actorId){socket.close(1008,'Guard controller changed');this.forgetSocket(socket);}

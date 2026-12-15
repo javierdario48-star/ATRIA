@@ -34,10 +34,11 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
   result.clinical.shift.connection=connectionView(record,now());
   return {epoch:record.epoch,readOnly:true,recovering:record.runtime.pendingQuanta>=1000,...result};
  }
- async function commit(actorId,at){
+ async function commit(actorId,at,beforeCommit=()=>{}){
   const state=await runtimeMetrics.measure('authority.checkpoint',()=>runtime.checkpoint());
   const next={...record,epoch:record.epoch+1,committedEpoch:record.epoch+1,lease:null,runtime:state,
    connectionClock:nextConnectionClock(record,state,actorId,at)};
+  beforeCommit();
   const nextEtag=await store.compareAndSwap(roomId,etag,next);
   if(!nextEtag)throw fail('fenced','room durable revision changed');
   record=next;etag=nextEtag;onCommit(next);return next;
@@ -64,7 +65,7 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
    const at=Math.max(now(),record.runtime.lastWallMs),previous=record;
    try{
     const result=await applyGuardTransaction(runtime,input,{at,maxSteps,clockOptions:connectedElapsed(record,at)});
-    await commit(input.actorId,at);
+    await commit(input.actorId,at,input.beforeCommit);
     const commitNotice=!!(input.commands?.length||input.claim||input.hintRequest||input.shiftRequest||guardEventRevisions(previous.runtime)!==guardEventRevisions(record.runtime));
     return {...view(input.actorId),readOnly:false,commitNotice,recovering:result.recovery.recovering,
      acknowledgements:result.acknowledgements,confirmationAccepted:result.confirmationAccepted,

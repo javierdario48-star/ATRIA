@@ -18,6 +18,7 @@ export async function roomWorkerdHarness({assets='out-v5',persist=null,https=fal
  const env={ATRIA_CLOUDFLARE_BETA_ENABLED:'1',ATRIA_RESIDENT_GUARDS_ENABLED:'1',SUPABASE_URL:'https://isolated.supabase.co',SUPABASE_SECRET_KEY:'sb_secret_synthetic_only',
   ATRIA_BETA_INVITE_CODE:'synthetic_workerd_invitation_0123456789abcdef',ATRIA_GUARD_BRIDGE_SECRET:'synthetic_guard_bridge_secret_0123456789abcdef',ATRIA_GUARD_BRIDGE_ORIGINS:'https://vercel.example.test'};
  const output=await build({entryPoints:['cloudflare/worker.js'],bundle:true,format:'esm',platform:'neutral',target:'es2022',external:['node:*','cloudflare:*'],write:false});
+ const owners=new Map(),controlPermits=new Map();
  const stats={requests:0,requestBytes:0,responseBytes:0,byPath:{}};
  async function outbound(request){
   const url=new URL(request.url),raw=await request.text(),body=raw?JSON.parse(raw):{},headers=Object.fromEntries(request.headers);
@@ -26,7 +27,37 @@ export async function roomWorkerdHarness({assets='out-v5',persist=null,https=fal
   try{
    if(url.pathname==='/rest/v1/atria_clinical_guards'){
     const row=await remote.read(url.searchParams.get('room_id').slice(3));value=row?[{revision:Number(row.etag),state:row.value}]:[];
+   }else if(url.pathname.startsWith('/rest/v1/rpc/atria_guard_resident_')){
+    const op=url.pathname.split('atria_guard_resident_')[1],id=body.p_room_id,prior=await remote.read(id);
+    const forbidden=()=>{throw Object.assign(Error('synthetic resident authorization denied'),{status:403,code:'42501'});};
+    const owned=()=>{if(!owners.has(id)||owners.get(id)!==body.p_owner_token)forbidden();};
+    if(op==='reserve'){
+     if(prior)value=null;
+     else{
+      if(!/^[0-9a-f]{64}$/.test(body.p_owner_token)||body.p_state?.authority?.id!==id||body.p_state?.runtime?.hostId!==body.p_actor_id)forbidden();
+      const account=await fixture.model.byActor(body.p_actor_id),scoped=fixture.scopedGuardStore({actorId:body.p_actor_id,sessionId:body.p_session_id,account});
+      const tag=await scoped.compareAndSwap(id,null,body.p_state);if(tag)owners.set(id,body.p_owner_token);value=tag===null?null:Number(tag);
+     }
+    }else if(op==='read'){owned();value=prior?{revision:Number(prior.etag),state:prior.value}:null;}
+    else if(op==='project'){
+     owned();if(prior?.value?.authority?.kind!=='room-do'||body.p_state?.authority?.id!==id)forbidden();
+     if(JSON.stringify(prior.value)===JSON.stringify(body.p_state))value=Number(prior.etag);
+     else{const tag=await remote.compareAndSwap(id,String(body.p_expected_revision),body.p_state);value=tag===null?null:Number(tag);}
+    }else if(op==='admit'){
+     if(!prior?.value?.runtime?.members?.some(m=>m.id===body.p_actor_id))forbidden();
+     value=await fixture.model.rpc('atria_v5_set_active_guard',body);if(value!==true)forbidden();
+    }else if(op==='control'){
+     owned();const key=id+':'+body.p_actor_id;
+     if(body.p_abort){if(controlPermits.get(key)?.permit===body.p_permit)controlPermits.delete(key);value=true;}
+     else{
+      const account=await fixture.model.byActor(body.p_actor_id);
+      const live=[...fixture.sessions.values()].some(row=>row.userId===account?.auth_user_id&&row.sessionId===body.p_session_id);
+      if(!live||account.active_guard_id!==id||body.p_operation!=='take-control'&&account.controller_session_id!==body.p_session_id)forbidden();
+      controlPermits.set(key,{permit:body.p_permit,operation:body.p_operation,session:body.p_session_id});value=true;
+     }
+    }else throw Error('unknown resident RPC');
    }else if(/\/atria_(?:v5_)?guard_cas$/.test(url.pathname)){
+    if(body.p_state?.authority?.kind==='room-do'||(await remote.read(body.p_room_id))?.value.authority?.kind==='room-do')throw Object.assign(Error('resident guard fence'),{status:403,code:'42501'});
     const account=body.p_actor_id&&await fixture.model.byActor(body.p_actor_id),identity=account?{actorId:body.p_actor_id,sessionId:body.p_session_id,account}:null;
     const store=identity?fixture.scopedGuardStore(identity):remote;
     const etag=await store.compareAndSwap(body.p_room_id,body.p_expected_revision===null?null:String(body.p_expected_revision),body.p_state);value=etag===null?null:Number(etag);

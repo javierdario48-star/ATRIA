@@ -51,7 +51,36 @@ export function createPostgresGuardStore({url,secretKey,fetchImpl=globalThis.fet
     throw Error('invalid clinical guard database record');
    return {etag:String(revision),value:structuredClone(state)};
  }
+ const ownerBody=(roomId,ownerToken)=>{validRoom(roomId);if(!/^[0-9a-f]{64}$/.test(ownerToken))throw Error('room capability required');return {p_room_id:roomId,p_owner_token:ownerToken};};
+ const active=()=>{if(!accountSession?.actorId||!accountSession?.sessionId)throw Error('verified account session required');return {p_actor_id:accountSession.actorId,p_session_id:accountSession.sessionId};};
+ const residentResult=row=>{
+  if(row===null)return null;
+  if(!Number.isSafeInteger(row.revision)||row.revision<1||!row.state||typeof row.state!=='object')throw Error('invalid resident checkpoint');
+  return {etag:String(row.revision),value:row.state};
+ };
  return Object.freeze({read,
+  async reserveResident(value,ownerToken){
+   const result=await request('POST','/rest/v1/rpc/atria_guard_resident_reserve',{...ownerBody(value.roomId,ownerToken),...active(),p_state:value});
+   if(result!==null&&(!Number.isSafeInteger(result)||result<1))throw Error('invalid resident reservation');
+   return result===null?null:String(result);
+  },
+  async readResident(roomId,ownerToken){
+   return residentResult(await request('POST','/rest/v1/rpc/atria_guard_resident_read',ownerBody(roomId,ownerToken)));
+  },
+  async projectResident(roomId,etag,value,ownerToken){
+   if(!/^[1-9][0-9]*$/.test(String(etag))||!Number.isSafeInteger(Number(etag)))throw Error('invalid projection revision');
+   const result=await request('POST','/rest/v1/rpc/atria_guard_resident_project',{...ownerBody(roomId,ownerToken),p_expected_revision:Number(etag),p_state:value});
+   if(result!==null&&(!Number.isSafeInteger(result)||result<1))throw Error('invalid resident projection');
+   return result===null?null:String(result);
+  },
+  async admitResident(roomId){
+   validRoom(roomId);const result=await request('POST','/rest/v1/rpc/atria_guard_resident_admit',{p_room_id:roomId,...active()});
+   if(result!==true)throw Object.assign(Error('resident admission denied'),{code:'forbidden',status:403});return true;
+  },
+  async controlResident(roomId,ownerToken,identity,operation,permit,abort=false){
+   const result=await request('POST','/rest/v1/rpc/atria_guard_resident_control',{...ownerBody(roomId,ownerToken),p_actor_id:identity.actorId,p_session_id:identity.sessionId,p_operation:operation,p_permit:permit,p_abort:abort});
+   if(result!==true)throw Object.assign(Error('resident controller transition denied'),{code:'forbidden',status:403});return true;
+  },
   get requiresAdmission(){return !!accountSession&&(!accountSession.account?.active_guard_id||
    accountSession.account.controller_session_id!==accountSession.sessionId);},
   async observe(roomId){validRoom(roomId);

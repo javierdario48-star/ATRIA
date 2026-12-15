@@ -15,7 +15,7 @@ export function applyAccountProjection(view,projection){
  return view;
 }
 /** Remote projection is an outbox consumer, never a simulation writer. */
-export function createRoomProjection({store,remote,backend,roomId,authority,now=()=>Date.now()}){
+export function createRoomProjection({store,remote,backend,roomId,ownerToken,authority,now=()=>Date.now()}){
  let inflight=null;
  return Object.freeze({async flush(){
   if(inflight)return inflight;
@@ -24,9 +24,9 @@ export function createRoomProjection({store,remote,backend,roomId,authority,now=
    try{
     const {value}=await store.read(roomId);let projected=false;
     for(let i=0;i<4&&!projected;i++){
-     const prior=await remote.read(roomId);
+     const prior=await remote.readResident(roomId,ownerToken);
      if(!prior||prior.value.authority?.kind!=='room-do'||prior.value.authority.id!==roomId)throw Error('remote room authority changed');
-     projected=prior.value.epoch>=value.epoch||!!await remote.compareAndSwap(roomId,prior.etag,value);
+     projected=prior.value.epoch>=value.epoch||!!await remote.projectResident(roomId,prior.etag,value,ownerToken);
     }
     if(!projected)throw Error('remote projection conflict');
     for(const member of value.runtime.members){

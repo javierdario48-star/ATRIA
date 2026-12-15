@@ -2,7 +2,7 @@ name: ATRIA resident room candidate acceptance
 on:
   push:
     branches: [atria-5.0-r10u-online-integration]
-    paths: ['cloudflare/guard-room.js', 'cloudflare/room-*.js', 'src/v5/server/resident-guard-authority.js', 'src/v5/server/guard-*.js', 'src/v5/core/guard-protocol.js', 'src/v5/social/room-socket-transport.js', 'qa/v5/room-*.mjs', 'qa/v5/runtime-browser-benchmark.mjs', '.github/workflows/atria-resident-runtime.yml']
+    paths: ['cloudflare/guard-room.js', 'cloudflare/room-*.js', 'src/v5/server/resident-guard-authority.js', 'src/v5/server/guard-*.js', 'src/v5/core/guard-protocol.js', 'src/v5/social/room-socket-transport.js', 'qa/v5/room-*.mjs', 'qa/v5/runtime-browser-benchmark.mjs', 'qa/v5/persistence/resident-room-sql.test.mjs', 'supabase/migrations/*resident_guard*.sql', 'src/v5/server/postgres-guard-store.js', '.github/workflows/atria-resident-runtime.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,8 +18,10 @@ jobs:
       - uses: actions/setup-node@v4
         with: {node-version: '22'}
       - run: npm ci
-      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save wrangler@4.173.1 esbuild@0.28.2
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save wrangler@4.173.1 esbuild@0.28.2 @electric-sql/pglite@0.5.17
       - run: node --test cloudflare/*.test.js src/v5/core/guard-protocol.test.js src/v5/server/guard-bridge.test.js src/v5/server/guard-publication.test.js src/v5/server/resident-guard-authority.test.js
+      - name: Real SQL reservation, projection, controller fencing and grants
+        run: ATRIA_PGLITE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/@electric-sql/pglite/dist/index.js" node --test qa/v5/persistence/resident-room-sql.test.mjs
       - run: npm run build:v5
       - name: Actual workerd, SQLite, socket hibernation and command replay
         run: |
