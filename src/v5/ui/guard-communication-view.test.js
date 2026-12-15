@@ -34,3 +34,15 @@ test('turn completion offers explicit continuation and saving, and a cooperative
  assert.match(waiting,/Esperando/);assert.match(waiting,/disabled/);
  assert.match(guardTurnDialogHTML({...turn,status:'paused',canContinue:false,canLeave:false,canResume:true}),/data-action="resume-shift"/);
 });
+
+test('identical communication updates do not write session storage again',()=>{
+ const values=new Map();let writes=0;
+ const storage={getItem:k=>values.get(k)||null,setItem:(k,v)=>{writes++;values.set(k,v);}};
+ const c=createGuardChannelView({storage});
+ const update=()=>c.update({roomId:'r',actorId:'b',communication:{channelAvailable:true,team:[team('old')],activity:[]}});
+ update();const initial=writes;
+ for(let i=0;i<100;i++)update();
+ assert.equal(writes,initial);
+ c.select('team');assert.equal(writes,initial+1);
+ update();assert.equal(writes,initial+1);
+});
