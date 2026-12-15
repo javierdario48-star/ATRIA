@@ -138,3 +138,28 @@ Expediente nativo `airway-rescue.json` del artefacto [15551698694](https://githu
 - Residentes deshabilitados por defecto; guardias existentes conservan CAS. La continuación operativa publicó inicialmente `f7c4a4299568a9ed9b8137a632cee731c4e1d4de` en Cloudflare y Vercel; acceso seguro y cuotas Free comprobados, puente privado instalado. Cuatro cuentas QA completaron Auth real, transición CAS conservada y conexión WebSocket; existe crédito XP de cierres nativos en Supabase. No repetir registro, migración ni las regresiones aprobadas. Ver [estado operativo y reproducción](v5/resident-live-deployment.md) para la aceptación final y las limitaciones de rendimiento. No tocar main ni declarar estable la candidata mientras sigan abiertas.
 - La guardia real de cuatro cuentas completó seis cierres y 24 recibos, 620 XP por cuenta; reenvío de 24 órdenes sin cambios de efectos SQL. Descubrió fin no publicado (vista 1438,883 / durable 1440) y rechazo de controlador clasificado como 503. Corregidos en `7403a1706f818dbd3c6ea181f3a4345f728295d7` y `8315d2f5f72acaffd62520142b901c2308be583d`; propietario de publicación y ruta HTTP, sin tocar clínica. Regresión `8315d2f`: 49629902338, 3.440/3.440, cero omisiones. Workerd y siete guardias nativas: 49629902168 aprobados; diez trayectorias nativas de `7403a17`: 49628198632 aprobadas. Cloudflare y Vercel sirven `8315d2f`. No repetir altas ni la línea basal; reutilizar las cuatro cuentas QA.
 - La revisión automática rechazó activar la admisión residente general (`ATRIA_RESIDENT_GUARDS_ENABLED=1`) durante la validación con admisión apagada. Se solicitó aprobación explícita temporal y se mantiene `0`; no eludir el rechazo. El piloto anterior quedó liberado y sus sesiones cerradas; las mismas cuentas ya iniciaron sesión para la prueba corregida, sin nueva sala creada. Continuar con `guard` sólo tras la aprobación y comprobar la bandera. No ejecutar otra vez `prepare`, `legacy`, `transition` ni `new-guard`. La evidencia conserva por separado el piloto fallido y las puertas pendientes; no declararla estable por Chromium verde.
+
+
+### Validación real residente con admisión temporal autorizada — 15/12/2026
+
+La sala QA `4d7ad899-5f77-4511-b4dc-4793d7e0f947` completó el reloj nativo de
+1.440 s con cuatro deltas terminales espontáneos. Se reutilizaron las cuatro
+cuentas QA; la ventana `ATRIA_RESIDENT_GUARDS_ENABLED=1` duró 58 s y volvió a
+`0` antes de terminar. Se conservaron seis cierres, 18 estudios, ocho eventos
+únicos de administración, 24 recibos y 622 XP nuevos por cuenta. Reenviar 24
+comandos conservó efectos y XP; el controlador antiguo recibió 403, el nuevo
+recibió la guardia por WS y reutilizar su ticket devolvió 403. La salida nativa
+liberó las cuatro cuentas y cerró las cinco sesiones sin borrar resultados.
+
+El ensayo empezó en `d06e81e` y atravesó un despliegue QA de `20d461d` con
+producción idéntica a `8315d2f`; la recuperación automática observada desde el
+cierre fue de hasta 10.067 ms. Se conserva el primer intento interrumpido por
+la sonda y su corrección acotada de QA; no se modificó el transporte clínico.
+Ver `qa/evidence/resident-live-d06e81e.json` y `docs/v5/resident-live-deployment.md`.
+
+WebKit fue investigado específicamente en 49665517817 y 49666726661. La
+presentación copiada sin motor/transporte también resulta lenta en Linux
+headless, con costo importante de filtros. No se retiraron efectos visuales.
+No se declara estabilidad definitiva ni certificación física. La puerta de
+continuidad valida los mismos propietarios de producción sin repetir las
+3.440 regresiones, siete guardias nativas y 14 recorridos ya aprobados.

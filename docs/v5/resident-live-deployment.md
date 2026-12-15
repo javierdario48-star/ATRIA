@@ -7,7 +7,7 @@ las fuentes de la certificación anterior; cambian la publicación de eventos y
 la admisión HTTP de sockets. No se atribuyen pruebas de un SHA a otro. Las limitaciones de FPS
 permanecen en [el informe comparativo](runtime-reengineering-evidence.md).
 
-## Accesos y configuración comprobada
+## Registro de acceso previo al ensayo corregido (8315d2f)
 
 | Destino | Resultado observado |
 | --- | --- |
@@ -106,40 +106,76 @@ se deducen del número de operaciones lógicas del benchmark. La reducción del
 90,40 % corresponde al payload combinado HTTP+WS del ensayo reproducible,
 no a una medición de la factura o del tráfico físico del proveedor.
 
-## Estado de aceptación
+## Aceptación real corregida
 
-El runtime residente y el puente están instalados. La admisión de nuevas salas
-se mantiene deshabilitada. La revisión automática rechazó cambiar
-`ATRIA_RESIDENT_GUARDS_ENABLED` a `1` por habilitar admisión general en producción
-durante una validación anunciada con esa admisión apagada. Se solicitó
-autorización explícita para activarla temporalmente y volver a desactivarla al
-terminar; la guardia real corregida está pendiente de esa decisión. No se
-reintentó por otra ruta ni se cambió el valor. Las salas ya
-creadas conservan su propietario. No hay un segundo motor ni una migración
-automática de guardias activas.
+La autorización explícita posterior permitió una ventana de admisión de
+58 segundos, de 22:35:32 a 22:36:30 UTC del 15/12/2026. Se reutilizaron las cuatro
+cuentas QA autorizadas. No hay allowlist de admisión residente en la
+configuración existente: se creó una única sala QA y se restauró la bandera a
+`0` antes de continuar. La sala conservó su autoridad; las guardias nuevas no
+quedaron habilitadas permanentemente para el runtime residente.
 
-La candidata no se declara estable: siguen pendientes el presupuesto de
-WebKit, cuatro contextos Chromium en un mismo runner y la prueba física. La
-evidencia de presentación muestra un costo de composición relevante sin
-autorizar cambiar el aspecto offline. No se retiró el desenfoque ni se alteró
-el juego para mejorar artificialmente el resultado.
+[Resultados verificables](../../qa/evidence/resident-live-d06e81e.json): la sala
+`4d7ad899-5f77-4511-b4dc-4793d7e0f947` llegó a 1.440 segundos nativos. Los cuatro
+clientes recibieron el fin como delta espontáneo, sin lectura HTTP final que
+pudiera ocultar un aviso perdido. Se observaron seis cierres, 18 estudios,
+ocho administraciones con ocho eventos únicos y 24 recibos de cierre.
 
-La [regresión de 8315d2f](https://github.com/javierdario48-star/ATRIA/actions/runs/49629902338)
-pasó 3.440/3.440, sin fallos ni omisiones. Las siete guardias nativas y workerd
-pasaron en [49629902168](https://github.com/javierdario48-star/ATRIA/actions/runs/49629902168).
-Las diez trayectorias de `7403a17` pasaron en
-[49628198632](https://github.com/javierdario48-star/ATRIA/actions/runs/49628198632);
-la corrección HTTP posterior no modifica sus propietarios nativos. La
-[medición integral actual](../../qa/evidence/resident-native-8315d2f.json) registra
-9.524.855 bytes totales HTTP+WS frente a 99.180.161 basales registrados: 90,40 %
-menos, una construcción y 18 estudios completos. No se repitió la línea basal.
+La guardia empezó sobre `d06e81e`; el despliegue de control de Cloudflare fue
+`20d461d`. Los cambios entre esos commits y `421cad9` son exclusivamente QA.
+Todos los propietarios de producción y configuración conservan exactamente
+los blobs de `8315d2f`, cuya regresión aprobó 3.440/3.440. La puerta de
+continuidad comprueba ahora todo `src`, incluidos los módulos puros reutilizados,
+y los propietarios de API, Worker, SQL, build y configuración. No se repite la
+regresión de código que no cambió ni se atribuye el ensayo a un SHA distinto.
 
-Los recorridos Chromium actuales de 1–4 jugadores cumplieron sus presupuestos
-de entrada y FPS; la muestra mínima con cuatro contextos fue 30,48 FPS. Las
-fuentes visuales no cambiaron, por lo que esa variación respecto del runner
-anterior no se presenta como una mejora de renderizado causada por estas dos
-correcciones de servidor. WebKit sigue fuera del presupuesto. Los
-[datos por recorrido](../../qa/evidence/runtime-browser-8315d2f.json) distinguen
-colección completa, funcionalidad y rendimiento. La
-[aceptación operativa](../../qa/evidence/resident-live-8315d2f.json) registra la
-prueba real pendiente; un job de procedencia verde no la acredita.
+El primer intento se detuvo al primer cierre inesperado del socket; la sonda
+no permitía completar la reconexión que debía validar. Se conservó ese intento
+y se recuperó la misma sala. El observador QA admite únicamente recuperación
+acotada a 20 segundos y registra eventos de cierre. El posterior despliegue
+cerró las cuatro conexiones y la producción las recuperó automáticamente. La
+cota desde el evento de cierre hasta observar streaming fue 9.814–10.067 ms;
+los 4.012–4.263 ms corresponden sólo al tramo posterior a detectar el corte.
+No se modificó el transporte del producto para aprobar esta prueba.
+
+Reenviar seis órdenes reales de medicación y 18 de estudios conservó los hashes
+independientes de paciente y de efectos de PostgreSQL, las ocho administraciones,
+los 18 estudios y el XP. El ledger acreditó 2.488 XP nuevos: 622 por cuenta.
+Cada cuenta pasó de 620 a 1.242 XP y de seis a doce casos; no se confundió el
+saldo acumulado con el resultado de esta sala. No hubo claves de recibo duplicadas.
+
+El cambio de controlador autenticó la misma cuenta desde otro dispositivo:
+el anterior recibió 403; el nuevo obtuvo por WebSocket el estado final
+recuperado. Reutilizar el ticket consumido devolvió 403. Finalmente los cuatro
+médicos abandonaron mediante la operación nativa, las guardias activas quedaron
+en cero, se retiraron las membresías QA y se cerraron las cinco sesiones,
+incluida la del dispositivo anterior. Los resultados clínicos y el XP se conservaron.
+
+## Consumo y límites de la evidencia
+
+El dashboard se filtró por el ID real del objeto de esta sala, no por todo el
+namespace. Incluyendo intentos, reenvíos, denegaciones y limpieza, mostró
+aproximadamente 23.000 filas leídas, 9.000 escritas y 38,84 GB-s. Los valores
+redondeados y la posible demora de ingestión se conservan como tales. Memoria
+p99: 89,91 MB del isolate completo que aloja el objeto, no memoria exclusiva de
+la sala. CPU por invocación p50/p90/p99: 18,96/53,4/107 ms; estos límites de DO
+no se confunden con los 10 ms del Worker de entrada. No hubo errores registrados
+de límite de CPU/memoria, internos ni excepciones de Worker en ese desglose.
+
+El bucket agregado de solicitudes mostró 14 errores y el desglose de estados
+cinco desconexiones; los buckets difieren. Se conservaron ambos números y no
+se atribuyó cada error sin trazas suficientes. El ensayo incluye cortes y
+pruebas negativas deliberadas. La recepción de comandos medida en la sesión
+recuperada (79 ACK) fue p50/p95/p99 de 349/705/852 ms. No mide entrada local ni
+un dispositivo físico.
+
+El primer intento no conservó sus bytes WS. Se conservan sus métricas HTTP y
+los bytes WS de la sesión recuperada, sin afirmar un porcentaje completo de
+reducción de tráfico real. El 90,40 % del banco de pruebas sigue siendo la
+comparación equivalente ya aprobada, no una factura ni una medición física.
+
+La candidata no se declara estable. [WebKit fue investigado](webkit-runtime-evidence.md)
+sin cambios visuales: se acotó un costo importante de filtros y composición en
+el puerto Linux, pero sigue fuera de presupuesto. La certificación física
+continúa pendiente. Las fuentes de producción, los mecanismos y las diez V2
+certificadas permanecen intactos.

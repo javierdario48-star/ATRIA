@@ -1,0 +1,1232 @@
+{
+  "schemaVersion": 2,
+  "date": "2026-12-15",
+  "runtimeSourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+  "deployedSourceSha": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+  "providerSnapshots": {
+    "cloudflare": {
+      "url": "https://atria.javierdario4878.workers.dev",
+      "sourceSHA": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+      "buildId": "243333e5-be05-465f-bf92-9156f9d29565",
+      "trafficPercent": 100,
+      "protectedByExistingInvitation": true
+    },
+    "vercel": {
+      "url": "https://night-shift-clinical-git-atria-50-r-62e8c4-javierdario4878-7324.vercel.app",
+      "sourceSHA": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+      "deploymentId": "dpl_BQPEJX2EF5za43r7czQtfoaZ2YQc",
+      "state": "READY",
+      "deploymentProtection": true,
+      "authority": "same Cloudflare room authority"
+    },
+    "offline": {
+      "file": "ATRIA-5-OFFLINE-d06e81e.html",
+      "bytes": 16410397,
+      "modules": 261,
+      "assets": 34,
+      "sha256": "9930697c9bd23a8487532c8d98b2fedd09aae9b3a9a815a659d9f7c79c79e571",
+      "authority": "local",
+      "sourceSHA": "d06e81e689789c2d73c8abed6921278ff8b4bb7b"
+    }
+  },
+  "regression": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49629902338",
+    "passed": 3440,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nativeCases": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49628198632",
+    "sourceSha": "7403a1706f818dbd3c6ea181f3a4345f728295d7",
+    "cases": 10,
+    "passed": true,
+    "clinicalOwnersUnchanged": true
+  },
+  "nativeRooms": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49629902168",
+    "passed": 7,
+    "modes": [
+      "solo-1",
+      "coop-2",
+      "coop-3",
+      "coop-4",
+      "competitive-2",
+      "competitive-3",
+      "competitive-4"
+    ],
+    "workerdPassed": true,
+    "sqlite": true,
+    "hibernation": true
+  },
+  "guard": {
+    "passed": true,
+    "status": "completed-with-durable-recovery",
+    "realProviders": true,
+    "physicalDevice": false,
+    "browser": false,
+    "networkThrottle": false,
+    "accountsReused": 4,
+    "roomId": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+    "nativeSeconds": 1440,
+    "nativeClosedPatients": 6,
+    "interruptedFirstAttemptPreserved": true,
+    "resumedSameRoom": true,
+    "resumedSessionRealSeconds": 1080.8153364000002,
+    "terminalUnsolicitedDeltaRequired": true,
+    "terminalPushes": [
+      {
+        "kind": "delta",
+        "seq": 483,
+        "epoch": 1536
+      },
+      {
+        "kind": "delta",
+        "seq": 483,
+        "epoch": 1536
+      },
+      {
+        "kind": "delta",
+        "seq": 483,
+        "epoch": 1536
+      },
+      {
+        "kind": "delta",
+        "seq": 483,
+        "epoch": 1536
+      }
+    ],
+    "clinicalInputToAckMs": {
+      "n": 79,
+      "p50": 349.3750379999983,
+      "p95": 705.3973870000336,
+      "p99": 852.1101679999847
+    },
+    "latencyScope": "79 ACKs measured during the resumed real-provider session; not local input latency or the whole first attempt"
+  },
+  "replay": {
+    "realProviders": true,
+    "physicalDevice": false,
+    "patients": 6,
+    "replays": [
+      {
+        "index": 0,
+        "commands": 6,
+        "kind": "medication"
+      },
+      {
+        "index": 1,
+        "commands": 6,
+        "kind": "study"
+      },
+      {
+        "index": 2,
+        "commands": 6,
+        "kind": "study"
+      },
+      {
+        "index": 3,
+        "commands": 6,
+        "kind": "study"
+      }
+    ],
+    "beforePatientDigest": "270968f27bae24ccf33f57f779742e740983f4fc24f7dfaa9482826b530811ab",
+    "afterPatientDigest": "270968f27bae24ccf33f57f779742e740983f4fc24f7dfaa9482826b530811ab",
+    "passed": true
+  },
+  "controller": {
+    "realProviders": true,
+    "sameAccount": true,
+    "newDeviceAuthorized": true,
+    "oldDeviceStatus": 403,
+    "newSocketStateReceived": true,
+    "replayedTicketStatus": 403,
+    "nativeGuardPreserved": true,
+    "passed": true
+  },
+  "admission": {
+    "configuredValue": "0",
+    "explicitUserAuthorization": true,
+    "newGeneralAdmissionPermanentlyEnabled": false,
+    "qaOnlyAllowlistAvailable": false,
+    "windowStartedUTC": "2026-12-15T22:35:32Z",
+    "restoredUTC": "2026-12-15T22:36:30Z",
+    "admissionWindowSeconds": 58,
+    "restoredBeforeGuardEnded": true,
+    "allProbeAccountsWereExistingAuthorizedQA": true,
+    "priorApprovalRejectionResolvedByExplicitUserAuthorization": true
+  },
+  "stableRelease": false,
+  "limitations": [
+    "WebKit frame/input budgets remain unmet on Linux headless; physical devices have not been certified.",
+    "The real guard used native time and durable recovery across an interrupted QA executor and a metadata-only deployment; it is not an uninterrupted physical-device playthrough.",
+    "The initial attempt did not retain WebSocket byte totals. HTTP metrics and resumed-session WS bytes are measured, but a complete real-provider bandwidth reduction percentage cannot be claimed.",
+    "The 90.40% payload reduction is the controlled equivalent-workload fixture comparison, not physical provider billing.",
+    "Cloudflare dashboard counts are rounded, can lag ingestion and include post-guard replay, denial checks and cleanup. The aggregate error bucket is retained without claiming every error has been attributed."
+  ],
+  "providerTransitions": {
+    "runtimeSourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+    "initialCloudflare": {
+      "sha": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+      "buildId": "243333e5-be05-465f-bf92-9156f9d29565",
+      "versionPrefix": "813a1a1e"
+    },
+    "temporaryFlagOn": {
+      "versionPrefix": "c959e034",
+      "utc": "2026-12-15T22:35:32Z"
+    },
+    "flagRestoredOff": {
+      "versionPrefix": "556b50a7",
+      "utc": "2026-12-15T22:36:30Z"
+    },
+    "cloudflareQAOnlyRedeploy": {
+      "sha": "20d461db28132a7c225d868ca3fe8428f86c5e67",
+      "buildId": "2c8943c2-734c-4992-b24e-4f0318dd3350",
+      "versionPrefix": "f4fc14c9",
+      "utc": "2026-12-15T22:46:45Z",
+      "trafficPercent": 100,
+      "admissionValue": "0"
+    },
+    "vercelTransitions": [
+      {
+        "sha": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+        "deploymentId": "dpl_BQPEJX2EF5za43r7czQtfoaZ2YQc"
+      },
+      {
+        "sha": "20d461db28132a7c225d868ca3fe8428f86c5e67",
+        "deploymentId": "dpl_HpxrdSbAWQDbdDdKhYMW18q9NkLu"
+      }
+    ],
+    "productionOwnersUnchangedAcrossTransitions": true
+  },
+  "databaseBeforeReplay": {
+    "accounts": {
+      "count": 4,
+      "maxXP": 1242,
+      "minXP": 1242,
+      "totalXP": 4968,
+      "maxCases": 12,
+      "minCases": 12,
+      "activeGuards": 4
+    },
+    "ledgerXP": 2488,
+    "patients": 6,
+    "authority": {
+      "id": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+      "kind": "room-do",
+      "version": 1
+    },
+    "databaseBytes": 26932915,
+    "nativeSeconds": 1440,
+    "closedPatients": 6,
+    "checkpointBytes": 212422,
+    "closureReceipts": 24,
+    "completedStudies": 18,
+    "administeredDoses": 8,
+    "duplicateReceiptKeys": 0,
+    "patientEffectsDigest": "f7355ee0cd84ba34bb277a5e5c45978b",
+    "uniqueAdministrationEvents": 8
+  },
+  "databaseAfterReplay": {
+    "accounts": {
+      "count": 4,
+      "maxXP": 1242,
+      "minXP": 1242,
+      "totalXP": 4968,
+      "maxCases": 12,
+      "minCases": 12,
+      "activeGuards": 4
+    },
+    "ledgerXP": 2488,
+    "patients": 6,
+    "authority": {
+      "id": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+      "kind": "room-do",
+      "version": 1
+    },
+    "databaseBytes": 26932915,
+    "nativeSeconds": 1440,
+    "closedPatients": 6,
+    "checkpointBytes": 212428,
+    "closureReceipts": 24,
+    "completedStudies": 18,
+    "administeredDoses": 8,
+    "duplicateReceiptKeys": 0,
+    "patientEffectsDigest": "f7355ee0cd84ba34bb277a5e5c45978b",
+    "uniqueAdministrationEvents": 8
+  },
+  "databaseAfterRelease": {
+    "accounts": {
+      "count": 4,
+      "maxXP": 1242,
+      "minXP": 1242,
+      "totalXP": 4968,
+      "maxCases": 12,
+      "minCases": 12,
+      "activeGuards": 0
+    },
+    "ledgerXP": 2488,
+    "patients": 6,
+    "authority": {
+      "id": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+      "kind": "room-do",
+      "version": 1
+    },
+    "databaseBytes": 26932915,
+    "nativeSeconds": 1440,
+    "closedPatients": 6,
+    "checkpointBytes": 212659,
+    "closureReceipts": 24,
+    "completedStudies": 18,
+    "administeredDoses": 8,
+    "duplicateReceiptKeys": 0,
+    "patientEffectsDigest": "f7355ee0cd84ba34bb277a5e5c45978b",
+    "uniqueAdministrationEvents": 8
+  },
+  "accountBaseline": {
+    "accounts": 4,
+    "xpPerAccount": 620,
+    "totalXP": 2480,
+    "resolvedCasesPerAccount": 6
+  },
+  "accountResults": {
+    "newXPPerAccount": 622,
+    "totalNewXP": 2488,
+    "finalXPPerAccount": 1242,
+    "finalCasesPerAccount": 12
+  },
+  "cleanup": {
+    "nativeLeave": true,
+    "guardsReleased": true,
+    "sessionsLoggedOut": true,
+    "logoutResponses200": 5,
+    "activeGuardsAfterRelease": 0,
+    "clinicalResultsRetained": true
+  },
+  "transport": {
+    "forcedGuestDisconnectRecoveredInInitialSession": true,
+    "recoveryTiming": {
+      "rows": [
+        {
+          "index": 1,
+          "socketCloseAt": 1797375108368,
+          "detectedAt": 1797375114170,
+          "observedRecoveredAt": 1797375118182,
+          "detectedToRecoveredMs": 4012,
+          "closeToObservedRecoveryUpperBoundMs": 9814
+        },
+        {
+          "index": 2,
+          "socketCloseAt": 1797375108368,
+          "detectedAt": 1797375114170,
+          "observedRecoveredAt": 1797375118182,
+          "detectedToRecoveredMs": 4012,
+          "closeToObservedRecoveryUpperBoundMs": 9814
+        },
+        {
+          "index": 3,
+          "socketCloseAt": 1797375108365,
+          "detectedAt": 1797375114170,
+          "observedRecoveredAt": 1797375118182,
+          "detectedToRecoveredMs": 4012,
+          "closeToObservedRecoveryUpperBoundMs": 9817
+        },
+        {
+          "index": 0,
+          "socketCloseAt": 1797375108366,
+          "detectedAt": 1797375114170,
+          "observedRecoveredAt": 1797375118433,
+          "detectedToRecoveredMs": 4263,
+          "closeToObservedRecoveryUpperBoundMs": 10067
+        }
+      ],
+      "maxCloseToObservedRecoveryUpperBoundMs": 10067,
+      "sampleKind": "upper bound; application observed streaming after native socket close event"
+    },
+    "finalSessionSockets": [
+      {
+        "index": 0,
+        "transport": {
+          "opens": 2,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        },
+        "frames": {
+          "state": 2,
+          "delta": 950,
+          "pong": 104,
+          "renewed": 19
+        },
+        "wsBytes": {
+          "sent": 35603,
+          "received": 2335715
+        },
+        "events": [
+          {
+            "kind": "close",
+            "code": 1006,
+            "reason": "",
+            "at": 1797375108366
+          }
+        ]
+      },
+      {
+        "index": 1,
+        "transport": {
+          "opens": 2,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        },
+        "frames": {
+          "state": 2,
+          "delta": 933,
+          "pong": 104,
+          "renewed": 19
+        },
+        "wsBytes": {
+          "sent": 17790,
+          "received": 2313725
+        },
+        "events": [
+          {
+            "kind": "close",
+            "code": 1006,
+            "reason": "",
+            "at": 1797375108368
+          }
+        ]
+      },
+      {
+        "index": 2,
+        "transport": {
+          "opens": 2,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        },
+        "frames": {
+          "state": 2,
+          "delta": 942,
+          "pong": 105,
+          "renewed": 19
+        },
+        "wsBytes": {
+          "sent": 17900,
+          "received": 2169317
+        },
+        "events": [
+          {
+            "kind": "close",
+            "code": 1006,
+            "reason": "",
+            "at": 1797375108368
+          }
+        ]
+      },
+      {
+        "index": 3,
+        "transport": {
+          "opens": 2,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        },
+        "frames": {
+          "state": 2,
+          "delta": 933,
+          "pong": 103,
+          "renewed": 19
+        },
+        "wsBytes": {
+          "sent": 17680,
+          "received": 2161884
+        },
+        "events": [
+          {
+            "kind": "close",
+            "code": 1006,
+            "reason": "",
+            "at": 1797375108365
+          }
+        ]
+      }
+    ],
+    "fullStatesInResumedSession": 8,
+    "deltasInResumedSession": 3758,
+    "fullStatesEqualSocketOpenCount": true
+  },
+  "httpByStage": {
+    "guard": {
+      "stage": "guard",
+      "realProviders": true,
+      "networkThrottle": false,
+      "requests": 101,
+      "requestBodyBytes": 28322,
+      "responseBodyBytes": 2497092,
+      "failures": 0,
+      "byRoute": {
+        "/api/clinical:sync": {
+          "requests": 11,
+          "sent": 5780,
+          "received": 2471778,
+          "status": {
+            "200": 11
+          }
+        },
+        "/api/clinical:socket": {
+          "requests": 84,
+          "sent": 20013,
+          "received": 25200,
+          "status": {
+            "200": 84
+          }
+        },
+        "/api/lobby-sync": {
+          "requests": 6,
+          "sent": 2529,
+          "received": 114,
+          "status": {
+            "200": 6
+          }
+        }
+      },
+      "latencyToHeadersMs": {
+        "n": 101,
+        "p50": 5864.066213999991,
+        "p95": 7631.901794999954,
+        "p99": 8086.986667000001
+      },
+      "bodyMeasurementsPending": 0,
+      "elapsedSeconds": 1081.317219993
+    },
+    "replay": {
+      "stage": "replay",
+      "realProviders": true,
+      "networkThrottle": false,
+      "requests": 17,
+      "requestBodyBytes": 8493,
+      "responseBodyBytes": 7048603,
+      "failures": 0,
+      "byRoute": {
+        "/api/clinical:observe": {
+          "requests": 13,
+          "sent": 3698,
+          "received": 5377468,
+          "status": {
+            "200": 13
+          }
+        },
+        "/api/clinical:sync": {
+          "requests": 4,
+          "sent": 4795,
+          "received": 1671135,
+          "status": {
+            "200": 4
+          }
+        }
+      },
+      "latencyToHeadersMs": {
+        "n": 17,
+        "p50": 869.3869129999985,
+        "p95": 7900.854961,
+        "p99": 7900.854961
+      },
+      "bodyMeasurementsPending": 0,
+      "elapsedSeconds": 22.453779043
+    },
+    "recovery": {
+      "stage": "recovery",
+      "realProviders": true,
+      "networkThrottle": false,
+      "requests": 7,
+      "requestBodyBytes": 1083,
+      "responseBodyBytes": 412750,
+      "failures": 0,
+      "byRoute": {
+        "/api/account/session": {
+          "requests": 1,
+          "sent": 0,
+          "received": 31,
+          "status": {
+            "200": 1
+          }
+        },
+        "/api/account/login": {
+          "requests": 1,
+          "sent": 94,
+          "received": 419,
+          "status": {
+            "200": 1
+          }
+        },
+        "/api/clinical:socket": {
+          "requests": 3,
+          "sent": 666,
+          "received": 458,
+          "status": {
+            "200": 1,
+            "403": 2
+          }
+        },
+        "/api/account/take-control": {
+          "requests": 1,
+          "sent": 103,
+          "received": 568,
+          "status": {
+            "200": 1
+          }
+        },
+        "/api/clinical:sync": {
+          "requests": 1,
+          "sent": 220,
+          "received": 411274,
+          "status": {
+            "200": 1
+          }
+        }
+      },
+      "latencyToHeadersMs": {
+        "n": 7,
+        "p50": 1396.6219990000009,
+        "p95": 6435.601432,
+        "p99": 6435.601432
+      },
+      "bodyMeasurementsPending": 0,
+      "elapsedSeconds": 24.045667284
+    },
+    "finish": {
+      "stage": "finish",
+      "realProviders": true,
+      "networkThrottle": false,
+      "requests": 29,
+      "requestBodyBytes": 7973,
+      "responseBodyBytes": 1769785,
+      "failures": 0,
+      "byRoute": {
+        "/api/clinical:sync": {
+          "requests": 8,
+          "sent": 6582,
+          "received": 1763373,
+          "status": {
+            "200": 8
+          }
+        },
+        "/api/clinical:socket": {
+          "requests": 4,
+          "sent": 953,
+          "received": 1200,
+          "status": {
+            "200": 4
+          }
+        },
+        "/api/account/release-guard": {
+          "requests": 4,
+          "sent": 412,
+          "received": 1858,
+          "status": {
+            "200": 4
+          }
+        },
+        "/api/rooms/:id/leave": {
+          "requests": 6,
+          "sent": 12,
+          "received": 2617,
+          "status": {
+            "200": 3,
+            "404": 3
+          }
+        },
+        "/api/rooms/:id/cancel": {
+          "requests": 2,
+          "sent": 4,
+          "received": 682,
+          "status": {
+            "200": 1,
+            "404": 1
+          }
+        },
+        "/api/account/logout": {
+          "requests": 5,
+          "sent": 10,
+          "received": 55,
+          "status": {
+            "200": 5
+          }
+        }
+      },
+      "latencyToHeadersMs": {
+        "n": 29,
+        "p50": 766.9636409999948,
+        "p95": 6057.102083999998,
+        "p99": 7016.474626
+      },
+      "bodyMeasurementsPending": 0,
+      "elapsedSeconds": 71.294469092
+    }
+  },
+  "httpInitialAttempt": {
+    "stage": "guard",
+    "realProviders": true,
+    "networkThrottle": false,
+    "requests": 77,
+    "requestBodyBytes": 18117,
+    "responseBodyBytes": 1027393,
+    "failures": 1,
+    "byRoute": {
+      "/api/lobby-sync": {
+        "requests": 19,
+        "sent": 4917,
+        "received": 16226,
+        "status": {
+          "200": 17,
+          "403": 2
+        }
+      },
+      "/api/lobby": {
+        "requests": 4,
+        "sent": 0,
+        "received": 6638,
+        "status": {
+          "200": 4
+        }
+      },
+      "/api/rooms": {
+        "requests": 1,
+        "sent": 243,
+        "received": 605,
+        "status": {
+          "201": 1
+        }
+      },
+      "/api/rooms/:id": {
+        "requests": 3,
+        "sent": 288,
+        "received": 3160,
+        "status": {
+          "200": 3
+        }
+      },
+      "/api/clinical:start": {
+        "requests": 1,
+        "sent": 330,
+        "received": 115391,
+        "status": {
+          "200": 1
+        }
+      },
+      "/api/clinical:socket": {
+        "requests": 30,
+        "sent": 7149,
+        "received": 8700,
+        "status": {
+          "200": 29
+        }
+      },
+      "/api/clinical:sync": {
+        "requests": 8,
+        "sent": 5190,
+        "received": 862962,
+        "status": {
+          "200": 8
+        }
+      },
+      "/api/rooms/:id/messages": {
+        "requests": 11,
+        "sent": 0,
+        "received": 13711,
+        "status": {
+          "200": 11
+        }
+      }
+    },
+    "latencyToHeadersMs": {
+      "n": 76,
+      "p50": 5337.746413999994,
+      "p95": 8190.065114999999,
+      "p99": 8811.013596000004
+    },
+    "bodyMeasurementsPending": 0,
+    "elapsedSeconds": 354.643644023
+  },
+  "initialFailedAttempt": {
+    "runId": "3cd1fc8b",
+    "mode": "coop",
+    "players": 4,
+    "sourceSha": "d06e81e689789c2d73c8abed6921278ff8b4bb7b",
+    "realProviders": true,
+    "physicalDevice": false,
+    "physicalClock": true,
+    "resumed": false,
+    "networkThrottle": false,
+    "browser": false,
+    "clinicalInputToAckMs": [],
+    "timeline": [
+      {
+        "seconds": 22,
+        "clock": 10.566666666666666,
+        "closed": 0,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 0,
+            "orders": 0,
+            "acks": 0,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 0,
+            "orders": 0,
+            "acks": 0,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 0,
+            "orders": 0,
+            "acks": 0,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 0,
+            "orders": 0,
+            "acks": 0,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      },
+      {
+        "seconds": 82,
+        "clock": 66.18333333333334,
+        "closed": 0,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 14,
+            "orders": 1,
+            "acks": 14,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 1
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      },
+      {
+        "seconds": 142,
+        "clock": 124.23333333333333,
+        "closed": 1,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 14,
+            "orders": 1,
+            "acks": 16,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 1,
+            "orders": 1,
+            "acks": 1,
+            "transport": {
+              "opens": 2,
+              "closes": 2,
+              "lastError": "room connection unavailable",
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      },
+      {
+        "seconds": 202,
+        "clock": 185.61666666666667,
+        "closed": 1,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 4,
+            "orders": 1,
+            "acks": 19,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 1
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 2,
+              "closes": 2,
+              "lastError": "room connection unavailable",
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      },
+      {
+        "seconds": 262,
+        "clock": 244.5,
+        "closed": 1,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 14,
+            "orders": 2,
+            "acks": 31,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 2,
+              "closes": 2,
+              "lastError": "room connection unavailable",
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      },
+      {
+        "seconds": 322,
+        "clock": 304.85,
+        "closed": 2,
+        "bots": [
+          {
+            "index": 0,
+            "cursor": 14,
+            "orders": 2,
+            "acks": 35,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 1,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 2,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 1,
+              "closes": 0,
+              "lastError": null,
+              "pending": 0
+            },
+            "streaming": true
+          },
+          {
+            "index": 3,
+            "cursor": 1,
+            "orders": 2,
+            "acks": 2,
+            "transport": {
+              "opens": 2,
+              "closes": 2,
+              "lastError": "room connection unavailable",
+              "pending": 0
+            },
+            "streaming": true
+          }
+        ]
+      }
+    ],
+    "roomId": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+    "forcedGuestDisconnect": true,
+    "passed": false,
+    "error": {
+      "message": "resident socket acceptance failed; stop before routine HTTP fallback becomes the test"
+    },
+    "errors": [],
+    "failureTransport": [
+      {
+        "index": 0,
+        "streaming": false,
+        "transport": {
+          "opens": 1,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        }
+      },
+      {
+        "index": 1,
+        "streaming": false,
+        "transport": {
+          "opens": 1,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        }
+      },
+      {
+        "index": 2,
+        "streaming": false,
+        "transport": {
+          "opens": 1,
+          "closes": 1,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        }
+      },
+      {
+        "index": 3,
+        "streaming": false,
+        "transport": {
+          "opens": 2,
+          "closes": 3,
+          "lastError": "room connection unavailable",
+          "pending": 0
+        }
+      }
+    ]
+  },
+  "initialFailedAttemptExplanation": "QA aborted on the first unexpected socket closure before allowing production reconnection. The corrected QA observer requires recovery within 20 seconds, records close events and retains the failed attempt. The same room was resumed; production transport was unchanged.",
+  "providerResourceUsage": {
+    "source": "authenticated Cloudflare dashboard",
+    "objectId": "963a0ca76329f7a731c7323b2375a1b40cff556c0d9ef0b736ff215206308281",
+    "roomId": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+    "objectName": "guard:4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+    "filteredToIndividualObject": true,
+    "window": "last24h; this newly created QA object only",
+    "observedAt": "2026-12-15T23:08:24.532014+00:00",
+    "includes": "guard attempts, deliberate disconnect, metadata-only deployment, replay, negative authorization checks and cleanup (provider ingestion may lag)",
+    "requestsSuccessDisplay": "2k",
+    "requestsErrorCount": 14,
+    "errorBreakdown": {
+      "clientDisconnected": 5,
+      "exceededCpuLimits": 0,
+      "exceededMemoryLimits": 0,
+      "internal": 0,
+      "workerThrewException": 0
+    },
+    "errorBucketFullyAttributed": false,
+    "errorBucketNote": "Do not interpret 14 aggregated request errors as 14 clinical failures or claim zero provider errors; reconnection and denial tests are included, and dashboard buckets differ.",
+    "alarmRequestsDisplay": "1k",
+    "httpRequests": 196,
+    "rpcRequests": 0,
+    "outboundWsDisplay": "6k",
+    "hibernatableInboundWs": 821,
+    "nonHibernatableInboundWs": 0,
+    "rowsReadDisplay": "23k",
+    "rowsWrittenDisplay": "9k",
+    "billableDurationGBs": 38.84,
+    "billableDurationAxisUnitVisuallyConfirmed": "GB-sec",
+    "memoryMB": {
+      "p50": 61.37,
+      "p90": 89.71,
+      "p99": 89.91,
+      "p999": 89.91
+    },
+    "memoryIsWholeHostingIsolate": true,
+    "cpuMs": {
+      "p50": 18.96,
+      "p90": 53.4,
+      "p99": 107,
+      "p999": 206
+    },
+    "wallMsDisplay": {
+      "p50": "69",
+      "p90": "210",
+      "p99": "3k",
+      "p999": "187k"
+    },
+    "wallTimeIncludesLongLivedSocketRequests": true,
+    "roundedDashboardValues": true,
+    "billingIsNotDerivedFromLogicalFixtureWrites": true
+  },
+  "webkit": {
+    "performanceAccepted": false,
+    "physicalDevice": false,
+    "presentationDiagnosticRun": 49665517817,
+    "filterDiagnosticRun": 49666726661,
+    "detail": "docs/v5/webkit-runtime-evidence.md",
+    "productionVisualsChanged": false
+  }
+}

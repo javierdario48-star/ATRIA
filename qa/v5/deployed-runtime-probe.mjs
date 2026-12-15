@@ -212,7 +212,7 @@ if(stage==='prepare'){
    // This deadline cannot be extended by further errors or HTTP fallback.
    if(elapsed>45)for(const b of bots){
     if(!b.replica.isStreaming()){
-     if(!b.outage){b.outage={index:b.index,atSeconds:elapsed,started:Date.now()};b.reconnectUntil=Date.now()+20000;}
+     if(!b.outage){const detectedAt=Date.now(),started=b.socketEvents?.filter(e=>e.kind==='close').at(-1)?.at??detectedAt;b.outage={index:b.index,atSeconds:elapsed,started,detectedAt};b.reconnectUntil=started+20000;}
      if(Date.now()>=b.reconnectUntil)throw Error('resident socket did not recover within 20 seconds');
     }else if(b.outage){
      run.recoveries.push({...b.outage,durationMs:Date.now()-b.outage.started});b.outage=null;b.reconnectUntil=0;
@@ -221,7 +221,7 @@ if(stage==='prepare'){
    if(!reconnected&&elapsed>120){reconnected=true;const b=bots[3];b.reconnectUntil=Date.now()+20000;b.sockets.at(-1)?.terminate();run.forcedGuestDisconnect=true;}
    if(elapsed>=nextLog){nextLog=elapsed+60;
     const row={seconds:Math.floor(elapsed),clock:bots[0].packet?.clinical.shift?.elapsedSeconds,closed:bots[0].packet?.clinical.shift?.patients?.filter(p=>p.closed).length,
-     bots:bots.map(b=>({index:b.index,cursor:b.cursor,orders:b.orders,acks:b.acks,transport:b.replica.transportDiagnostics(),streaming:b.replica.isStreaming()}))};
+     bots:bots.map(b=>({index:b.index,cursor:b.cursor,orders:b.orders,acks:b.acks,transport:b.replica.transportDiagnostics(),streaming:b.replica.isStreaming(),wsBytes:b.wsBytes}))};
     run.timeline.push(row);console.log('ATRIA_LIVE_PROGRESS '+JSON.stringify(row));
     await writeFile(path.join(directory,'live-report.json'),JSON.stringify(run,null,2),{mode:0o600});
    }
@@ -238,7 +238,7 @@ if(stage==='prepare'){
   run.clinicalInputToAckMs={n:ordered.length,p50:q(.5),p95:q(.95),p99:q(.99)};run.realSeconds=(performance.now()-started)/1000;run.passed=true;state.resident.finished=true;await save();
   console.log('ATRIA_LIVE_GUARD '+JSON.stringify({passed:true,roomId,realSeconds:(performance.now()-started)/1000,latency:run.clinicalInputToAckMs,claims:bots[0].packet.claims?.length}));
  }catch(e){run.passed=false;run.error={message:e.message,code:e.code,status:e.status};run.errors=errors;
-  run.failureTransport=bots.map(b=>({index:b.index,streaming:b.replica?.isStreaming(),transport:b.replica?.transportDiagnostics(),socketEvents:b.socketEvents??[]}));
+  run.failureTransport=bots.map(b=>({index:b.index,streaming:b.replica?.isStreaming(),transport:b.replica?.transportDiagnostics(),wsBytes:b.wsBytes,socketEvents:b.socketEvents??[]}));
   console.error('ATRIA_LIVE_FAIL '+JSON.stringify({...run.error,transport:run.failureTransport}));throw e;}
  finally{await writeFile(path.join(directory,'live-report.json'),JSON.stringify(run,null,2),{mode:0o600});await dispose(bots);}
 }else if(stage==='verify-completed'){
@@ -323,8 +323,21 @@ if(stage==='prepare'){
  assert([403,409].includes(stale.status),'the previous authenticated device must lose clinical authority');
  const resumed=await api(device,'/api/clinical',{action:'sync',roomId,clientKey:device.key,expectedActorId:device.account.actorId});
  assert.equal(resumed.status,200);assert(resumed.body.clinical.shift.ended);assert.equal(resumed.body.roomTransport,'room-websocket');
+ const authorized=await api(device,'/api/clinical',{action:'socket',roomId,clientKey:device.key,expectedActorId:device.account.actorId});
+ assert.equal(authorized.status,200);
+ const {WebSocket}=createRequire(import.meta.url)(process.env.ATRIA_WS_MODULE||'ws');
+ async function connectTicket(){return new Promise((resolve,reject)=>{
+  const ws=new WebSocket(authorized.body.socket.url,{origin,agent:socketAgent});
+  const timer=setTimeout(()=>{ws.terminate();reject(Error('authorized socket verification timed out'));},20000);
+  const done=value=>{clearTimeout(timer);resolve(value);try{ws.close(1000);}catch{}};
+  ws.once('message',data=>{try{const frame=JSON.parse(data);assert.equal(frame.kind,'state');assert(createGuardViewReceiver(roomId).accept(frame).clinical.shift.ended);done({stateReceived:true});}catch(error){clearTimeout(timer);ws.terminate();reject(error);}});
+  ws.once('unexpected-response',(_,response)=>{response.resume();done({status:response.statusCode});});
+  ws.once('error',error=>{clearTimeout(timer);reject(Object.assign(Error('socket verification failed'),{code:error.code}));});
+ });}
+ const newSocket=await connectTicket();assert(newSocket.stateReceived,'the replacement device must receive the recovered native guard over its real socket');
+ const reusedTicket=await connectTicket();assert.equal(reusedTicket.status,403,'a used socket capability must not open another connection');
  (state.retiredDevices??=[]).push(old);state.bots[3]=device;delete state.recoveryDevice;state.resident.controlRecovered=true;await save();
- const report={realProviders:true,sameAccount:true,newDeviceAuthorized:true,oldDeviceStatus:stale.status,nativeGuardPreserved:true,passed:true};
+ const report={realProviders:true,sameAccount:true,newDeviceAuthorized:true,oldDeviceStatus:stale.status,newSocketStateReceived:newSocket.stateReceived,replayedTicketStatus:reusedTicket.status,nativeGuardPreserved:true,passed:true};
  await writeFile(path.join(directory,'controller-report.json'),JSON.stringify(report,null,2),{mode:0o600});
  console.log('ATRIA_LIVE_CONTROLLER '+JSON.stringify(report));
 }else if(stage==='finish'||stage==='abort-completed'){

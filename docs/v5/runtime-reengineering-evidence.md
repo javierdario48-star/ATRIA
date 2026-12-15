@@ -73,9 +73,17 @@ se conservan por navegador, contexto y anfitrión. Chromium cumplió en los grup
 1–4 de esta ejecución; WebKit continúa fuera del presupuesto. No se atribuye la
 variación entre runners a una mejora visual que no se hizo.
 
-Los tres destinos están preparados desde la misma fuente; el
-[estado operativo](resident-live-deployment.md) y la
-[puerta de proveedores reales](../../qa/evidence/resident-live-8315d2f.json)
-registran admisión residente en cero y aprobación explícita pendiente tras el
-rechazo automático de su activación general. No se presenta el piloto anterior
-como aceptación de la guardia real corregida.
+La [guardia real corregida](../../qa/evidence/resident-live-d06e81e.json) completó
+1.440 segundos nativos con cuatro deltas terminales, seis cierres y 24 recibos.
+Se verificaron reenvío de 24 comandos sin efectos/XP nuevos, cambio de
+controlador, ticket de un solo uso, recuperación tras despliegue y liberación
+de las cuentas QA. La admisión se activó por autorización expresa durante
+58 segundos y volvió a cero antes de terminar. El
+[registro operativo](resident-live-deployment.md) distingue las sesiones
+interrumpidas y los SHA con fuentes de producción idénticas.
+
+La [investigación específica de WebKit](webkit-runtime-evidence.md) conserva
+mediciones de callbacks y copias exactas de la presentación sin motor ni
+transporte, seguidas de ablaciones de filtros sólo en copias. El juego no
+cambió su CSS ni calidad visual. WebKit y los dispositivos físicos permanecen
+fuera de una declaración de estabilidad definitiva.

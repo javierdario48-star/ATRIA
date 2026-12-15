@@ -6408,14 +6408,2857 @@
           ]
         }
       ]
+    },
+    {
+      "variant": "integral",
+      "players": 3,
+      "browser": "webkit",
+      "hostIndex": 0,
+      "seconds": 12,
+      "sourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "stages": [
+        {
+          "label": "lobby",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 106,
+                "p95": 131,
+                "p99": 137
+              },
+              "fps": 9.324971117346099,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 226,
+                  "totalMs": 144.00000000001637,
+                  "maxMs": 10
+                },
+                "layout.rect": {
+                  "calls": 904,
+                  "totalMs": 1.999999999996362,
+                  "maxMs": 1
+                },
+                "canvas.drawImage": {
+                  "calls": 3501,
+                  "totalMs": 14,
+                  "maxMs": 1.000000000003638
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 452,
+                  "totalMs": 1.000000000003638,
+                  "maxMs": 1.000000000003638
+                },
+                "canvas.fill": {
+                  "calls": 674,
+                  "totalMs": 0.999999999996362,
+                  "maxMs": 0.999999999996362
+                },
+                "canvas.stroke": {
+                  "calls": 337,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 674,
+                  "totalMs": 12.999999999998181,
+                  "maxMs": 1.000000000001819
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 242,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 432,
+                    "y": 1231.6981132075473
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 244,
+                  "lastDrawAt": 27837,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 1
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 25.49260770975057,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 103,
+                "p95": 123,
+                "p99": 129
+              },
+              "fps": 9.734367266127702,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 236,
+                  "totalMs": 170.0000000000182,
+                  "maxMs": 22
+                },
+                "layout.rect": {
+                  "calls": 944,
+                  "totalMs": 0.999999999998181,
+                  "maxMs": 0.999999999998181
+                },
+                "canvas.drawImage": {
+                  "calls": 3065,
+                  "totalMs": 12.999999999990905,
+                  "maxMs": 1.000000000001819
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 472,
+                  "totalMs": 2,
+                  "maxMs": 1
+                },
+                "canvas.fill": {
+                  "calls": 702,
+                  "totalMs": 4.000000000001819,
+                  "maxMs": 2
+                },
+                "canvas.stroke": {
+                  "calls": 351,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fillText": {
+                  "calls": 702,
+                  "totalMs": 12.000000000009095,
+                  "maxMs": 1.000000000003638
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 200,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 496,
+                    "y": 1231.6981132075473
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 202,
+                  "lastDrawAt": 23546,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 1
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 20.81378684807256,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 143,
+                "p95": 176,
+                "p99": 1888
+              },
+              "fps": 5.875933853773189,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 140,
+                  "totalMs": 93.00000000001091,
+                  "maxMs": 4
+                },
+                "layout.rect": {
+                  "calls": 770,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.drawImage": {
+                  "calls": 1820,
+                  "totalMs": 8.000000000001819,
+                  "maxMs": 1.000000000001819
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 280,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 420,
+                  "totalMs": 1.000000000001819,
+                  "maxMs": 1.000000000001819
+                },
+                "canvas.stroke": {
+                  "calls": 210,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 420,
+                  "totalMs": 3,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 87,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 255,
+                  "camera": {
+                    "x": 592.023453921894,
+                    "y": 1260.4159752184976
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 406.671875
+                  },
+                  "images": 23,
+                  "draws": 89,
+                  "lastDrawAt": 19368,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 0
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 14.384761904761906,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 112,
+            "bytes": 177338,
+            "clinical": 0
+          }
+        },
+        {
+          "label": "guard-idle",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 178,
+                "p95": 229,
+                "p99": 431
+              },
+              "fps": 5.4238985313751735,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 130,
+                  "totalMs": 555.0000000000582,
+                  "maxMs": 27
+                },
+                "layout.rect": {
+                  "calls": 650,
+                  "totalMs": 72.9999999999709,
+                  "maxMs": 6
+                },
+                "canvas.drawImage": {
+                  "calls": 2157,
+                  "totalMs": 35,
+                  "maxMs": 9
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 260,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 810,
+                  "totalMs": 4,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 225,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 472,
+                  "totalMs": 22.999999999985448,
+                  "maxMs": 7.999999999985448
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 476,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 478,
+                  "lastDrawAt": 80697,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 43,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 11,
+                    "ambient": 3
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 44.77097505668934,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 188,
+                "p95": 244,
+                "p99": 495
+              },
+              "fps": 5.1835130841902854,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 124,
+                  "totalMs": 559.9999999999709,
+                  "maxMs": 28
+                },
+                "layout.rect": {
+                  "calls": 620,
+                  "totalMs": 79.00000000000728,
+                  "maxMs": 6.000000000014552
+                },
+                "canvas.drawImage": {
+                  "calls": 2056,
+                  "totalMs": 49.999999999992724,
+                  "maxMs": 12
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 248,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 771,
+                  "totalMs": 5,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 213,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 447,
+                  "totalMs": 6.000000000014552,
+                  "maxMs": 3
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 498,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 500,
+                  "lastDrawAt": 76428,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 41,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 7,
+                    "ambient": 3
+                  },
+                  "activeNodes": 5,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 40.22566893424037,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 475,
+                "p95": 659,
+                "p99": 1234
+              },
+              "fps": 1.9561149855417588,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 46,
+                  "totalMs": 224.99999999997817,
+                  "maxMs": 29
+                },
+                "layout.rect": {
+                  "calls": 299,
+                  "totalMs": 36.000000000029104,
+                  "maxMs": 10
+                },
+                "canvas.drawImage": {
+                  "calls": 765,
+                  "totalMs": 14.999999999985448,
+                  "maxMs": 4.999999999992724
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 92,
+                  "totalMs": 2,
+                  "maxMs": 2
+                },
+                "canvas.fill": {
+                  "calls": 283,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 76,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 145,
+                  "totalMs": 6.00000000003638,
+                  "maxMs": 1.000000000014552
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 285,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 234,
+                  "camera": {
+                    "x": 144.2526828188959,
+                    "y": 420.3562340966921
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 368.671875
+                  },
+                  "images": 23,
+                  "draws": 287,
+                  "lastDrawAt": 72205,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 33,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 7,
+                    "ambient": 3
+                  },
+                  "activeNodes": 6,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 35.64843537414966,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 0,
+            "bytes": 54101,
+            "clinical": 0
+          }
+        },
+        {
+          "label": "nursing-and-keyboard",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 120,
+                "p95": 142,
+                "p99": 145
+              },
+              "fps": 8.483117755753401,
+              "inputMs": {
+                "p50": 47,
+                "p95": 132.99999999998545,
+                "p99": 132.99999999998545,
+                "n": 13
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 215,
+                  "totalMs": 266.9999999998836,
+                  "maxMs": 13
+                },
+                "layout.rect": {
+                  "calls": 1010,
+                  "totalMs": 20.999999999985448,
+                  "maxMs": 5
+                },
+                "canvas.drawImage": {
+                  "calls": 3345,
+                  "totalMs": 13.000000000014552,
+                  "maxMs": 1.000000000014552
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 404,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 1300,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 391,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 775,
+                  "totalMs": 5,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 604,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 606,
+                  "lastDrawAt": 96811,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 62,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 17,
+                    "ambient": 4
+                  },
+                  "activeNodes": 6,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 44.77097505668934,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 122,
+                "p95": 154,
+                "p99": 169
+              },
+              "fps": 8.164625510289094,
+              "inputMs": {
+                "p50": 50.00000000001455,
+                "p95": 170.00000000001455,
+                "p99": 170.00000000001455,
+                "n": 13
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 209,
+                  "totalMs": 265.99999999995634,
+                  "maxMs": 12
+                },
+                "layout.rect": {
+                  "calls": 980,
+                  "totalMs": 17,
+                  "maxMs": 6
+                },
+                "canvas.drawImage": {
+                  "calls": 3246,
+                  "totalMs": 9.999999999985448,
+                  "maxMs": 2.000000000014552
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 392,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 1256,
+                  "totalMs": 1.000000000014552,
+                  "maxMs": 1.000000000014552
+                },
+                "canvas.stroke": {
+                  "calls": 374,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 743,
+                  "totalMs": 9.999999999970896,
+                  "maxMs": 3
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 622,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 624,
+                  "lastDrawAt": 92596,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 60,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 13,
+                    "ambient": 4
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 40.22566893424037,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 266,
+                "p95": 386,
+                "p99": 702
+              },
+              "fps": 3.60556766728157,
+              "inputMs": {
+                "p50": 292,
+                "p95": 428,
+                "p99": 428,
+                "n": 14
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 100,
+                  "totalMs": 209,
+                  "maxMs": 22
+                },
+                "layout.rect": {
+                  "calls": 559,
+                  "totalMs": 6.999999999985448,
+                  "maxMs": 2
+                },
+                "canvas.drawImage": {
+                  "calls": 1423,
+                  "totalMs": 7.999999999985448,
+                  "maxMs": 1
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 172,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 525,
+                  "totalMs": 3,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 138,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 276,
+                  "totalMs": 3,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 340,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 234,
+                  "camera": {
+                    "x": 144.2526828188959,
+                    "y": 420.3562340966921
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 368.671875
+                  },
+                  "images": 23,
+                  "draws": 342,
+                  "lastDrawAt": 88375,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 51,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 13,
+                    "ambient": 3
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 35.64843537414966,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "acd0663a-f1c6-45a0-ae3b-5bbc5194f13a",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 3,
+            "bytes": 78598,
+            "clinical": 3
+          }
+        }
+      ],
+      "clinicalInputToTranscriptMs": [
+        716.5269399999961,
+        832.5046940000029,
+        1039.3414950000006
+      ],
+      "passed": true,
+      "uniqueHemogram": true,
+      "traffic": {
+        "requests": 426,
+        "bytes": 1668307,
+        "clinical": 25
+      },
+      "performanceAcceptance": {
+        "inputLocalP95AtMost50ms": false,
+        "atLeast30fps": false,
+        "noRecurrentLongTasks": null
+      },
+      "performanceAccepted": false,
+      "jobId": 152870283540
+    },
+    {
+      "variant": "integral",
+      "players": 3,
+      "browser": "webkit",
+      "hostIndex": 2,
+      "seconds": 12,
+      "sourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+      "physicalDevice": false,
+      "networkThrottle": false,
+      "localProviderSimulation": true,
+      "stages": [
+        {
+          "label": "lobby",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 103,
+                "p95": 129,
+                "p99": 132
+              },
+              "fps": 9.713533091866973,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 236,
+                  "totalMs": 174.99999999995816,
+                  "maxMs": 17
+                },
+                "layout.rect": {
+                  "calls": 944,
+                  "totalMs": 4.000000000001819,
+                  "maxMs": 1.000000000001819
+                },
+                "canvas.drawImage": {
+                  "calls": 3657,
+                  "totalMs": 28.999999999978172,
+                  "maxMs": 2
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 472,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 706,
+                  "totalMs": 3,
+                  "maxMs": 1.000000000003638
+                },
+                "canvas.stroke": {
+                  "calls": 353,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fillText": {
+                  "calls": 706,
+                  "totalMs": 5,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 240,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 432,
+                    "y": 1231.6981132075473
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 242,
+                  "lastDrawAt": 24422,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 1
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 22.276643990929706,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 103,
+                "p95": 127,
+                "p99": 131
+              },
+              "fps": 9.652668921706129,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 234,
+                  "totalMs": 135.00000000001637,
+                  "maxMs": 8
+                },
+                "layout.rect": {
+                  "calls": 936,
+                  "totalMs": 0.999999999998181,
+                  "maxMs": 0.999999999998181
+                },
+                "canvas.drawImage": {
+                  "calls": 3040,
+                  "totalMs": 12.000000000003638,
+                  "maxMs": 1.000000000001819
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 468,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fill": {
+                  "calls": 698,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.stroke": {
+                  "calls": 349,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fillText": {
+                  "calls": 698,
+                  "totalMs": 10.000000000001819,
+                  "maxMs": 1.000000000003638
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 183,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 496,
+                    "y": 1231.6981132075473
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 185,
+                  "lastDrawAt": 21704,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 0
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 18.6659410430839,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 146,
+                "p95": 180,
+                "p99": 414
+              },
+              "fps": 6.716480564184368,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 160,
+                  "totalMs": 126.9999999999909,
+                  "maxMs": 9.00000000000091
+                },
+                "layout.rect": {
+                  "calls": 880,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.drawImage": {
+                  "calls": 2080,
+                  "totalMs": 20.00000000000091,
+                  "maxMs": 5
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 320,
+                  "totalMs": 0.9999999999990905,
+                  "maxMs": 0.9999999999990905
+                },
+                "canvas.fill": {
+                  "calls": 480,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.stroke": {
+                  "calls": 240,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fillText": {
+                  "calls": 480,
+                  "totalMs": 9,
+                  "maxMs": 1.000000000001819
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 95,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 255,
+                  "camera": {
+                    "x": 592.023453921894,
+                    "y": 1260.4159752184976
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 406.671875
+                  },
+                  "images": 23,
+                  "draws": 97,
+                  "lastDrawAt": 17467,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 0,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 0,
+                    "effects": 3,
+                    "ambient": 0
+                  },
+                  "activeNodes": 0,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "new",
+                    "track": "new",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 1,
+                      "classic": 0
+                    },
+                    "position": 13.534331065759636,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 1,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 2,
+                "cooperative": {
+                  "roomId": null,
+                  "authority": false,
+                  "replica": false,
+                  "durable": false,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 116,
+            "bytes": 182324,
+            "clinical": 0
+          }
+        },
+        {
+          "label": "guard-idle",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 182,
+                "p95": 207,
+                "p99": 218
+              },
+              "fps": 5.537841919785199,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 132,
+                  "totalMs": 502.00000000001455,
+                  "maxMs": 34
+                },
+                "layout.rect": {
+                  "calls": 660,
+                  "totalMs": 78.99999999994179,
+                  "maxMs": 13
+                },
+                "canvas.drawImage": {
+                  "calls": 2182,
+                  "totalMs": 26.999999999985448,
+                  "maxMs": 4
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 264,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 822,
+                  "totalMs": 4.999999999970896,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 228,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 454,
+                  "totalMs": 5.999999999985448,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 592,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 594,
+                  "lastDrawAt": 79076,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 40,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 7,
+                    "ambient": 3
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 46.29478458049887,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 176,
+                "p95": 202,
+                "p99": 203
+              },
+              "fps": 5.655355954757153,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 136,
+                  "totalMs": 486.00000000004366,
+                  "maxMs": 25
+                },
+                "layout.rect": {
+                  "calls": 680,
+                  "totalMs": 95.00000000004366,
+                  "maxMs": 8
+                },
+                "canvas.drawImage": {
+                  "calls": 2254,
+                  "totalMs": 24.000000000021828,
+                  "maxMs": 5
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 272,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 846,
+                  "totalMs": 3,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 234,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 466,
+                  "totalMs": 5.999999999985448,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 549,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 551,
+                  "lastDrawAt": 76480,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 41,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 7,
+                    "ambient": 3
+                  },
+                  "activeNodes": 7,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 42.6724716553288,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 444,
+                "p95": 581,
+                "p99": 849
+              },
+              "fps": 2.1620686673008738,
+              "inputMs": {
+                "p50": null,
+                "p95": null,
+                "p99": null,
+                "n": 0
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 50,
+                  "totalMs": 218.00000000001455,
+                  "maxMs": 18
+                },
+                "layout.rect": {
+                  "calls": 325,
+                  "totalMs": 30,
+                  "maxMs": 6
+                },
+                "canvas.drawImage": {
+                  "calls": 831,
+                  "totalMs": 10.000000000014552,
+                  "maxMs": 4
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 100,
+                  "totalMs": 1,
+                  "maxMs": 1
+                },
+                "canvas.fill": {
+                  "calls": 309,
+                  "totalMs": 2.000000000007276,
+                  "maxMs": 1.000000000007276
+                },
+                "canvas.stroke": {
+                  "calls": 84,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 159,
+                  "totalMs": 4,
+                  "maxMs": 2.000000000007276
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 237,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 234,
+                  "camera": {
+                    "x": 144.2526828188959,
+                    "y": 420.3562340966921
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 368.671875
+                  },
+                  "images": 23,
+                  "draws": 239,
+                  "lastDrawAt": 71931,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 33,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 3,
+                    "effects": 11,
+                    "ambient": 3
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 37.90657596371882,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 0,
+            "bytes": 48650,
+            "clinical": 0
+          }
+        },
+        {
+          "label": "nursing-and-keyboard",
+          "rows": [
+            {
+              "frameMs": {
+                "p50": 124,
+                "p95": 157,
+                "p99": 171
+              },
+              "fps": 8.081488340769425,
+              "inputMs": {
+                "p50": 30,
+                "p95": 109,
+                "p99": 109,
+                "n": 13
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 205,
+                  "totalMs": 305,
+                  "maxMs": 18
+                },
+                "layout.rect": {
+                  "calls": 960,
+                  "totalMs": 12.000000000014552,
+                  "maxMs": 3
+                },
+                "canvas.drawImage": {
+                  "calls": 3168,
+                  "totalMs": 19.000000000014552,
+                  "maxMs": 4
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 384,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 1228,
+                  "totalMs": 6,
+                  "maxMs": 2
+                },
+                "canvas.stroke": {
+                  "calls": 364,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 723,
+                  "totalMs": 8,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 715,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 717,
+                  "lastDrawAt": 95231,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 60,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 13,
+                    "ambient": 4
+                  },
+                  "activeNodes": 5,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 46.29478458049887,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 120,
+                "p95": 160,
+                "p99": 183
+              },
+              "fps": 8.142916493560449,
+              "inputMs": {
+                "p50": 34,
+                "p95": 55,
+                "p99": 55,
+                "n": 13
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 209,
+                  "totalMs": 299.0000000000291,
+                  "maxMs": 15
+                },
+                "layout.rect": {
+                  "calls": 980,
+                  "totalMs": 15,
+                  "maxMs": 2.000000000014552
+                },
+                "canvas.drawImage": {
+                  "calls": 3236,
+                  "totalMs": 14.000000000014552,
+                  "maxMs": 6
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 392,
+                  "totalMs": 2,
+                  "maxMs": 1
+                },
+                "canvas.fill": {
+                  "calls": 1252,
+                  "totalMs": 1.999999999985448,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 370,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 735,
+                  "totalMs": 12.999999999970896,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 673,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 1280,
+                  "height": 960,
+                  "scale": 1.38,
+                  "dpr": 1,
+                  "anchorX": 640,
+                  "anchorY": 480,
+                  "camera": {
+                    "x": 144,
+                    "y": 420.22641509433964
+                  },
+                  "playableBounds": null,
+                  "images": 23,
+                  "draws": 675,
+                  "lastDrawAt": 92676,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": false
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 60,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 13,
+                    "ambient": 3
+                  },
+                  "activeNodes": 4,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 42.6724716553288,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            },
+            {
+              "frameMs": {
+                "p50": 260,
+                "p95": 352,
+                "p99": 645
+              },
+              "fps": 3.7518759379689843,
+              "inputMs": {
+                "p50": 236,
+                "p95": 273,
+                "p99": 273,
+                "n": 14
+              },
+              "longTasks": {
+                "supported": false,
+                "count": null,
+                "maxMs": null
+              },
+              "operations": {
+                "raf.callback": {
+                  "calls": 104,
+                  "totalMs": 208.99999999995634,
+                  "maxMs": 21
+                },
+                "layout.rect": {
+                  "calls": 585,
+                  "totalMs": 18.999999999970896,
+                  "maxMs": 4.999999999985448
+                },
+                "canvas.drawImage": {
+                  "calls": 1485,
+                  "totalMs": 7.000000000014552,
+                  "maxMs": 2
+                },
+                "canvas.createRadialGradient": {
+                  "calls": 180,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fill": {
+                  "calls": 547,
+                  "totalMs": 4.999999999985448,
+                  "maxMs": 1
+                },
+                "canvas.stroke": {
+                  "calls": 142,
+                  "totalMs": 0,
+                  "maxMs": 0
+                },
+                "canvas.fillText": {
+                  "calls": 284,
+                  "totalMs": 4,
+                  "maxMs": 1
+                }
+              },
+              "heapBytes": null,
+              "diagnostics": {
+                "destroyed": false,
+                "raf": 1,
+                "listeners": 88,
+                "timers": 0,
+                "frames": 294,
+                "frameErrors": {
+                  "count": 0,
+                  "last": null
+                },
+                "renderer": {
+                  "width": 393,
+                  "height": 727,
+                  "scale": 0.7660169491525424,
+                  "dpr": 2,
+                  "anchorX": 196.5,
+                  "anchorY": 234,
+                  "camera": {
+                    "x": 144.2526828188959,
+                    "y": 420.3562340966921
+                  },
+                  "playableBounds": {
+                    "top": 69.4375,
+                    "bottom": 368.671875
+                  },
+                  "images": 23,
+                  "draws": 296,
+                  "lastDrawAt": 88404,
+                  "contextLost": false,
+                  "contextLosses": 0,
+                  "restorations": 0,
+                  "recoveries": 0,
+                  "failures": 0,
+                  "lastError": null,
+                  "listeners": 10
+                },
+                "keyboard": {
+                  "open": true
+                },
+                "audio": {
+                  "version": 2,
+                  "enabled": true,
+                  "volume": 0.74,
+                  "channels": {
+                    "music": true,
+                    "monitor": true,
+                    "speech": true,
+                    "effects": true,
+                    "ambient": true
+                  },
+                  "track": "guardia",
+                  "lobbyTrack": "new",
+                  "guardTrack": "classic",
+                  "musicVolume": 0.8,
+                  "effectsVolume": 1,
+                  "contextState": "running",
+                  "counters": {
+                    "music": 52,
+                    "monitor": 0,
+                    "alarm": 0,
+                    "speech": 10,
+                    "effects": 17,
+                    "ambient": 3
+                  },
+                  "activeNodes": 5,
+                  "monitorHR": null,
+                  "music": {
+                    "requested": "classic",
+                    "track": "classic",
+                    "status": "ready",
+                    "error": null,
+                    "paused": false,
+                    "level": 0.8,
+                    "targetLevel": 0.8,
+                    "mix": {
+                      "new": 0,
+                      "classic": 1
+                    },
+                    "position": 37.90657596371882,
+                    "duration": 164.4,
+                    "starts": 1,
+                    "sourceCount": 0,
+                    "transitionRemaining": 0
+                  },
+                  "clickStatus": "ready"
+                },
+                "generation": 1,
+                "cooperative": {
+                  "roomId": "a0319de7-0245-4e79-b2b9-95f2be567fff",
+                  "authority": false,
+                  "replica": true,
+                  "durable": true,
+                  "connections": []
+                }
+              },
+              "cpu": null
+            }
+          ],
+          "traffic": {
+            "requests": 3,
+            "bytes": 67365,
+            "clinical": 3
+          }
+        }
+      ],
+      "clinicalInputToTranscriptMs": [
+        825.3033240000077,
+        899.9747889999999,
+        891.1329689999984
+      ],
+      "passed": true,
+      "uniqueHemogram": true,
+      "traffic": {
+        "requests": 424,
+        "bytes": 1656578,
+        "clinical": 22
+      },
+      "performanceAcceptance": {
+        "inputLocalP95AtMost50ms": false,
+        "atLeast30fps": false,
+        "noRecurrentLongTasks": null
+      },
+      "performanceAccepted": false,
+      "jobId": 152870283540
     }
   ],
-  "collectionComplete": false,
+  "collectionComplete": true,
   "notes": [
     "Headless Chromium/WebKit on Ubuntu 24.04; four contexts share a runner; Pixel is emulated.",
     "Functional success is separate from input/frame performance acceptance.",
     "Visual and input production owners are unchanged from 3aa09fc; variation between runs is not attributed to the two server corrections.",
     "Browser traffic counters do not include all outbound WebSocket bytes; use the native payload report for the total-traffic comparison.",
     "Unsupported Long Tasks data remains null."
-  ]
+  ],
+  "retriedOnlyInfrastructureJob": 152870283540
 }

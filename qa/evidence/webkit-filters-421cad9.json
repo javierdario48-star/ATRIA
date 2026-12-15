@@ -1,0 +1,488 @@
+{
+  "sourceSha": "421cad908bc60b28075e8d0df033d3b891162e5e",
+  "productionModified": false,
+  "physicalDevice": false,
+  "networkThrottle": false,
+  "localProviderSimulation": true,
+  "mode": "copy-filters",
+  "platform": "linux",
+  "cpus": 4,
+  "browser": "webkit",
+  "seconds": 8,
+  "profiles": [
+    {
+      "name": "desktop",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "copy-original",
+          "fps": 18.460770861918423,
+          "frameMs": {
+            "n": 148,
+            "p50": 46,
+            "p95": 52,
+            "p99": 343,
+            "total": 8017
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "copy-without-backdrop",
+          "fps": 34.49137715571107,
+          "frameMs": {
+            "n": 276,
+            "p50": 29,
+            "p95": 33,
+            "p99": 34,
+            "total": 8002
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "copy-without-filter",
+          "fps": 43.02818658019458,
+          "frameMs": {
+            "n": 345,
+            "p50": 23,
+            "p95": 25,
+            "p99": 28,
+            "total": 8017.999999999996
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "copy-without-shadows",
+          "fps": 23.47359220876515,
+          "frameMs": {
+            "n": 188,
+            "p50": 43,
+            "p95": 45,
+            "p99": 53,
+            "total": 8008.999999999996
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "copy-without-masks",
+          "fps": 21.614192903548236,
+          "frameMs": {
+            "n": 173,
+            "p50": 46,
+            "p95": 48,
+            "p99": 50,
+            "total": 8003.999999999996
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        },
+        {
+          "label": "copy-original-restored",
+          "fps": 21.70929507174049,
+          "frameMs": {
+            "n": 174,
+            "p50": 46,
+            "p95": 48,
+            "p99": 50,
+            "total": 8015
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "pixel5-emulated",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "copy-original",
+          "fps": 8.299269168834385,
+          "frameMs": {
+            "n": 67,
+            "p50": 108,
+            "p95": 176,
+            "p99": 348,
+            "total": 8073
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "copy-without-backdrop",
+          "fps": 14.927229754944644,
+          "frameMs": {
+            "n": 120,
+            "p50": 67,
+            "p95": 72,
+            "p99": 73,
+            "total": 8039
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "copy-without-filter",
+          "fps": 19.070173251900794,
+          "frameMs": {
+            "n": 153,
+            "p50": 51,
+            "p95": 54,
+            "p99": 55,
+            "total": 8022.999999999996
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "copy-without-shadows",
+          "fps": 9.987515605493133,
+          "frameMs": {
+            "n": 80,
+            "p50": 101,
+            "p95": 105,
+            "p99": 123,
+            "total": 8010
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "copy-without-masks",
+          "fps": 9.156149467953476,
+          "frameMs": {
+            "n": 74,
+            "p50": 107,
+            "p95": 109,
+            "p99": 316,
+            "total": 8082
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        },
+        {
+          "label": "copy-original-restored",
+          "fps": 9.326038298930614,
+          "frameMs": {
+            "n": 75,
+            "p50": 107,
+            "p95": 110,
+            "p99": 113,
+            "total": 8042
+          },
+          "applicationCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "allCallbackMs": {
+            "n": 0,
+            "p50": null,
+            "p95": null,
+            "p99": null,
+            "total": 0
+          },
+          "canvas": {},
+          "layout": {},
+          "mutations": null,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49666726661"
+}

@@ -3,7 +3,7 @@
 -- accounts or copy checkpoints, credentials or clinical content into artifacts.
 with guard as (
  select room_id, state->'runtime' as runtime, state->'authority' as authority,
-        revision
+        revision, pg_column_size(state) as checkpoint_bytes
  from public.atria_clinical_guards where room_id='__QA_ROOM_ID__'
 ), sessions as (
  select runtime->'session' as s from guard
@@ -26,6 +26,8 @@ with guard as (
 )
 select jsonb_build_object(
  'authority',(select authority from guard),
+ 'checkpointBytes',(select checkpoint_bytes from guard),
+ 'databaseBytes',pg_database_size(current_database()),
  'nativeSeconds',(select runtime#>'{shift,elapsedSeconds}' from guard),
  'patients',(select count(*) from sessions),
  'closedPatients',(select count(*) from sessions where s#>>'{patient,caseEnded}'='true'),
