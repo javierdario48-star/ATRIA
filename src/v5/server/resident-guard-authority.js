@@ -44,7 +44,7 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
   record=next;etag=nextEtag;onCommit(next);return next;
  }
  return Object.freeze({
-  bootstrap(input){return ordered(async()=>{
+  bootstrap(input,{admit:reserve=admit}={}){return ordered(async()=>{
    if(input.roomId!==roomId||input.actorId!==input.hostId)throw fail('forbidden','only verified host may create room');
    if(await store.read(roomId))throw fail('exists','clinical guard already exists');
    const created=await createGuardRuntime({...input,content,nowMs:now()});runtimeMetrics.count('runtime.constructions');
@@ -53,7 +53,7 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
      connectionClock:{version:1,contacts:[[input.actorId,state.lastWallMs]]}};
     // Reserve the remote routing fence before the room may publish anything.
     // A crash here is recoverable from that exact admission checkpoint.
-    await admit(initial,input.actorId);
+    await reserve(initial,input.actorId);
     const tag=await store.compareAndSwap(roomId,null,initial);if(!tag)throw fail('exists','clinical guard already exists');
     runtime=created;record=initial;etag=tag;onCommit(record);return view(input.actorId);
    }catch(error){created.dispose();throw error;}

@@ -47,7 +47,7 @@ try{
  const baseBytes=wire(reports[0]);
  const summaries=reports.map(r=>({variant:r.variant,sourceSha:r.sourceSha,wirePayloadBytes:wire(r),responseBytes:r.report.http.responseBytes+(r.stream?.responseBytes??0),
   reduction:1-wire(r)/baseBytes,processCpuMs:r.report.processCpuMs,peakRssKB:r.report.peakRssKB,
-  runtimeConstructions:r.metrics.counts['runtime.constructions'],persistedBytes:r.report.persistence.bytesWritten??null,clinical:r.report.clinical,
+  runtimeConstructions:r.metrics.counts['runtime.constructions'],persistedBytes:r.report.persistence.serializedBytes??null,clinical:r.report.clinical,
   clinicalAcknowledgementMs:r.metrics.timings['client.clinicalAcknowledgement']}));
  for(const r of reports)for(const key of ['completedOrders','closed','claims'])assert.equal(r.report.clinical[key],reports[0].report.clinical[key],'clinical parity '+r.variant+' '+key);
  const result={summaries,trafficReduction90Percent:summaries.at(-1).reduction>=.90,candidateSha:candidate,baselineSha:baseline,players,reports,

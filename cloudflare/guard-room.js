@@ -46,7 +46,7 @@ export class AtriaGuardRoom extends DurableObject {
     return projection?.account??publicAccount(identity.account);
    }
   });
-  this.projection=createRoomProjection({store:this.store,remote:this.remote,backend:this.http.backend,roomId:id,ownerToken:this.ownerToken,authority:()=>this.resident(this.remote)});
+  this.projection=createRoomProjection({store:this.store,remote:this.remote,backend:this.http.backend,roomId:id,ownerToken:this.ownerToken,authority:()=>this.resident()});
  }
  async initialize(id){await this.ready;if(!this.roomId){this.configure(id);await this.ctx.storage.put('atriaRoomId',id);}if(id!==this.roomId)throw fail('forbidden','wrong room');}
  async resolveLane(){
@@ -56,11 +56,13 @@ export class AtriaGuardRoom extends DurableObject {
   this.lane=local||remote?.value.authority?.kind==='room-do'?'resident':remote?'legacy':this.env.ATRIA_RESIDENT_GUARDS_ENABLED==='1'?'resident':'legacy';
   this.store.setMeta('lane',this.lane);return this.lane;
  }
- resident(scoped){
+ resident(){
   if(this.authority)return this.authority;
   this.authority=createResidentGuardAuthority({roomId:this.roomId,store:this.store,content:clinicalContent,
-   admit:async initial=>{const tag=await scoped.reserveResident(initial,this.ownerToken);if(!tag)throw fail('exists','clinical guard already exists');},
-   restore:async()=>{const saved=await this.remote.readResident(this.roomId,this.ownerToken);return saved?.value.authority?.kind==='room-do'?saved.value:null;},
+   // Admission is supplied by the authenticated bootstrap, never captured
+   // from whichever observer first caused this room object to be constructed.
+   admit:async()=>{throw fail('forbidden','verified room admission required');},
+   restore:async()=>{if(!await this.remote.read(this.roomId))return null;const saved=await this.remote.readResident(this.roomId,this.ownerToken);return saved?.value.authority?.kind==='room-do'?saved.value:null;},
    onCommit:()=>{this.ctx.waitUntil(this.schedule());}});
   return this.authority;
  }
@@ -82,17 +84,21 @@ export class AtriaGuardRoom extends DurableObject {
  async dispatch(identity,scoped,op,input){
   if(await this.resolveLane()==='legacy')return createDurableGuardAuthority({store:scoped,content:clinicalContent,pauseWhenDisconnected:true})[op](input);
   if(!identity)throw fail('forbidden','verified account required');
-  const authority=this.resident(scoped);
+  const authority=this.resident();
   if(op!=='bootstrap')await this.grant(identity);
   const control=this.store.getMeta('controller:'+identity.actorId);
-  const result=await authority[op]({...input,...(control?{beforeCommit:()=>this.assertController({actorId:identity.actorId,sessionId:identity.sessionId,generation:control.generation,until:Infinity})}:{})});
+  const admission=op==='bootstrap'?{admit:async initial=>{
+   const tag=await scoped.reserveResident(initial,this.ownerToken);
+   if(!tag)throw fail('exists','clinical guard already exists');
+  }}:undefined;
+  const result=await authority[op]({...input,...(control?{beforeCommit:()=>this.assertController({actorId:identity.actorId,sessionId:identity.sessionId,generation:control.generation,until:Infinity})}:{})},admission);
   if(op==='bootstrap')await this.grant(identity);
   return result;
  }
  async ticket(identity,body,origin){
   if(await this.resolveLane()==='legacy')return {transport:'legacy-http',socket:null};
   if(body.expectedActorId&&body.expectedActorId!==identity.actorId)throw fail('fenced','account changed');
-  await this.grant(identity);await this.resident(this.remote).observe({roomId:this.roomId,actorId:identity.actorId});
+  await this.grant(identity);await this.resident().observe({roomId:this.roomId,actorId:identity.actorId});
   const own=new URL(this.origin).origin;
   if(origin!==own&&!bridgeOrigins(this.env).includes(origin))throw fail('forbidden','socket origin not allowed');
   const token=randomUUID()+randomUUID(),expires=Date.now()+30000;
@@ -111,7 +117,7 @@ export class AtriaGuardRoom extends DurableObject {
   while(previous.length>=2){const old=previous.shift();this.forgetSocket(old);old.close(1008,'A newer connection resumed this doctor');}
   const pair=new WebSocketPair(),[client,server]=Object.values(pair);
   this.ctx.acceptWebSocket(server);server.serializeAttachment(entry.attachment);
-  const view=await this.resident(this.remote).transact({roomId:this.roomId,actorId:entry.attachment.actorId,commands:[]});
+  const view=await this.resident().transact({roomId:this.roomId,actorId:entry.attachment.actorId,commands:[]});
   this.sendView(server,view);await this.schedule();
   return new Response(null,{status:101,webSocket:client});
  }
@@ -133,7 +139,7 @@ export class AtriaGuardRoom extends DurableObject {
  async publishSpatial(metadata,spatial){
   for(const socket of this.ctx.getWebSockets())try{
    const actor=socket.deserializeAttachment();this.assertController(actor);const prior=this.lastViews.get(socket),stream=this.streams.get(socket);
-   if(!prior||!stream){this.sendView(socket,await this.resident(this.remote).observe({roomId:this.roomId,actorId:actor.actorId}));continue;}
+   if(!prior||!stream){this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}));continue;}
    const next={...prior,epoch:metadata.epoch,spatial};this.lastViews.set(socket,next);socket.send(JSON.stringify(stream.encode(next,null,'spatial')));
   }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
  }
@@ -141,7 +147,7 @@ export class AtriaGuardRoom extends DurableObject {
   for(const socket of this.ctx.getWebSockets()){
    if(socket===except)continue;
    try{const actor=socket.deserializeAttachment();this.assertController(actor);
-    this.sendView(socket,await this.resident(this.remote).observe({roomId:this.roomId,actorId:actor.actorId}));
+    this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}));
    }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
   }
  }
@@ -153,7 +159,7 @@ export class AtriaGuardRoom extends DurableObject {
    const m=parseGuardRequest(raw,this.roomId),at=Date.now(),rate=actor.rate??{at,n:0};requestId=m.id;
    actor.rate=at-rate.at>=1000?{at,n:1}:{at:rate.at,n:rate.n+1};if(actor.rate.n>32)throw fail('busy','room input quota exceeded');socket.serializeAttachment(actor);
    if(m.action==='ping'){
-    await this.resident(this.remote).contact(actor.actorId);await this.schedule();
+    await this.resident().contact(actor.actorId);await this.schedule();
     socket.send(JSON.stringify({v:1,kind:'pong',roomId:this.roomId,requestId:m.id}));return;
    }
    if(m.action==='renew'){
@@ -178,13 +184,13 @@ export class AtriaGuardRoom extends DurableObject {
      if(Object.keys(log.receipts).length>=4096)throw fail('busy','ward speech capacity reached');
      log.receipts[key]=text;log.messages.push({roomId:this.roomId,userId:actor.actorId,id,text,sequence:++log.sequence});log.messages=log.messages.slice(-90);this.store.setMeta('ward-speech',log);
     }
-    this.sendView(socket,await this.resident(this.remote).observe({roomId:this.roomId,actorId:actor.actorId}),m.id);await this.publish(socket);return;
+    this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}),m.id);await this.publish(socket);return;
    }
    const input={roomId:this.roomId,actorId:actor.actorId,...m.body,actorProfile:actor.profile};
    // Actor/room/profile are bound by the server after reading untrusted body.
    input.roomId=this.roomId;input.actorId=actor.actorId;input.actorProfile=actor.profile;input.beforeCommit=()=>this.assertController(actor);
-   const result=m.action==='observe'?await this.resident(this.remote).observe({...input,targetPatientUid:m.body.targetPatientUid??null}):
-    await this.resident(this.remote).transact(input);
+   const result=m.action==='observe'?await this.resident().observe({...input,targetPatientUid:m.body.targetPatientUid??null}):
+    await this.resident().transact(input);
    this.sendView(socket,result,m.id);await this.publish(socket);await this.schedule();
   }catch(error){
    if(error.code==='forbidden'){socket.close(1008,'Guard authentication required');this.streams.delete(socket);return;}
@@ -207,7 +213,7 @@ export class AtriaGuardRoom extends DurableObject {
  async alarm(){
   await this.ready;if(!this.roomId)return;
   if(await this.resolveLane()!=='resident')return;
-  const authority=this.resident(this.remote);
+  const authority=this.resident();
   await authority.checkpoint();const state=authority.inspect();
   if(state.active&&state.running){await authority.tick();const metadata=authority.publicationRead(),plan=this.publication.plan(metadata);
    if(plan.clinical)await this.publish();else if(plan.spatial)await this.publishSpatial(metadata,plan.value);

@@ -1,0 +1,42 @@
+# Runtime residente: evidencia y límites de la candidata
+
+## Comparación reproducible ya completada
+
+Base: `826ffa2e6740cacbe53f2d414e5eba295e328081`. Candidata medida: `1e46aa23bf6f220089fa237115f74e6ebbc6442f`. [Actions y artefactos](https://github.com/javierdario48-star/ATRIA/actions/runs/49489858282), [resultados conservados](../../qa/evidence/runtime-comparison-1e46aa2.json), reproducción: `qa/v5/runtime-comparison.mjs`.
+
+Las cuatro etapas usan el mismo guion y guardia nativa de 1.440 segundos virtuales, sin reducir la velocidad de red. Cada comparación corre secuencialmente en un runner. La etapa de cliente incluye las proyecciones compartidas optimizadas. La base sólo recibe instrumentación en un worktree aislado. No equivale a 24 minutos físicos, una captura de paquetes ni facturación de proveedores.
+
+| Jugadores | Payload basal, bytes | Payload integral, bytes | Reducción HTTP + WS, ambas direcciones |
+| --- | ---: | ---: | ---: |
+| 1 | 24.908.598 | 2.295.147 | 90,79 % |
+| 2 | 49.582.805 | 4.649.772 | 90,62 % |
+| 3 | 73.314.597 | 7.046.263 | 90,39 % |
+| 4 | 99.180.161 | 9.525.463 | 90,40 % |
+
+| Cuatro jugadores | Base | Cliente y proyecciones | Residente con HTTP | Integral |
+| --- | ---: | ---: | ---: | ---: |
+| Construcciones nativas | 1.716 | 1.716 | 1 | 1 |
+| CPU del proceso, ms | 70.194 | 56.443 | 42.266 | 43.441 |
+| Pico RSS, KiB | 407.960 | 340.576 | 366.172 | 369.320 |
+| Bytes serializados en persistencia | 496.029.527 | 496.029.527 | 713.202.914 | 14.259.658 |
+| Confirmación clínica p50, ms | 70,76 | 67,73 | 39,85 | 35,83 |
+| Confirmación clínica p95, ms | 374,76 | 352,24 | 195,06 | 367,42 |
+| Confirmación clínica p99, ms | 523,58 | 523,15 | 278,78 | 396,86 |
+
+La CPU incluye bots y servidor. Los percentiles clínicos miden envío a acuse en el fixture, no latencia de teclado. El diario escribe con más frecuencia que CAS; la reducción de bytes no significa reducción del número de escrituras. Los resultados clínicos son iguales en las cuatro etapas: seis pacientes cerrados, 18 estudios completados y 24 recibos de cierre con cuatro participantes. Los fixtures de transporte no acreditan XP real.
+
+## Integridad y defecto de admisión corregido
+
+La regresión de `06cabe8` pasó 3.435/3.435. Sus pruebas separadas de PostgreSQL WASM verificaron reserva única, rechazo de escritores antiguos, permisos del controlador, reintento de proyección y denegación a roles públicos. Workerd real verificó SQLite, hibernación forzada, ticket de un solo uso, origen y una orden repetida sin duplicación. Son pruebas de ese SHA, no certificación implícita de revisiones posteriores.
+
+El navegador descubrió una carrera que el recorrido secuencial no ejercitaba: un invitado podía consultar una guardia antes de su creación y construir el objeto con su propia autorización de reserva. El anfitrión heredaba esa autorización y fallaba con 403. `resident()` ahora carece de identidad; el bootstrap ordenado recibe la reserva de su propia petición autenticada. La reproducción `room-workerd-cooperative.mjs` adelanta expresamente la consulta del invitado: falló antes de la corrección y pasó después. El propietario clínico y el intérprete no cambian.
+
+La matriz de [aceptación residente](https://github.com/javierdario48-star/ATRIA/actions/workflows/atria-resident-runtime.yml) conserva resultados y capturas por SHA, cantidad de jugadores, navegador y anfitrión. Incluye guardias completas competitivas y cooperativas. La [puerta nativa de diez casos](https://github.com/javierdario48-star/ATRIA/actions/workflows/atria-r10u-ten-native.yml) sigue separada.
+
+## Puertas que impiden declararla estable
+
+La jugabilidad y el presupuesto de ejecución se registran por separado. En la matriz anterior, WebKit funcionó en algunos recorridos pero incumplió 30 FPS y entrada p95 de 50 ms: con cuatro contextos compartiendo runner se midieron aproximadamente 1–6 FPS. Incluso su lobby quedó por debajo del objetivo. No atribuir esa diferencia a una red lenta ni certificar iOS/Android físicos con estos datos. La nueva instrumentación distingue CPU de operaciones Canvas y lecturas de layout; no mide por sí sola el trabajo asíncrono del compositor. WebKit no expone Long Tasks: un dato ausente se registra como tal, nunca como cero bloqueos.
+
+La aplicación de la migración Supabase quedó cancelada; la lectura posterior confirmó que no existe. Su fuente y las pruebas están conservadas y no se reaplica automáticamente. La bandera `ATRIA_RESIDENT_GUARDS_ENABLED` permanece en cero. Faltan aceptación contra Supabase real, configuración del puente privado Vercel–Cloudflare, medición de cuotas reales de Cloudflare y verificación física. Un preview READY o un fixture de ledger no suple esas puertas.
+
+HTML, Worker y Vercel comparten fuente. La candidata no se promociona como estable mientras esas limitaciones sigan abiertas. Las guardias existentes conservan su autoridad CAS; no hay migración automática ni dos escritores para una misma partida.

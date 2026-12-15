@@ -1,0 +1,1904 @@
+{
+  "baselineSha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+  "candidateSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+  "workflow": "https://github.com/javierdario48-star/ATRIA/actions/runs/49489858282",
+  "clock": "virtual 1440s, native 1/60 steps",
+  "billingMeasured": false,
+  "physicalDevices": false,
+  "networkThrottle": false,
+  "players": [
+    {
+      "players": 1,
+      "trafficReduction": 0.9078572386932415,
+      "variants": [
+        {
+          "variant": "baseline",
+          "sourceSha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+          "wirePayloadBytes": 24908598,
+          "responseBytes": 24072198,
+          "reduction": 0,
+          "processCpuMs": 51629.715,
+          "peakRssKB": 312252,
+          "runtimeConstructions": 649,
+          "persistedBytes": 238344523,
+          "clinical": {
+            "orders": 12,
+            "completedOrders": 12,
+            "closed": 6,
+            "claims": 6,
+            "botOrders": [
+              6
+            ],
+            "botAcks": [
+              102
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 102,
+            "totalMs": 9086.249952000004,
+            "p50": 87.09570299999905,
+            "p95": 122.4487980000049,
+            "p99": 136.27402599999914,
+            "maxMs": 166.29146600000013,
+            "sampleSize": 102
+          },
+          "persistence": {
+            "reads": 1369,
+            "attempts": 720,
+            "writes": 720,
+            "conflicts": 0,
+            "serializedBytes": 238344523
+          },
+          "http": {
+            "total": 749,
+            "byPath": {
+              "/api/account/register": 1,
+              "/api/lobby-sync": 97,
+              "/api/lobby": 1,
+              "/api/me": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 642,
+              "/api/clinical:observe": 6
+            },
+            "status": {
+              "200": 749
+            },
+            "requestBytes": 836400,
+            "responseBytes": 24072198
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 649
+            },
+            "timings": {
+              "authority.reconstruct": {
+                "count": 649,
+                "totalMs": 5340.434247999939,
+                "p50": 8.020238000000973,
+                "p95": 13.656913999999233,
+                "p99": 16.387611000005563,
+                "maxMs": 209.236628,
+                "sampleSize": 649
+              },
+              "authority.checkpoint": {
+                "count": 611,
+                "totalMs": 4771.7640449999435,
+                "p50": 8.466886000001978,
+                "p95": 13.058075000000827,
+                "p99": 16.138576999997895,
+                "maxMs": 20.881048999995983,
+                "sampleSize": 611
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 102,
+                "totalMs": 9086.249952000004,
+                "p50": 87.09570299999905,
+                "p95": 122.4487980000049,
+                "p99": 136.27402599999914,
+                "maxMs": 166.29146600000013,
+                "sampleSize": 102
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "client-and-shared-projections",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 24908598,
+          "responseBytes": 24072198,
+          "reduction": 0,
+          "processCpuMs": 43573.088,
+          "peakRssKB": 308840,
+          "runtimeConstructions": 649,
+          "persistedBytes": 238344523,
+          "clinical": {
+            "orders": 12,
+            "completedOrders": 12,
+            "closed": 6,
+            "claims": 6,
+            "botOrders": [
+              6
+            ],
+            "botAcks": [
+              102
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 102,
+            "totalMs": 8421.772228000007,
+            "p50": 79.32722699999977,
+            "p95": 116.19777500000055,
+            "p99": 156.6818619999999,
+            "maxMs": 177.95050300000003,
+            "sampleSize": 102
+          },
+          "persistence": {
+            "reads": 1369,
+            "attempts": 720,
+            "writes": 720,
+            "conflicts": 0,
+            "serializedBytes": 238344523
+          },
+          "http": {
+            "total": 749,
+            "byPath": {
+              "/api/account/register": 1,
+              "/api/lobby-sync": 97,
+              "/api/lobby": 1,
+              "/api/me": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 642,
+              "/api/clinical:observe": 6
+            },
+            "status": {
+              "200": 749
+            },
+            "requestBytes": 836400,
+            "responseBytes": 24072198
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 649
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1269,
+                "totalMs": 209.03201900002443,
+                "p50": 0.1197519999996075,
+                "p95": 0.26747900000009395,
+                "p99": 1.4541680000002088,
+                "maxMs": 2.397393999999622,
+                "sampleSize": 1269
+              },
+              "authority.reconstruct": {
+                "count": 649,
+                "totalMs": 5131.9429950000085,
+                "p50": 7.053353999999672,
+                "p95": 12.907955999999103,
+                "p99": 15.013606000000436,
+                "maxMs": 232.363478,
+                "sampleSize": 649
+              },
+              "world.snapshot": {
+                "count": 611,
+                "totalMs": 185.3973019999985,
+                "p50": 0.2221239999998943,
+                "p95": 0.9775410000002012,
+                "p99": 1.714733000000706,
+                "maxMs": 2.5350600000019767,
+                "sampleSize": 611
+              },
+              "authority.checkpoint": {
+                "count": 611,
+                "totalMs": 4992.738416000028,
+                "p50": 8.774710000001505,
+                "p95": 13.773288000003959,
+                "p99": 15.257795999998052,
+                "maxMs": 18.861942000003182,
+                "sampleSize": 611
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 102,
+                "totalMs": 8421.772228000007,
+                "p50": 79.32722699999977,
+                "p95": 116.19777500000055,
+                "p99": 156.6818619999999,
+                "maxMs": 177.95050300000003,
+                "sampleSize": 102
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "resident-http",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 25176550,
+          "responseBytes": 24340150,
+          "reduction": -0.010757409951374974,
+          "processCpuMs": 33341.338,
+          "peakRssKB": 263660,
+          "runtimeConstructions": 1,
+          "persistedBytes": 216899099,
+          "clinical": {
+            "orders": 12,
+            "completedOrders": 12,
+            "closed": 6,
+            "claims": 6,
+            "botOrders": [
+              6
+            ],
+            "botAcks": [
+              102
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 102,
+            "totalMs": 6290.910340000002,
+            "p50": 59.791856999999936,
+            "p95": 87.85278100000141,
+            "p99": 103.66945200000009,
+            "maxMs": 168.82369500000004,
+            "sampleSize": 102
+          },
+          "persistence": {
+            "reads": 3,
+            "attempts": 643,
+            "writes": 643,
+            "conflicts": 0,
+            "serializedBytes": 216899099
+          },
+          "http": {
+            "total": 749,
+            "byPath": {
+              "/api/account/register": 1,
+              "/api/lobby-sync": 97,
+              "/api/lobby": 1,
+              "/api/me": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 642,
+              "/api/clinical:observe": 6
+            },
+            "status": {
+              "200": 749
+            },
+            "requestBytes": 836400,
+            "responseBytes": 24340150
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 653,
+                "totalMs": 102.87679899998056,
+                "p50": 0.1191209999997227,
+                "p95": 0.2784590000001117,
+                "p99": 0.9351120000028459,
+                "maxMs": 2.039678000001004,
+                "sampleSize": 653
+              },
+              "world.snapshot": {
+                "count": 643,
+                "totalMs": 170.57216799999435,
+                "p50": 0.22537999999985914,
+                "p95": 0.44946600000002945,
+                "p99": 1.050427000001946,
+                "maxMs": 2.1648219999988214,
+                "sampleSize": 643
+              },
+              "authority.view": {
+                "count": 649,
+                "totalMs": 3174.228879999982,
+                "p50": 4.790039999999863,
+                "p95": 7.023267999997188,
+                "p99": 8.33149499999854,
+                "maxMs": 11.182776999998168,
+                "sampleSize": 649
+              },
+              "authority.checkpoint": {
+                "count": 642,
+                "totalMs": 5057.0332200000075,
+                "p50": 7.431898999999248,
+                "p95": 13.238953000000038,
+                "p99": 14.965338000001793,
+                "maxMs": 20.999173000000155,
+                "sampleSize": 642
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 102,
+                "totalMs": 6290.910340000002,
+                "p50": 59.791856999999936,
+                "p95": 87.85278100000141,
+                "p99": 103.66945200000009,
+                "maxMs": 168.82369500000004,
+                "sampleSize": 102
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "integral",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 2295147,
+          "responseBytes": 2239806,
+          "reduction": 0.9078572386932415,
+          "processCpuMs": 43491.921,
+          "peakRssKB": 223460,
+          "runtimeConstructions": 1,
+          "persistedBytes": 12975723,
+          "clinical": {
+            "orders": 12,
+            "completedOrders": 12,
+            "closed": 6,
+            "claims": 6,
+            "botOrders": [
+              6
+            ],
+            "botAcks": [
+              102
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 102,
+            "totalMs": 2670.080790000023,
+            "p50": 22.48886599999969,
+            "p95": 58.96184400000038,
+            "p99": 112.14435800000138,
+            "maxMs": 115.00291700000525,
+            "sampleSize": 102
+          },
+          "persistence": {
+            "reads": 3,
+            "attempts": 1551,
+            "writes": 1551,
+            "conflicts": 0,
+            "serializedBytes": 12975723
+          },
+          "http": {
+            "total": 39,
+            "byPath": {
+              "/api/account/register": 1,
+              "/api/lobby-sync": 2,
+              "/api/lobby": 1,
+              "/api/me": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:socket": 32,
+              "/api/clinical:sync": 1
+            },
+            "status": {
+              "200": 39
+            },
+            "requestBytes": 8416,
+            "responseBytes": 129814
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1472,
+                "totalMs": 253.9360910001161,
+                "p50": 0.11837000000014086,
+                "p95": 0.198118999999906,
+                "p99": 1.8607150000025285,
+                "maxMs": 9.708798999999999,
+                "sampleSize": 1472
+              },
+              "world.snapshot": {
+                "count": 1551,
+                "totalMs": 418.9561089999712,
+                "p50": 0.21864699999969162,
+                "p95": 0.3388709999999264,
+                "p99": 1.9726829999999609,
+                "maxMs": 9.844661999999516,
+                "sampleSize": 1551
+              },
+              "authority.view": {
+                "count": 592,
+                "totalMs": 2841.317592999999,
+                "p50": 4.6324359999998705,
+                "p95": 6.9366769999978715,
+                "p99": 8.594594000001962,
+                "maxMs": 9.498917999999321,
+                "sampleSize": 592
+              },
+              "authority.checkpoint": {
+                "count": 1550,
+                "totalMs": 12045.462576000024,
+                "p50": 8.030682999997225,
+                "p95": 12.611993999998958,
+                "p99": 14.548230999993393,
+                "maxMs": 18.830282999999326,
+                "sampleSize": 1550
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 102,
+                "totalMs": 2670.080790000023,
+                "p50": 22.48886599999969,
+                "p95": 58.96184400000038,
+                "p99": 112.14435800000138,
+                "maxMs": 115.00291700000525,
+                "sampleSize": 102
+              }
+            }
+          },
+          "stream": {
+            "requests": 289,
+            "frames": 1348,
+            "requestBytes": 46925,
+            "responseBytes": 2109992,
+            "clients": [
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "players": 2,
+      "trafficReduction": 0.9062220864672743,
+      "variants": [
+        {
+          "variant": "baseline",
+          "sourceSha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+          "wirePayloadBytes": 49582805,
+          "responseBytes": 48175065,
+          "reduction": 0,
+          "processCpuMs": 66946.984,
+          "peakRssKB": 361848,
+          "runtimeConstructions": 1020,
+          "persistedBytes": 322188028,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 12,
+            "botOrders": [
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 117,
+            "totalMs": 12293.066497999991,
+            "p50": 92.99952200000189,
+            "p95": 238.31853099999717,
+            "p99": 317.6087849999967,
+            "maxMs": 398.3723570000002,
+            "sampleSize": 117
+          },
+          "persistence": {
+            "reads": 1883,
+            "attempts": 863,
+            "writes": 863,
+            "conflicts": 0,
+            "serializedBytes": 322188028
+          },
+          "http": {
+            "total": 1567,
+            "byPath": {
+              "/api/account/register": 2,
+              "/api/lobby-sync": 391,
+              "/api/lobby": 2,
+              "/api/me": 2,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1007,
+              "/api/clinical:observe": 12,
+              "/api/rooms/:id/messages": 148
+            },
+            "status": {
+              "200": 1566,
+              "201": 1
+            },
+            "requestBytes": 1407740,
+            "responseBytes": 48175065
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1020
+            },
+            "timings": {
+              "authority.reconstruct": {
+                "count": 1020,
+                "totalMs": 8280.584009000086,
+                "p50": 7.6958749999994325,
+                "p95": 14.212353000002622,
+                "p99": 16.677247999999963,
+                "maxMs": 183.92513900000006,
+                "sampleSize": 1020
+              },
+              "authority.checkpoint": {
+                "count": 731,
+                "totalMs": 5725.726496999983,
+                "p50": 8.220892999997886,
+                "p95": 13.654518000003009,
+                "p99": 16.518459999999322,
+                "maxMs": 22.515093000001798,
+                "sampleSize": 731
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 117,
+                "totalMs": 12293.066497999991,
+                "p50": 92.99952200000189,
+                "p95": 238.31853099999717,
+                "p99": 317.6087849999967,
+                "maxMs": 398.3723570000002,
+                "sampleSize": 117
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "client-and-shared-projections",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 49582805,
+          "responseBytes": 48175065,
+          "reduction": 0,
+          "processCpuMs": 52906.58,
+          "peakRssKB": 329236,
+          "runtimeConstructions": 1020,
+          "persistedBytes": 322188028,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 12,
+            "botOrders": [
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 117,
+            "totalMs": 10293.708912999995,
+            "p50": 84.39537699999892,
+            "p95": 145.94971699999996,
+            "p99": 204.98741599999994,
+            "maxMs": 281.402430999995,
+            "sampleSize": 117
+          },
+          "persistence": {
+            "reads": 1883,
+            "attempts": 863,
+            "writes": 863,
+            "conflicts": 0,
+            "serializedBytes": 322188028
+          },
+          "http": {
+            "total": 1567,
+            "byPath": {
+              "/api/account/register": 2,
+              "/api/lobby-sync": 391,
+              "/api/lobby": 2,
+              "/api/me": 2,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1007,
+              "/api/clinical:observe": 12,
+              "/api/rooms/:id/messages": 148
+            },
+            "status": {
+              "200": 1566,
+              "201": 1
+            },
+            "requestBytes": 1407740,
+            "responseBytes": 48175065
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1020
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1760,
+                "totalMs": 322.0461879999209,
+                "p50": 0.1348309999993944,
+                "p95": 0.2118399999999383,
+                "p99": 1.4914459999999963,
+                "maxMs": 5.037913000000117,
+                "sampleSize": 1760
+              },
+              "authority.reconstruct": {
+                "count": 1020,
+                "totalMs": 7682.635666000003,
+                "p50": 6.886109000002762,
+                "p95": 12.76831200000015,
+                "p99": 15.078075999997964,
+                "maxMs": 191.073664,
+                "sampleSize": 1020
+              },
+              "world.snapshot": {
+                "count": 731,
+                "totalMs": 254.08949199995118,
+                "p50": 0.23697099999844795,
+                "p95": 1.0804379999999583,
+                "p99": 2.9124269999992975,
+                "maxMs": 5.1631430000052205,
+                "sampleSize": 731
+              },
+              "authority.checkpoint": {
+                "count": 731,
+                "totalMs": 5856.081388000035,
+                "p50": 8.259649999999965,
+                "p95": 13.75202100000024,
+                "p99": 15.484710999997333,
+                "maxMs": 19.26510199999757,
+                "sampleSize": 731
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 117,
+                "totalMs": 10293.708912999995,
+                "p50": 84.39537699999892,
+                "p95": 145.94971699999996,
+                "p99": 204.98741599999994,
+                "maxMs": 281.402430999995,
+                "sampleSize": 117
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "resident-http",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 49818120,
+          "responseBytes": 48413274,
+          "reduction": -0.004745899309246404,
+          "processCpuMs": 39720.785,
+          "peakRssKB": 331692,
+          "runtimeConstructions": 1,
+          "persistedBytes": 378470402,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 12,
+            "botOrders": [
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 117,
+            "totalMs": 6581.514067000039,
+            "p50": 50.8877739999989,
+            "p95": 93.26152999999977,
+            "p99": 144.8796880000009,
+            "maxMs": 148.38070000000153,
+            "sampleSize": 117
+          },
+          "persistence": {
+            "reads": 4,
+            "attempts": 1005,
+            "writes": 1005,
+            "conflicts": 0,
+            "serializedBytes": 378470402
+          },
+          "http": {
+            "total": 1570,
+            "byPath": {
+              "/api/account/register": 2,
+              "/api/lobby-sync": 391,
+              "/api/lobby": 2,
+              "/api/me": 2,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1004,
+              "/api/clinical:observe": 12,
+              "/api/rooms/:id/messages": 154
+            },
+            "status": {
+              "200": 1569,
+              "201": 1
+            },
+            "requestBytes": 1404846,
+            "responseBytes": 48413274
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1015,
+                "totalMs": 142.4491449999789,
+                "p50": 0.12687599999935628,
+                "p95": 0.18357399999968038,
+                "p99": 0.2604989999999816,
+                "maxMs": 2.1162229999972624,
+                "sampleSize": 1015
+              },
+              "world.snapshot": {
+                "count": 1005,
+                "totalMs": 254.52023399994903,
+                "p50": 0.2359229999992749,
+                "p95": 0.3318299999955343,
+                "p99": 0.49517199999991135,
+                "maxMs": 2.258039000000281,
+                "sampleSize": 1005
+              },
+              "authority.view": {
+                "count": 1017,
+                "totalMs": 4965.509026999987,
+                "p50": 4.8584999999984575,
+                "p95": 7.5488509999995586,
+                "p99": 9.409691000000748,
+                "maxMs": 17.06688000000213,
+                "sampleSize": 1017
+              },
+              "authority.checkpoint": {
+                "count": 1004,
+                "totalMs": 7599.790551999956,
+                "p50": 7.2399010000008275,
+                "p95": 12.963607999998203,
+                "p99": 15.119602999999188,
+                "maxMs": 22.015975000002072,
+                "sampleSize": 1004
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 117,
+                "totalMs": 6581.514067000039,
+                "p50": 50.8877739999989,
+                "p95": 93.26152999999977,
+                "p99": 144.8796880000009,
+                "maxMs": 148.38070000000153,
+                "sampleSize": 117
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "integral",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 4649772,
+          "responseBytes": 4549976,
+          "reduction": 0.9062220864672743,
+          "processCpuMs": 47238.896,
+          "peakRssKB": 307472,
+          "runtimeConstructions": 1,
+          "persistedBytes": 13626966,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 12,
+            "botOrders": [
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 117,
+            "totalMs": 6069.156379999995,
+            "p50": 33.6055520000009,
+            "p95": 175.88518699999986,
+            "p99": 248.66307300000335,
+            "maxMs": 248.72188499999902,
+            "sampleSize": 117
+          },
+          "persistence": {
+            "reads": 4,
+            "attempts": 1575,
+            "writes": 1575,
+            "conflicts": 0,
+            "serializedBytes": 13626966
+          },
+          "http": {
+            "total": 82,
+            "byPath": {
+              "/api/account/register": 2,
+              "/api/lobby-sync": 7,
+              "/api/lobby": 2,
+              "/api/me": 2,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 1,
+              "/api/clinical:start": 1,
+              "/api/clinical:socket": 64,
+              "/api/clinical:sync": 2
+            },
+            "status": {
+              "200": 81,
+              "201": 1
+            },
+            "requestBytes": 17845,
+            "responseBytes": 257375
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1478,
+                "totalMs": 287.6080179999856,
+                "p50": 0.13596299999699113,
+                "p95": 0.21134000000165543,
+                "p99": 1.0990900000000465,
+                "maxMs": 24.575770999999804,
+                "sampleSize": 1478
+              },
+              "world.snapshot": {
+                "count": 1575,
+                "totalMs": 460.30156199996475,
+                "p50": 0.23517500000161817,
+                "p95": 0.3553640000000087,
+                "p99": 1.2208540000000312,
+                "maxMs": 24.720973999999842,
+                "sampleSize": 1575
+              },
+              "authority.view": {
+                "count": 1253,
+                "totalMs": 5931.838674000011,
+                "p50": 4.664471000000049,
+                "p95": 7.208243999997649,
+                "p99": 8.23529000000417,
+                "maxMs": 11.008301000001666,
+                "sampleSize": 1253
+              },
+              "authority.checkpoint": {
+                "count": 1574,
+                "totalMs": 12024.77100200006,
+                "p50": 7.4111140000004525,
+                "p95": 12.818543000001227,
+                "p99": 15.16360700000223,
+                "maxMs": 30.528227999999217,
+                "sampleSize": 1574
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 117,
+                "totalMs": 6069.156379999995,
+                "p50": 33.6055520000009,
+                "p95": 175.88518699999986,
+                "p99": 248.66307300000335,
+                "maxMs": 248.72188499999902,
+                "sampleSize": 117
+              }
+            }
+          },
+          "stream": {
+            "requests": 492,
+            "frames": 2756,
+            "requestBytes": 81951,
+            "responseBytes": 4292601,
+            "clients": [
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "players": 3,
+      "trafficReduction": 0.9038900397965769,
+      "variants": [
+        {
+          "variant": "baseline",
+          "sourceSha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+          "wirePayloadBytes": 73314597,
+          "responseBytes": 71402506,
+          "reduction": 0,
+          "processCpuMs": 57905.87,
+          "peakRssKB": 371148,
+          "runtimeConstructions": 1368,
+          "persistedBytes": 405332162,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 18,
+            "botOrders": [
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 129,
+            "totalMs": 12400.461729000013,
+            "p50": 68.8888509999997,
+            "p95": 286.6963040000046,
+            "p99": 401.0226859999966,
+            "maxMs": 408.40196699999797,
+            "sampleSize": 129
+          },
+          "persistence": {
+            "reads": 2390,
+            "attempts": 1022,
+            "writes": 1022,
+            "conflicts": 0,
+            "serializedBytes": 405332162
+          },
+          "http": {
+            "total": 2230,
+            "byPath": {
+              "/api/account/register": 3,
+              "/api/lobby-sync": 684,
+              "/api/lobby": 3,
+              "/api/me": 3,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 2,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1349,
+              "/api/clinical:observe": 18,
+              "/api/rooms/:id/messages": 166
+            },
+            "status": {
+              "200": 2229,
+              "201": 1
+            },
+            "requestBytes": 1912091,
+            "responseBytes": 71402506
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1368
+            },
+            "timings": {
+              "authority.reconstruct": {
+                "count": 1368,
+                "totalMs": 8273.984748999965,
+                "p50": 5.820787000000564,
+                "p95": 10.804856999999174,
+                "p99": 12.392180999999255,
+                "maxMs": 134.22039800000005,
+                "sampleSize": 1368
+              },
+              "authority.checkpoint": {
+                "count": 870,
+                "totalMs": 5183.90879499999,
+                "p50": 6.1631820000002335,
+                "p95": 10.944909999998345,
+                "p99": 11.81486600000062,
+                "maxMs": 18.505434999999125,
+                "sampleSize": 870
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 129,
+                "totalMs": 12400.461729000013,
+                "p50": 68.8888509999997,
+                "p95": 286.6963040000046,
+                "p99": 401.0226859999966,
+                "maxMs": 408.40196699999797,
+                "sampleSize": 129
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "client-and-shared-projections",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 73314597,
+          "responseBytes": 71402506,
+          "reduction": 0,
+          "processCpuMs": 44472.371,
+          "peakRssKB": 342644,
+          "runtimeConstructions": 1368,
+          "persistedBytes": 405332162,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 18,
+            "botOrders": [
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 129,
+            "totalMs": 9585.197514000007,
+            "p50": 59.50285000000076,
+            "p95": 174.4404999999988,
+            "p99": 272.3874340000002,
+            "maxMs": 275.08138899999904,
+            "sampleSize": 129
+          },
+          "persistence": {
+            "reads": 2390,
+            "attempts": 1022,
+            "writes": 1022,
+            "conflicts": 0,
+            "serializedBytes": 405332162
+          },
+          "http": {
+            "total": 2230,
+            "byPath": {
+              "/api/account/register": 3,
+              "/api/lobby-sync": 684,
+              "/api/lobby": 3,
+              "/api/me": 3,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 2,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1349,
+              "/api/clinical:observe": 18,
+              "/api/rooms/:id/messages": 166
+            },
+            "status": {
+              "200": 2229,
+              "201": 1
+            },
+            "requestBytes": 1912091,
+            "responseBytes": 71402506
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1368
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 2247,
+                "totalMs": 308.34751099994855,
+                "p50": 0.09037999999964086,
+                "p95": 0.1319949999997334,
+                "p99": 1.391382000001613,
+                "maxMs": 7.7490189999989525,
+                "sampleSize": 2048
+              },
+              "authority.reconstruct": {
+                "count": 1368,
+                "totalMs": 7656.970397000016,
+                "p50": 5.129603999999745,
+                "p95": 9.536936000000424,
+                "p99": 11.140972000001057,
+                "maxMs": 137.02810799999997,
+                "sampleSize": 1368
+              },
+              "world.snapshot": {
+                "count": 870,
+                "totalMs": 222.18319699997954,
+                "p50": 0.16634199999680277,
+                "p95": 0.2822230000001582,
+                "p99": 2.5044990000001235,
+                "maxMs": 7.839355000000069,
+                "sampleSize": 870
+              },
+              "authority.checkpoint": {
+                "count": 870,
+                "totalMs": 5244.323691000023,
+                "p50": 6.428153000000748,
+                "p95": 10.380748000003223,
+                "p99": 12.058699999994133,
+                "maxMs": 18.987864999999147,
+                "sampleSize": 870
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 129,
+                "totalMs": 9585.197514000007,
+                "p50": 59.50285000000076,
+                "p95": 174.4404999999988,
+                "p99": 272.3874340000002,
+                "maxMs": 275.08138899999904,
+                "sampleSize": 129
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "resident-http",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 73338667,
+          "responseBytes": 71433140,
+          "reduction": -0.00032831115473497263,
+          "processCpuMs": 34214.964,
+          "peakRssKB": 351480,
+          "runtimeConstructions": 1,
+          "persistedBytes": 537460413,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 18,
+            "botOrders": [
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 129,
+            "totalMs": 6335.0791459999955,
+            "p50": 37.26924999999994,
+            "p95": 124.62598300000002,
+            "p99": 156.4368379999978,
+            "maxMs": 158.8603409999996,
+            "sampleSize": 129
+          },
+          "persistence": {
+            "reads": 5,
+            "attempts": 1344,
+            "writes": 1344,
+            "conflicts": 0,
+            "serializedBytes": 537460413
+          },
+          "http": {
+            "total": 2230,
+            "byPath": {
+              "/api/account/register": 3,
+              "/api/lobby-sync": 684,
+              "/api/lobby": 3,
+              "/api/me": 3,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 2,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1343,
+              "/api/clinical:observe": 18,
+              "/api/rooms/:id/messages": 172
+            },
+            "status": {
+              "200": 2229,
+              "201": 1
+            },
+            "requestBytes": 1905527,
+            "responseBytes": 71433140
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1354,
+                "totalMs": 150.4451319999788,
+                "p50": 0.08970100000078673,
+                "p95": 0.14204800000015894,
+                "p99": 0.21618499999999585,
+                "maxMs": 5.20393900000272,
+                "sampleSize": 1354
+              },
+              "world.snapshot": {
+                "count": 1344,
+                "totalMs": 262.13373699997095,
+                "p50": 0.166957999999795,
+                "p95": 0.2577390000001287,
+                "p99": 0.3811359999999695,
+                "maxMs": 5.292772000000696,
+                "sampleSize": 1344
+              },
+              "authority.view": {
+                "count": 1362,
+                "totalMs": 4818.746847999994,
+                "p50": 3.4957269999977143,
+                "p95": 5.499959000000672,
+                "p99": 6.513483999999153,
+                "maxMs": 7.162205999997241,
+                "sampleSize": 1362
+              },
+              "authority.checkpoint": {
+                "count": 1343,
+                "totalMs": 7701.671153000068,
+                "p50": 5.808509000000413,
+                "p95": 10.03005700000358,
+                "p99": 10.97827000000325,
+                "maxMs": 19.246479999997973,
+                "sampleSize": 1343
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 129,
+                "totalMs": 6335.0791459999955,
+                "p50": 37.26924999999994,
+                "p95": 124.62598300000002,
+                "p99": 156.4368379999978,
+                "maxMs": 158.8603409999996,
+                "sampleSize": 129
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "integral",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 7046263,
+          "responseBytes": 6910141,
+          "reduction": 0.9038900397965769,
+          "processCpuMs": 36571.666,
+          "peakRssKB": 365544,
+          "runtimeConstructions": 1,
+          "persistedBytes": 13932846,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 18,
+            "botOrders": [
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 129,
+            "totalMs": 6564.204910999988,
+            "p50": 28.24436500000047,
+            "p95": 160.41700599999967,
+            "p99": 192.89986900000076,
+            "maxMs": 193.00571599999967,
+            "sampleSize": 129
+          },
+          "persistence": {
+            "reads": 5,
+            "attempts": 1596,
+            "writes": 1596,
+            "conflicts": 0,
+            "serializedBytes": 13932846
+          },
+          "http": {
+            "total": 124,
+            "byPath": {
+              "/api/account/register": 3,
+              "/api/lobby-sync": 12,
+              "/api/lobby": 3,
+              "/api/me": 3,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 2,
+              "/api/clinical:start": 1,
+              "/api/clinical:socket": 96,
+              "/api/clinical:sync": 3
+            },
+            "status": {
+              "200": 123,
+              "201": 1
+            },
+            "requestBytes": 26241,
+            "responseBytes": 384341
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1485,
+                "totalMs": 217.80265499996074,
+                "p50": 0.0856050000002142,
+                "p95": 0.1449680000000626,
+                "p99": 0.3753719999999703,
+                "maxMs": 18.904515999999603,
+                "sampleSize": 1485
+              },
+              "world.snapshot": {
+                "count": 1596,
+                "totalMs": 347.54570099993407,
+                "p50": 0.15859800000180257,
+                "p95": 0.2590629999999692,
+                "p99": 0.6969050000000152,
+                "maxMs": 18.98898300000019,
+                "sampleSize": 1596
+              },
+              "authority.view": {
+                "count": 1957,
+                "totalMs": 6477.818534000042,
+                "p50": 3.3096180000002278,
+                "p95": 4.908911999998963,
+                "p99": 5.907542999997531,
+                "maxMs": 9.461733000000095,
+                "sampleSize": 1957
+              },
+              "authority.checkpoint": {
+                "count": 1595,
+                "totalMs": 8950.841790999979,
+                "p50": 5.375501999999869,
+                "p95": 9.477906000000075,
+                "p99": 11.193862000000081,
+                "maxMs": 21.970847000000504,
+                "sampleSize": 1595
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 129,
+                "totalMs": 6564.204910999988,
+                "p50": 28.24436500000047,
+                "p95": 160.41700599999967,
+                "p99": 192.89986900000076,
+                "maxMs": 193.00571599999967,
+                "sampleSize": 129
+              }
+            }
+          },
+          "stream": {
+            "requests": 692,
+            "frames": 4212,
+            "requestBytes": 109881,
+            "responseBytes": 6525800,
+            "clients": [
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "players": 4,
+      "trafficReduction": 0.9039579800641784,
+      "variants": [
+        {
+          "variant": "baseline",
+          "sourceSha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+          "wirePayloadBytes": 99180161,
+          "responseBytes": 96763756,
+          "reduction": 0,
+          "processCpuMs": 70194.424,
+          "peakRssKB": 407960,
+          "runtimeConstructions": 1716,
+          "persistedBytes": 496029527,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 24,
+            "botOrders": [
+              6,
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 141,
+            "totalMs": 17387.62049599997,
+            "p50": 70.75947099999757,
+            "p95": 374.7613229999988,
+            "p99": 523.5778649999993,
+            "maxMs": 531.3326040000029,
+            "sampleSize": 141
+          },
+          "persistence": {
+            "reads": 2896,
+            "attempts": 1180,
+            "writes": 1180,
+            "conflicts": 0,
+            "serializedBytes": 496029527
+          },
+          "http": {
+            "total": 2893,
+            "byPath": {
+              "/api/account/register": 4,
+              "/api/lobby-sync": 977,
+              "/api/lobby": 4,
+              "/api/me": 4,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 3,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1691,
+              "/api/clinical:observe": 24,
+              "/api/rooms/:id/messages": 184
+            },
+            "status": {
+              "200": 2892,
+              "201": 1
+            },
+            "requestBytes": 2416405,
+            "responseBytes": 96763756
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1716
+            },
+            "timings": {
+              "authority.reconstruct": {
+                "count": 1716,
+                "totalMs": 10812.064065000011,
+                "p50": 6.270919000000504,
+                "p95": 11.94466100000136,
+                "p99": 13.114926999995077,
+                "maxMs": 125.20088599999997,
+                "sampleSize": 1716
+              },
+              "authority.checkpoint": {
+                "count": 1008,
+                "totalMs": 6251.927738999997,
+                "p50": 6.4754700000012235,
+                "p95": 10.795497999999498,
+                "p99": 12.243277000001399,
+                "maxMs": 22.351174000003084,
+                "sampleSize": 1008
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 141,
+                "totalMs": 17387.62049599997,
+                "p50": 70.75947099999757,
+                "p95": 374.7613229999988,
+                "p99": 523.5778649999993,
+                "maxMs": 531.3326040000029,
+                "sampleSize": 141
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "client-and-shared-projections",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 99180161,
+          "responseBytes": 96763756,
+          "reduction": 0,
+          "processCpuMs": 56443.336,
+          "peakRssKB": 340576,
+          "runtimeConstructions": 1716,
+          "persistedBytes": 496029527,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 24,
+            "botOrders": [
+              6,
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 141,
+            "totalMs": 15080.296241000005,
+            "p50": 67.73489400000108,
+            "p95": 352.24323899999945,
+            "p99": 523.1530019999991,
+            "maxMs": 525.913747999999,
+            "sampleSize": 141
+          },
+          "persistence": {
+            "reads": 2896,
+            "attempts": 1180,
+            "writes": 1180,
+            "conflicts": 0,
+            "serializedBytes": 496029527
+          },
+          "http": {
+            "total": 2893,
+            "byPath": {
+              "/api/account/register": 4,
+              "/api/lobby-sync": 977,
+              "/api/lobby": 4,
+              "/api/me": 4,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 3,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1691,
+              "/api/clinical:observe": 24,
+              "/api/rooms/:id/messages": 184
+            },
+            "status": {
+              "200": 2892,
+              "201": 1
+            },
+            "requestBytes": 2416405,
+            "responseBytes": 96763756
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1716
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 2733,
+                "totalMs": 315.52947400008605,
+                "p50": 0.08239000000321539,
+                "p95": 0.14382000000114203,
+                "p99": 0.17520000000513392,
+                "maxMs": 6.212937999999667,
+                "sampleSize": 2048
+              },
+              "authority.reconstruct": {
+                "count": 1716,
+                "totalMs": 10286.092095999913,
+                "p50": 5.6877110000023094,
+                "p95": 11.019115000002785,
+                "p99": 13.718317999999272,
+                "maxMs": 133.257634,
+                "sampleSize": 1716
+              },
+              "world.snapshot": {
+                "count": 1008,
+                "totalMs": 199.77512299996755,
+                "p50": 0.16171799999574432,
+                "p95": 0.2768659999999272,
+                "p99": 0.3984300000000758,
+                "maxMs": 5.71547400000054,
+                "sampleSize": 1008
+              },
+              "authority.checkpoint": {
+                "count": 1008,
+                "totalMs": 6554.857453999914,
+                "p50": 6.414325999998255,
+                "p95": 11.644008999996004,
+                "p99": 14.291143999998894,
+                "maxMs": 17.97965000000113,
+                "sampleSize": 1008
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 141,
+                "totalMs": 15080.296241000005,
+                "p50": 67.73489400000108,
+                "p95": 352.24323899999945,
+                "p99": 523.1530019999991,
+                "maxMs": 525.913747999999,
+                "sampleSize": 141
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "resident-http",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 98964599,
+          "responseBytes": 96558282,
+          "reduction": 0.0021734386980880593,
+          "processCpuMs": 42265.565,
+          "peakRssKB": 366172,
+          "runtimeConstructions": 1,
+          "persistedBytes": 713202914,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 24,
+            "botOrders": [
+              6,
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 141,
+            "totalMs": 9557.667844999982,
+            "p50": 39.84870000000046,
+            "p95": 195.0581510000011,
+            "p99": 278.7751440000029,
+            "maxMs": 281.03078900000037,
+            "sampleSize": 141
+          },
+          "persistence": {
+            "reads": 6,
+            "attempts": 1683,
+            "writes": 1683,
+            "conflicts": 0,
+            "serializedBytes": 713202914
+          },
+          "http": {
+            "total": 2891,
+            "byPath": {
+              "/api/account/register": 4,
+              "/api/lobby-sync": 977,
+              "/api/lobby": 4,
+              "/api/me": 4,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 3,
+              "/api/clinical:start": 1,
+              "/api/clinical:sync": 1682,
+              "/api/clinical:observe": 24,
+              "/api/rooms/:id/messages": 191
+            },
+            "status": {
+              "200": 2890,
+              "201": 1
+            },
+            "requestBytes": 2406317,
+            "responseBytes": 96558282
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1693,
+                "totalMs": 215.91462900005973,
+                "p50": 0.09382799999730196,
+                "p95": 0.18103599999994913,
+                "p99": 0.24695900000006077,
+                "maxMs": 7.79668700000002,
+                "sampleSize": 1693
+              },
+              "world.snapshot": {
+                "count": 1683,
+                "totalMs": 365.72306699998205,
+                "p50": 0.17351500000040687,
+                "p95": 0.3113699999998971,
+                "p99": 0.46822100000008504,
+                "maxMs": 7.9031099999992875,
+                "sampleSize": 1683
+              },
+              "authority.view": {
+                "count": 1707,
+                "totalMs": 6304.926586999991,
+                "p50": 3.5831079999989015,
+                "p95": 5.816068000000087,
+                "p99": 6.522767000002204,
+                "maxMs": 6.99045599999954,
+                "sampleSize": 1707
+              },
+              "authority.checkpoint": {
+                "count": 1682,
+                "totalMs": 10120.982344999946,
+                "p50": 6.146300000000338,
+                "p95": 10.07295900000463,
+                "p99": 11.509825999994064,
+                "maxMs": 20.020645999997214,
+                "sampleSize": 1682
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 141,
+                "totalMs": 9557.667844999982,
+                "p50": 39.84870000000046,
+                "p95": 195.0581510000011,
+                "p99": 278.7751440000029,
+                "maxMs": 281.03078900000037,
+                "sampleSize": 141
+              }
+            }
+          },
+          "stream": null
+        },
+        {
+          "variant": "integral",
+          "sourceSha": "1e46aa23bf6f220089fa237115f74e6ebbc6442f",
+          "wirePayloadBytes": 9525463,
+          "responseBytes": 9355426,
+          "reduction": 0.9039579800641784,
+          "processCpuMs": 43440.644,
+          "peakRssKB": 369320,
+          "runtimeConstructions": 1,
+          "persistedBytes": 14259658,
+          "clinical": {
+            "orders": 18,
+            "completedOrders": 18,
+            "closed": 6,
+            "claims": 24,
+            "botOrders": [
+              6,
+              6,
+              6,
+              6
+            ],
+            "botAcks": [
+              105,
+              12,
+              12,
+              12
+            ]
+          },
+          "clinicalAcknowledgementMs": {
+            "count": 141,
+            "totalMs": 12930.905143000004,
+            "p50": 35.83389399999942,
+            "p95": 367.4208370000015,
+            "p99": 396.855480000002,
+            "maxMs": 397.004194000001,
+            "sampleSize": 141
+          },
+          "persistence": {
+            "reads": 6,
+            "attempts": 1617,
+            "writes": 1617,
+            "conflicts": 0,
+            "serializedBytes": 14259658
+          },
+          "http": {
+            "total": 158,
+            "byPath": {
+              "/api/account/register": 4,
+              "/api/lobby-sync": 10,
+              "/api/lobby": 4,
+              "/api/me": 4,
+              "/api/rooms": 1,
+              "/api/rooms/:id": 3,
+              "/api/clinical:start": 1,
+              "/api/clinical:socket": 128,
+              "/api/clinical:sync": 3
+            },
+            "status": {
+              "200": 157,
+              "201": 1
+            },
+            "requestBytes": 32050,
+            "responseBytes": 502671
+          },
+          "frameMetrics": null,
+          "metrics": {
+            "counts": {
+              "runtime.constructions": 1
+            },
+            "timings": {
+              "world.readFrame": {
+                "count": 1492,
+                "totalMs": 187.3168580000098,
+                "p50": 0.09156600000278559,
+                "p95": 0.15760899999986577,
+                "p99": 0.2187250000001768,
+                "maxMs": 8.203152000001865,
+                "sampleSize": 1492
+              },
+              "world.snapshot": {
+                "count": 1617,
+                "totalMs": 327.34074099993256,
+                "p50": 0.16785299999992276,
+                "p95": 0.28571400000009817,
+                "p99": 0.41016799999988507,
+                "maxMs": 8.294965999997657,
+                "sampleSize": 1617
+              },
+              "authority.view": {
+                "count": 2713,
+                "totalMs": 9240.017236000003,
+                "p50": 3.6183949999976903,
+                "p95": 5.221266000000469,
+                "p99": 5.93476599999849,
+                "maxMs": 7.9528080000000045,
+                "sampleSize": 2048
+              },
+              "authority.checkpoint": {
+                "count": 1616,
+                "totalMs": 9445.308512000114,
+                "p50": 5.958024999999907,
+                "p95": 9.629539999998087,
+                "p99": 11.069988000002922,
+                "maxMs": 16.353245999998762,
+                "sampleSize": 1616
+              },
+              "client.clinicalAcknowledgement": {
+                "count": 141,
+                "totalMs": 12930.905143000004,
+                "p50": 35.83389399999942,
+                "p95": 367.4208370000015,
+                "p99": 396.855480000002,
+                "maxMs": 397.004194000001,
+                "sampleSize": 141
+              }
+            }
+          },
+          "stream": {
+            "requests": 893,
+            "frames": 5721,
+            "requestBytes": 137987,
+            "responseBytes": 8852755,
+            "clients": [
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              },
+              {
+                "opens": 1,
+                "closes": 0,
+                "lastError": null,
+                "pending": 0
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

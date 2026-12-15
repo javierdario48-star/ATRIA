@@ -17,10 +17,19 @@ console.log('ATRIA_RUNTIME_BROWSER_START '+JSON.stringify({variant,count,browser
 const pages=[],contexts=[],cdps=[],errors=[],failedApi=[],traffic={requests:0,bytes:0,clinical:0},report={variant,players:count,browser:browserName,hostIndex,seconds,sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
  physicalDevice:false,networkThrottle:false,localProviderSimulation:true,stages:[]};let stage='entry';
 function observe(){
- const m={frames:[],input:[],longTasks:[],last:performance.now()};window.__runtimeSample=m;
+ const m={frames:[],input:[],longTasks:[],operations:{},longTasksSupported:PerformanceObserver.supportedEntryTypes?.includes('longtask')===true,last:performance.now()};window.__runtimeSample=m;
+ // Fixture-only CPU instrumentation. Canvas submission time does not include
+ // asynchronous raster/compositor time; layout calls may include forced work.
+ const wrap=(prototype,key,label)=>{const original=prototype[key];if(typeof original!=='function')return;
+  prototype[key]=function(...args){const at=performance.now();try{return original.apply(this,args);}finally{
+   const row=m.operations[label]??={calls:0,totalMs:0,maxMs:0},ms=performance.now()-at;row.calls++;row.totalMs+=ms;row.maxMs=Math.max(row.maxMs,ms);
+  }};
+ };
+ for(const key of ['drawImage','fill','stroke','fillText','createRadialGradient'])wrap(CanvasRenderingContext2D.prototype,key,'canvas.'+key);
+ wrap(Element.prototype,'getBoundingClientRect','layout.rect');
  function frame(t){m.frames.push(t-m.last);m.last=t;requestAnimationFrame(frame);}requestAnimationFrame(frame);
  for(const type of ['pointerdown','keydown'])addEventListener(type,e=>{const at=e.timeStamp;requestAnimationFrame(()=>m.input.push(performance.now()-at));},{capture:true});
- try{new PerformanceObserver(list=>{for(const entry of list.getEntries())m.longTasks.push(entry.duration);}).observe({type:'longtask',buffered:false});}catch{}
+ if(m.longTasksSupported)try{new PerformanceObserver(list=>{for(const entry of list.getEntries())m.longTasks.push(entry.duration);}).observe({type:'longtask',buffered:false});}catch{m.longTasksSupported=false;}
 }
 async function enter(page,index){
  await page.goto(h.url);await page.waitForFunction(()=>document.body.dataset.boot==='ready');
@@ -29,7 +38,7 @@ async function enter(page,index){
  await page.waitForFunction(()=>atriaV5.snapshot().phase==='lobby'&&document.getElementById('splash').hidden);
 }
 async function sample(label,exercise=false){
- await Promise.all(pages.map(p=>p.evaluate(()=>{const m=window.__runtimeSample;m.frames=[];m.input=[];m.longTasks=[];m.last=performance.now();})));
+ await Promise.all(pages.map(p=>p.evaluate(()=>{const m=window.__runtimeSample;m.frames=[];m.input=[];m.longTasks=[];m.operations={};m.last=performance.now();})));
  const before=structuredClone(traffic);
  const cpuBefore=await Promise.all(cdps.map(c=>c?c.send('Performance.getMetrics').then(v=>Object.fromEntries(v.metrics.map(m=>[m.name,m.value]))):null));
  const duration=new Promise(resolve=>setTimeout(resolve,seconds*1000));
@@ -38,7 +47,7 @@ async function sample(label,exercise=false){
  const rows=await Promise.all(pages.map(p=>p.evaluate(()=>{
   const m=window.__runtimeSample,q=(rows,p)=>{const s=rows.slice().sort((a,b)=>a-b);return s[Math.max(0,Math.ceil(s.length*p)-1)]??null;};
   return {frameMs:{p50:q(m.frames,.5),p95:q(m.frames,.95),p99:q(m.frames,.99)},fps:1000/(m.frames.reduce((a,b)=>a+b,0)/m.frames.length),
-   inputMs:{p50:q(m.input,.5),p95:q(m.input,.95),p99:q(m.input,.99),n:m.input.length},longTasks:{count:m.longTasks.length,maxMs:Math.max(0,...m.longTasks)},heapBytes:performance.memory?.usedJSHeapSize??null,diagnostics:atriaV5.diagnostics()};
+   inputMs:{p50:q(m.input,.5),p95:q(m.input,.95),p99:q(m.input,.99),n:m.input.length},longTasks:{supported:m.longTasksSupported,count:m.longTasksSupported?m.longTasks.length:null,maxMs:m.longTasksSupported?Math.max(0,...m.longTasks):null},operations:m.operations,heapBytes:performance.memory?.usedJSHeapSize??null,diagnostics:atriaV5.diagnostics()};
  })));
  const cpuAfter=await Promise.all(cdps.map(c=>c?c.send('Performance.getMetrics').then(v=>Object.fromEntries(v.metrics.map(m=>[m.name,m.value]))):null));
  for(let i=0;i<rows.length;i++)rows[i].cpu=cpuAfter[i]?{taskMs:(cpuAfter[i].TaskDuration-cpuBefore[i].TaskDuration)*1000,heapBytes:cpuAfter[i].JSHeapUsedSize}:null;
@@ -89,9 +98,9 @@ try{
  assert(views.every(v=>v.room.transcript.filter(row=>row.text==='Enfermera, hemograma').length===count),'each doctor command retained');
  assert.deepEqual(errors,[]);report.passed=true;report.uniqueHemogram=true;report.traffic=traffic;
  const active=report.stages.filter(s=>s.label!=='lobby').flatMap(s=>s.rows),inputs=active.filter(r=>r.inputMs.n>0);
- report.performanceAcceptance={inputLocalP95AtMost50ms:inputs.length===count&&inputs.every(r=>r.inputMs.p95<=50),atLeast30fps:active.every(r=>r.fps>=30),noRecurrentLongTasks:active.every(r=>r.longTasks.count<=1)};
- report.performanceAccepted=Object.values(report.performanceAcceptance).every(Boolean);
- await host.screenshot({path:'qa/runtime-browser-results/'+variant+'-'+count+'-'+browserName+'.png'}).catch(()=>{});
+ report.performanceAcceptance={inputLocalP95AtMost50ms:inputs.length===count&&inputs.every(r=>r.inputMs.p95<=50),atLeast30fps:active.every(r=>r.fps>=30),noRecurrentLongTasks:active.every(r=>r.longTasks.supported)?active.every(r=>r.longTasks.count<=1):null};
+ report.performanceAccepted=Object.values(report.performanceAcceptance).every(v=>v===true);
+ await host.screenshot({path:'qa/runtime-browser-results/'+variant+'-'+count+'-'+browserName+'-host'+hostIndex+'.png'}).catch(()=>{});
 }catch(error){report.passed=false;report.error=String(error.stack||error);report.stage=stage;report.errors=errors;report.failedApi=failedApi;report.providerBoundary=h.stats??null;
  report.ui=await Promise.all(pages.map(p=>p.evaluate(()=>({phase:document.body.dataset.phase,panel:document.getElementById('modal')?.dataset.panel,modal:document.getElementById('modalContent')?.textContent,toast:document.getElementById('toast')?.textContent})).catch(()=>null)));throw error;}
 finally{

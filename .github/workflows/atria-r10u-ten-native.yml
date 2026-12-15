@@ -8,6 +8,8 @@ on:
       - 'src/v5/content/**'
       - 'src/v5/clinical/**'
       - 'src/v5/core/**'
+      - 'src/v5/server/resident-guard-authority.js'
+      - 'src/v5/server/guard-transaction.js'
       - '.github/workflows/atria-r10u-ten-native.yml'
   workflow_dispatch:
 permissions:

@@ -25,6 +25,10 @@ try{
  await Promise.all([a.link.flush(),b.link.flush()]);
  const room=await a.link.invite([b.account.actorId],'coop',{scope:'specific',selection:'RESP-01'});
  await b.link.join(room.id);
+ // A guest can poll before the host's authenticated bootstrap arrives.
+ // That observation must never bind the subsequent reservation to the guest.
+ const early=await b.call('/api/clinical',{action:'sync',roomId:room.id,clientKey:b.clientKey});
+ assert([403,404].includes(early.status),JSON.stringify(early));
  const accepted=await a.call('/api/rooms/'+room.id+'/messages?after=0');
  assert.equal(accepted.status,200,JSON.stringify(accepted));assert.equal(accepted.body.room.allAccepted,true,JSON.stringify(accepted.body.room));
  const start=await a.call('/api/clinical',{action:'start',roomId:room.id,clientKey:a.clientKey,mode:'coop',caseId:'RESP-01'});
