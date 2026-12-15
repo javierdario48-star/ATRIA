@@ -68,9 +68,9 @@ export async function createGuardRuntime({content,roomId,caseId,members,hostId,m
  if(checkpoint?.session)savedSessions.set(roomId+':patient',checkpoint.session);
  function makeSession(r){
   if(sessions.has(r.uid))return sessions.get(r.uid);
-  if(!world.snapshot().patients.some(p=>p.uid===r.uid)&&!world.addPatient({uid:r.uid,caseId:r.caseId,bedId:r.bedId}))
+  if(!world.readFrame().patients.some(p=>p.uid===r.uid)&&!world.addPatient({uid:r.uid,caseId:r.caseId,bedId:r.bedId}))
    throw Error('bed placement failed');
-  const patient=world.snapshot().patients.find(p=>p.uid===r.uid);
+  const patient=world.readFrame().patients.find(p=>p.uid===r.uid);
   const session=createGuardSession({roomId,mode:['solo','apprentice'].includes(mode)?mode:'coop',actorId:hostId,actorName:host.name,members,patient,content,
    sharedRewards:mode==='coop',activeParticipants:()=>members.filter(m=>turn.participating(m.id)).map(m=>m.id),
    checkpoint:savedSessions.get(r.uid)||null,
@@ -338,7 +338,7 @@ export async function createGuardRuntime({content,roomId,caseId,members,hostId,m
      shift:clinical.shift,competition:clinical.competition,communication:clinical.communication};
     catalog=[];
    }
-   const scene=world.snapshot();
+   const scene=world.readFrame();
    const penalties=penaltiesFor(actorId);
    const deaths=penalties.filter(p=>p.kind==='clinical.death');
    const dischargePenalties=penalties.filter(p=>['clinical.unsafe-discharge','clinical.unsafe-observation'].includes(p.kind));

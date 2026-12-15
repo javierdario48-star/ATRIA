@@ -7,7 +7,7 @@ const SESSION_KEY='atria.v5.social.client',ROOM_KEY='atria.v5.coop.room',ROOM_AC
  * Clinical commands/snapshots travel on one reliable ordered ward channel.
  * Only the caller's existing RAF invokes maintain(); there is no timer here.
  */
-export function createCooperativeLink({window,profile,storageOverride=null,onAccount=()=>{},onSocial=()=>{},onRoom=()=>{},onPacket=()=>{},onRoomSpeech=()=>{},onClose=()=>{},requestTimeoutMs=12000}){
+export function createCooperativeLink({window,profile,storageOverride=null,onAccount=()=>{},onSocial=()=>{},onRoom=()=>{},onPacket=()=>{},onRoomSpeech=()=>{},onClose=()=>{},requestTimeoutMs=12000,streamingRoom=()=>null}){
  if(!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1)throw Error('invalid social request timeout');
  const peers=new Map(),recovery=createPeerRecoveryPolicy();let cookieIdentity=false,token=null,user=null,connecting=null,room=null,roster=[],wardPlayers=[],lobbyMessages=[],friends=[],requests={incoming:[],outgoing:[]},invites=[],busy=null,busyRoster=null,busyRoom=null,busySpeech=null,nextPoll=0,nextRosterPoll=0,nextRoomPoll=0,nextSpeechPoll=0,roomSpeechCursor=0,roomSpeechRoom=null,lastContactsAt=-Infinity,disposed=false,roomEpoch=0,desiredRoomId=null;
  const backgroundRequests=new Set(),identityRequests=new Set();let identityEpoch=0;
@@ -274,6 +274,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    if(!room||!user||typeof id!=='string'||!id||typeof text!=='string'||!text.trim())return false;
    const activeRoom=room.id;
    if(text.length>280)return false;
+   if(streamingRoom()?.isStreaming())return streamingRoom().postWardSpeech({id,text});
    // Fast social preview, never a clinical command or bedside receipt.
    for(const p of peers.values())p.link.send({kind:'physician.preview',roomId:activeRoom,id,text});
    try{
@@ -282,6 +283,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    }catch{return false;}
   },
   publishClinicalCommit(epoch){
+   if(streamingRoom()?.isStreaming())return Promise.resolve(true);
    if(disposed||!room||!user||!Number.isSafeInteger(epoch)||epoch<0||epoch<=persistedCommitEpoch)return Promise.resolve(false);
    if(epoch>publishedCommitEpoch){
     publishedCommitEpoch=epoch;rememberCommit(epoch);
@@ -335,6 +337,10 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
+   if(durable&&streamingRoom()?.isStreaming()){
+    if(peers.size){for(const peer of peers.values())peer.link.dispose();peers.clear();recovery.reset();}
+    return;
+   }
    const wardFresh=durable&&!!room&&pose.roomId===room.id&&now-lastWardPageAt<8000;
    const personal=durable&&!room&&!savedRoom;
    const authoritative=wardFresh||personal;

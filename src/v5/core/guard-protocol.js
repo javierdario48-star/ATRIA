@@ -1,0 +1,66 @@
+import {immutableReadModel,freezeReadModelNode} from './immutable-read-model.js';
+export const GUARD_PROTOCOL_VERSION=1;
+export const GUARD_MAX_INPUT_BYTES=16000;
+export const GUARD_MAX_BUFFERED_BYTES=262144;
+const forbidden=new Set(['__proto__','prototype','constructor']);
+export function guardRequest({roomId,id,action,body={}}){
+ if(typeof roomId!=='string'||!/^[-a-zA-Z0-9_]{1,100}$/.test(roomId)||typeof id!=='string'||!id||id.length>160||
+    !['sync','observe','ping','renew','speech'].includes(action))throw Error('invalid guard request');
+ return {v:GUARD_PROTOCOL_VERSION,kind:'request',roomId,id,action,body};
+}
+export function parseGuardRequest(raw,roomId){
+ if(typeof raw!=='string'||new TextEncoder().encode(raw).length>GUARD_MAX_INPUT_BYTES)throw Error('invalid guard message size');
+ const m=JSON.parse(raw);if(m.v!==GUARD_PROTOCOL_VERSION||m.kind!=='request'||m.roomId!==roomId||!m.body||typeof m.body!=='object'||Array.isArray(m.body))throw Error('invalid guard protocol');
+ return guardRequest(m);
+}
+export function readModelDelta(before,after,path=[],out=[]){
+ if(before===after)return out;
+ const object=x=>x!==null&&typeof x==='object';
+ if(!object(before)||!object(after)||Array.isArray(before)!==Array.isArray(after)){
+  out.push({path,value:after});return out;
+ }
+ const start=out.length;
+ for(const key of Object.keys(before))if(!Object.hasOwn(after,key))out.push({path:[...path,key],remove:true});
+ for(const key of Object.keys(after))readModelDelta(before[key],after[key],[...path,key],out);
+ if(Array.isArray(after)&&before.length!==after.length)out.push({path:[...path,'length'],value:after.length});
+ // A changed small leaf (clock/vitals/position) is cheaper as one object than
+ // repeated long JSON paths. Histories, catalogues and clinical aggregates
+ // always retain their granular/append deltas. Values remain exact JSON.
+ const keys=Object.keys(after);
+ if(path.length&&out.length-start>1&&keys.length<=32&&keys.every(k=>!object(after[k]))){
+  const replacement={path,value:after};
+  if(JSON.stringify(replacement).length<JSON.stringify(out.slice(start)).length)out.splice(start,out.length-start,replacement);
+ }
+ return out;
+}
+export function applyReadModelDelta(base,changes){
+ if(!Array.isArray(changes)||changes.length>50000)throw Error('invalid guard delta');
+ function set(node,path,value,remove){
+  if(!path.length){if(remove)throw Error('cannot remove guard root');return immutableReadModel(value);}
+  const [key,...rest]=path;
+  if(typeof key!=='string'||forbidden.has(key)||path.length>64||!node||typeof node!=='object')throw Error('invalid guard delta path');
+  const next=Array.isArray(node)?node.slice():{...node};
+  if(rest.length)next[key]=set(node[key],rest,value,remove);
+  else if(remove)delete next[key];else next[key]=immutableReadModel(value);
+  return freezeReadModelNode(next);
+ }
+ let next=base;for(const change of changes){if(!Array.isArray(change.path))throw Error('invalid guard delta path');next=set(next,change.path,change.value,change.remove===true);}return next;
+}
+/** Per-connection revisions, separate from the clinical receipt revision. */
+export function createGuardViewStream(roomId){
+ let base=null,sequence=0;
+ return {reset(){base=null;},encode(view,requestId=null){
+  const next=immutableReadModel(view,base),frame={v:GUARD_PROTOCOL_VERSION,roomId,seq:++sequence,requestId};
+  const packet=base?{...frame,kind:'delta',base:sequence-1,changes:readModelDelta(base,next)}:{...frame,kind:'state',value:next};
+  base=next;return packet;
+ }};
+}
+export function createGuardViewReceiver(roomId){
+ let value=null,sequence=0;
+ return {read:()=>value,accept(frame){
+  if(frame?.v!==GUARD_PROTOCOL_VERSION||frame.roomId!==roomId||!Number.isSafeInteger(frame.seq)||frame.seq<1)throw Error('invalid guard state frame');
+  if(frame.kind==='state'){value=immutableReadModel(frame.value);sequence=frame.seq;return value;}
+  if(frame.kind!=='delta'||frame.base!==sequence||frame.seq!==sequence+1||!value)throw Error('guard delta base missing');
+  value=applyReadModelDelta(value,frame.changes);sequence=frame.seq;return value;
+ }};
+}

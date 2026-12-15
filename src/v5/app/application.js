@@ -125,12 +125,12 @@ export async function createApplication({document,window,content,signal,offline=
  listen(document,'pointerdown',()=>hospitalAudio.unlock(),{capture:true,passive:true});
  listen(document,'keydown',()=>hospitalAudio.unlock(),{capture:true});
  hospitalAudio.unlock();
- const renderMusic=()=>renderMusicToggle(document,hospitalAudio.state(),{inHospital:world.snapshot().phase!=='title'});
+ const renderMusic=()=>renderMusicToggle(document,hospitalAudio.state(),{inHospital:world.readFrame().phase!=='title'});
  renderMusic();
  const renderer=await createHospitalRenderer(canvas,content,{signal,window}).catch(error=>{
   hospitalAudio.destroy();rootLifecycle.leave();throw error;
  });
- const presentation=createPresentationTimeline(world.snapshot());
+ const presentation=createPresentationTimeline(world.readFrame());
  const patientWheel=createPatientActionWheel({document,window});
  const unassignedGlow=createUnassignedPatientGlow({document});
  function guidePatientWheel(){
@@ -153,7 +153,7 @@ export async function createApplication({document,window,content,signal,offline=
  function clinicalHintContext(){
   const s=guardSession?.read(),self=durableClient?account.read()?.actorId||social.state().user?.id:
    coopRoomId?social.state().user?.id:'local-player';
-  if(world.snapshot().phase!=='guard'||!s?.hintBinding||s.patient.caseEnded||s.patient.patientDied||s.canEdit===false||
+  if(world.readFrame().phase!=='guard'||!s?.hintBinding||s.patient.caseEnded||s.patient.patientDied||s.canEdit===false||
    focusedPatientUid!==s.patient.uid||s.shift?.ended||
    durableClient&&s.shift?.confirmedFocusPatientUid!==s.patient.uid||
    s.competition&&s.competition.ownerId!==self)return null;
@@ -171,7 +171,7 @@ export async function createApplication({document,window,content,signal,offline=
  }
  const clinicalHintPresenter=createClinicalHintPresenter({
   context:clinicalHintContext,request:request=>guardSession?.hint(request)??Promise.resolve({status:'rejected'}),
-  show:hint=>vegaHintCard.show(hint,world.snapshot().patients.find(p=>p.uid===hint.patientUid)?.bedId),
+  show:hint=>vegaHintCard.show(hint,world.readFrame().patients.find(p=>p.uid===hint.patientUid)?.bedId),
   hide:()=>vegaHintCard.hide(),notify:toast,
   pending:waiting=>{
    const message='Dr. Vega está buscando la próxima acción…';
@@ -203,7 +203,7 @@ export async function createApplication({document,window,content,signal,offline=
    renderer.setPlayableBounds({top:ui('hud').getBoundingClientRect().bottom-origin+7,
     bottom:ui('chatDock').getBoundingClientRect().top-origin-5});
   }else renderer.setPlayableBounds(null);
-  const worldSnapshot=world.snapshot();
+  const worldSnapshot=world.readFrame();
   const scene=world.presentNurses(presentation.sample(worldSnapshot,alpha));
   // Draw read-only projections for the actual patients, without cloning room
   // history, advancing a clock, opening the monitor or installing another RAF.
@@ -244,7 +244,7 @@ export async function createApplication({document,window,content,signal,offline=
  let selectedLobbyPlayerId=null,selectedLobbyCardState=null;
  function listen(target,type,handler,options){scope.listen(target,type,handler,options);listeners.push(type);}
  function renderLobbyMessages(s){
-  if(world.snapshot().phase!=='lobby')return;
+  if(world.readFrame().phase!=='lobby')return;
   for(const message of s.lobbyMessages||[]){
    const id=message.messageId||message.userId+':'+message.sequence+':'+message.createdAt;
    if(seenLobbyMessages.has(id))continue;
@@ -274,14 +274,14 @@ export async function createApplication({document,window,content,signal,offline=
   onTalk:uid=>selectRecipient('patient',uid),therapies:content.therapies,assetUrls:content.assetUrls,revealDiagnosis,
    onMonitorOpen:()=>hospitalAudio.cue('monitorOpen')});
  const social=createCooperativeLink({window,profile,storageOverride:offline||localLab?storage:null,onAccount:value=>account.accept(value),
-  onSocial:()=>{if(destroyed)return;const s=social.state();renderNotifications(s);if(world.snapshot().phase==='lobby'){
+  onSocial:()=>{if(destroyed)return;const s=social.state();renderNotifications(s);if(world.readFrame().phase==='lobby'){
    if(s.user){profile={...profile,id:s.user.id};world.setSocialIdentity(s.user.id);}world.showLobbyPlayers(s.roster.filter(p=>!p.status||p.status==='disponible'),window.performance.now());renderLobbyMessages(s);renderSocialLists();
    if(dialog.open&&dialog.dataset.panel==='lobby-person'&&selectedLobbyPlayerId){
     const id=selectedLobbyPlayerId,status=lobbyCardState(s,id);
     if(status!==selectedLobbyCardState)showLobbyPlayerCard(id);
    }
    maybeRecoverStoredRoom();
-   }else if(durableClient&&coopRoomId&&s.room?.id===coopRoomId&&world.snapshot().phase==='guard'){
+   }else if(durableClient&&coopRoomId&&s.room?.id===coopRoomId&&world.readFrame().phase==='guard'){
     world.showGuardSocialPlayers(s.wardPlayers,coopRoomId,s.room.members.map(m=>m.userId),window.performance.now());
    }},
   onRoom:room=>{if(destroyed)return;
@@ -290,10 +290,10 @@ export async function createApplication({document,window,content,signal,offline=
    if(room.id===restoreRoomId)maybeRecoverStoredRoom();
    maybeBeginCooperativeRoom();
    if(pendingCoopLeave&&outcomeDelivered())enterLobby(true);},
-  onPacket:receiveCooperativePacket,onRoomSpeech:showWardSpeech,onClose:()=>{if(durableClient)return;if(coopRoomId&&!guardSession?.read().patient.caseEnded)enterLobby(false);}});
+  streamingRoom:()=>durableClient,onPacket:receiveCooperativePacket,onRoomSpeech:showWardSpeech,onClose:()=>{if(durableClient)return;if(coopRoomId&&!guardSession?.read().patient.caseEnded)enterLobby(false);}});
  function renderSocialLists(){lobbyDirectory.render(social.state());}
- function renderNotifications(s){presentLobbyNotifications({ui,state:s,phase:world.snapshot().phase,roomId:coopRoomId});}
- function renderInvitationNotice(s){presentInvitationNotice({ui,state:s,phase:world.snapshot().phase,roomId:coopRoomId});}
+ function renderNotifications(s){presentLobbyNotifications({ui,state:s,phase:world.readFrame().phase,roomId:coopRoomId});}
+ function renderInvitationNotice(s){presentInvitationNotice({ui,state:s,phase:world.readFrame().phase,roomId:coopRoomId});}
  async function acceptCooperativeInvitation(roomId){
   if(!roomId||coopRoomId)return;
   cancelSharedIntent();
@@ -310,7 +310,7 @@ export async function createApplication({document,window,content,signal,offline=
  function showPeople(){socialEnabled=true;open('<h2>Personas</h2><p>Colegas conectados: <strong id="onlineDoctorsCount">0</strong> · tocá para agregar o invitar</p><div id="friendRequests"></div><div id="coopInvitations"></div><div id="lobbyContacts"></div><p>Invitación múltiple (hasta 3 colegas)</p><div id="coopDoctors"></div><div class="actions"><button data-action="close">Cerrar</button></div>','people');renderSocialLists();}
  async function showLobbyPlayerCard(userId,walkPoint=null){
   // Keep profile access and an explicit route to a tile occupied by a colleague.
-  const moveAction=world.snapshot().phase==='guard'&&Array.isArray(walkPoint)&&walkPoint.length===2&&walkPoint.every(Number.isFinite)?
+  const moveAction=world.readFrame().phase==='guard'&&Array.isArray(walkPoint)&&walkPoint.length===2&&walkPoint.every(Number.isFinite)?
    '<div class="actions"><button data-action="walk-under-doctor" data-x="'+walkPoint[0]+'" data-y="'+walkPoint[1]+'">Caminar hasta este punto</button></div>':'';
   const state=social.state(),person=state.roster.find(x=>x.userId===userId);
   const cardState=lobbyCardState(state,userId);
@@ -318,7 +318,7 @@ export async function createApplication({document,window,content,signal,offline=
   open('<p role="status">Cargando perfil…</p>'+moveAction,'lobby-person');
   try{const p=await social.readPlayerProfile(userId);
    if(!dialog.open||dialog.dataset.panel!=='lobby-person'||selectedLobbyPlayerId!==userId||selectedLobbyCardState!==cardState)return;
-   open(playerProfileCardHTML(p,{friendship:friendStatus(social.state(),userId),canInvite:world.snapshot().phase==='lobby',
+   open(playerProfileCardHTML(p,{friendship:friendStatus(social.state(),userId),canInvite:world.readFrame().phase==='lobby',
     cases:content.cases.filter(c=>playableIds.has(c.id))})+moveAction,'lobby-person');
    renderer.drawAvatar(ui('socialProfileAvatar'),{color:p.scrubColor,sex:p.sex});
   }catch(error){if(dialog.open&&dialog.dataset.panel==='lobby-person'&&selectedLobbyPlayerId===userId&&selectedLobbyCardState===cardState){
@@ -349,14 +349,14 @@ export async function createApplication({document,window,content,signal,offline=
   if(now<nextCooperativeAdmission||coopRoomId||durableStarting||durableJoining)return;
   // An account-owned saved guard requires the explicit, room-bound recovery
   // choice. Social reattachment must not race that transfer of control.
-  if(world.snapshot().phase==='lobby'&&account.read()?.activeGuardId)return;
+  if(world.readFrame().phase==='lobby'&&account.read()?.activeGuardId)return;
   const state=social.state(),room=state.room,role=social.isHost()?'host':'guest';
   if(room&&role==='host'&&!coopCaseId&&room.guardSelection){
    const p=room.guardSelection,eligible=eligibleGuardCases(content.cases,[...playableIds],p.scope,p.selection);
    if(eligible.length){coopCaseId=eligible[0].id;coopGuardSelection=p;cooperativeFlow.begin('host');}
   }
   if(!room||role==='host'&&!coopCaseId||
-   !cooperativeFlow.mayEnter(role,{phase:world.snapshot().phase,hasSession:!!guardSession,recovering:state.recovering}))return;
+   !cooperativeFlow.mayEnter(role,{phase:world.readFrame().phase,hasSession:!!guardSession,recovering:state.recovering}))return;
   nextCooperativeAdmission=now+1000;
   beginCooperativeRoom(room);
  }
@@ -429,6 +429,7 @@ export async function createApplication({document,window,content,signal,offline=
   client=createDurableCooperativeReplica({window,roomId:room.id,clientKey:credentials.clientKey,actorId,
    authorization:()=>social.credentials().authorization,storage:sessionStorage,
    wardCursor:()=>social.wardCursor(),onWardPage:value=>social.acceptWardPage(value),
+   onWardSpeech:showWardSpeech,
    onCommitted:epoch=>{
     if(durableClient===client&&coopRoomId===room.id&&!destroyed)
      social.publishClinicalCommit(epoch).catch(()=>{});
@@ -458,7 +459,7 @@ export async function createApplication({document,window,content,signal,offline=
      focusedPatientUid=receptionResult.uid;focusedNpc=null;
      updateHud();
      toast('Paciente asignado en '+receptionResult.bedId+'. Ya podés atenderlo.');
-     const p=world.snapshot().patients.find(p=>p.uid===receptionResult.uid);
+     const p=world.readFrame().patients.find(p=>p.uid===receptionResult.uid);
      if(p){patientWheel.show(p);guidePatientWheel();clinicalChecklist.show(p.uid,guardSession?.read());}
      if(receptionResult.firstContact){
       // Server-confirmed focus is required. On returning to a shared patient,
@@ -492,7 +493,7 @@ export async function createApplication({document,window,content,signal,offline=
      toast(confirmedDirect.status==='occupied'?'Otro médico ya atiende ese paciente.':'El paciente ya no está disponible.');
     }else if(confirmedDirect?.status==='selected'){
      focusedPatientUid=confirmedDirect.uid;focusedNpc=null;
-     close();const p=world.snapshot().patients.find(p=>p.uid===confirmedDirect.uid);
+     close();const p=world.readFrame().patients.find(p=>p.uid===confirmedDirect.uid);
      if(p){if(confirmedDirect.kind==='monitor')clinicalUI.showMonitor(p);
       else if(pendingPatientAction?.uid===p.uid){
        const action=pendingPatientAction;pendingPatientAction=null;
@@ -540,11 +541,11 @@ export async function createApplication({document,window,content,signal,offline=
  }
  async function maybeRecoverStoredRoom(){
   if(!restoreRoomId||durableJoining||durableStarting||coopRoomId||guardSession||
-   world.snapshot().phase!=='lobby'||!social.state().user?.id||account.read()?.activeGuardId)return;
+   world.readFrame().phase!=='lobby'||!social.state().user?.id||account.read()?.activeGuardId)return;
   const id=restoreRoomId;durableJoining=true;let client;
   try{
    client=makeDurableClient({id});const initialResponse=await client.sync();
-   if(destroyed||coopRoomId||guardSession||world.snapshot().phase!=='lobby'||restoreRoomId!==id){
+   if(destroyed||coopRoomId||guardSession||world.readFrame().phase!=='lobby'||restoreRoomId!==id){
     client.dispose();return;
    }
    const clinical=client.read(),spatial=client.snapshotSpatial();
@@ -602,7 +603,7 @@ export async function createApplication({document,window,content,signal,offline=
   world=createWorld(content,{...profile,id:social.state().user.id});
   const members=room.members.map(x=>({id:x.userId,name:x.name,color:'navy'}));
   world.enterGuard({mode:'coop',caseId:coopCaseId,patientUid:room.id+':patient',members});
-  const patient=world.snapshot().patients[0],hostId=social.state().user.id;
+  const patient=world.readFrame().patients[0],hostId=social.state().user.id;
   guardSession=createGuardSession({roomId:room.id,mode:'coop',actorId:hostId,actorName:profile.name,members,patient,content,
    authenticate:id=>social.isMember(id)?{id,roomId:room.id}:null,
    nursing:{enqueue:task=>world.enqueueNurseJourney(task),takeArrivals:()=>world.takeNurseArrivals(),accept:r=>world.acceptNurseClinicalResult(r)},
@@ -614,7 +615,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(destroyed)return;
   if(!coopRoomId&&packet.kind==='durable.hello'&&!account.read()?.activeGuardId&&sender===social.state().room?.hostUserId&&
    packet.roomId===social.state().room?.id&&cooperativeFlow.mayEnter('guest',
-   {phase:world.snapshot().phase,hasSession:!!guardSession,recovering:social.state().recovering})){
+   {phase:world.readFrame().phase,hasSession:!!guardSession,recovering:social.state().recovering})){
    joinDurableRoom(social.state().room);return;
   }
   if(packet.kind==='physician.preview'&&durableClient&&coopRoomId===packet.roomId){
@@ -631,7 +632,7 @@ export async function createApplication({document,window,content,signal,offline=
    if(ack.status==='revealed')publishCooperativeState(window.performance.now(),true);
    return;
   }
-  if(!coopRoomId&&packet.kind==='state'&&!account.read()?.activeGuardId&&sender===social.state().room?.hostUserId&&cooperativeFlow.mayEnter('guest',{phase:world.snapshot().phase,hasSession:!!guardSession,recovering:social.state().recovering})){
+  if(!coopRoomId&&packet.kind==='state'&&!account.read()?.activeGuardId&&sender===social.state().room?.hostUserId&&cooperativeFlow.mayEnter('guest',{phase:world.readFrame().phase,hasSession:!!guardSession,recovering:social.state().recovering})){
    const room=social.state().room;if(packet.roomId!==room.id||!playableIds.has(packet.clinical?.patient?.caseId))return;
    coopRoomId=room.id;cooperativeFlow.bind(room.id);announcedClosure=null;announcedDeathUid=null;
    lastReceivedPatientCount=1;lastSelectedPatientUid=packet.clinical.patient.uid;shiftEndedAnnounced=false;
@@ -663,7 +664,7 @@ export async function createApplication({document,window,content,signal,offline=
    lastSharedPublish=now;social.broadcast({kind:'durable.hello',roomId:coopRoomId});return;
   }
   if(!coopRoomId||!social.isHost()||!guardSession||!force&&now-lastSharedPublish<100)return;
-  lastSharedPublish=now;const s=world.snapshot(),id=social.state().user.id;
+  lastSharedPublish=now;const s=world.readFrame(),id=social.state().user.id;
   const sequence=++sharedSequence;
   for(const member of social.state().room?.members||[])if(member.userId!==id)
    social.send(member.userId,{kind:'state',roomId:coopRoomId,sequence,clinical:guardSession.read(member.userId),catalog:guardSession.catalog(),
@@ -675,7 +676,7 @@ export async function createApplication({document,window,content,signal,offline=
      typeof text!=='string'||text.length>280||!social.isMember(userId))return;
   const key='player:'+userId+':'+id;
   if(seenGuardMessages.has(key)||
-    !canHearWardDoctor(world.snapshot(),userId,social.state().user?.id,world.navigation))return;
+    !canHearWardDoctor(world.readFrame(),userId,social.state().user?.id,world.navigation))return;
   seenGuardMessages.add(key);
   // Audible room speech is presentation only, not a clinical receipt.
   const speaker=social.state().room?.members.find(m=>m.userId===userId);
@@ -801,7 +802,7 @@ export async function createApplication({document,window,content,signal,offline=
   return true;
  }
  function updateHud(){
-  const s=world.snapshot(),guard=s.phase==='guard',clinical=guardSession?.read();
+  const s=world.readFrame(),guard=s.phase==='guard',clinical=guardSession?.read();
   presentScoreboard({s,guard,clinical,localRecords:localAdmissions?.records(),
    localOutcomes:()=>localShift.outcomes(),roomMembers:s.mode==='competitive'?social.state().room?.members:undefined});
   audioPatient=guard?clinical?.patient??null:null;
@@ -862,10 +863,10 @@ export async function createApplication({document,window,content,signal,offline=
  }
 
  function createLocalPatientSession(r,checkpoint=null){
-  if(!world.snapshot().patients.some(p=>p.uid===r.uid))world.addPatient({uid:r.uid,caseId:r.caseId,bedId:r.bedId});
-  const patient=world.snapshot().patients.find(p=>p.uid===r.uid);
+  if(!world.readFrame().patients.some(p=>p.uid===r.uid))world.addPatient({uid:r.uid,caseId:r.caseId,bedId:r.bedId});
+  const patient=world.readFrame().patients.find(p=>p.uid===r.uid);
   if(!patient)return null;
-  const session=createGuardSession({roomId:localRoomId,mode:world.snapshot().mode,
+  const session=createGuardSession({roomId:localRoomId,mode:world.readFrame().mode,
    actorId:'local-player',actorName:checkpoint?.actorName||profile.name,progress,patient,content,
    checkpoint,sharedCheckpointProgress:!!checkpoint,
    nursing:{enqueue:task=>world.enqueueNurseJourney(task),
@@ -884,7 +885,7 @@ export async function createApplication({document,window,content,signal,offline=
   try{
    await Promise.all([...localSessions.values()].map(s=>s.flush()));
    const sessions=await Promise.all([...localSessions.values()].map(s=>s.checkpoint()));
-   localGuardStore.save({roomId:localRoomId,mode:world.snapshot().mode,profile,
+   localGuardStore.save({roomId:localRoomId,mode:world.readFrame().mode,profile,
     world:world.checkpoint(),admissions:localAdmissions.checkpoint(),shift:localShift.snapshot(),
     progress:progress.read(),focusedUid:guardSession.read().patient.uid,sessions});
    storage.setItem(PROGRESS_KEY,JSON.stringify(progress.read()));return true;
@@ -892,7 +893,7 @@ export async function createApplication({document,window,content,signal,offline=
   finally{savingShift=false;lastClinicalFrame=window.performance.now();}
  }
  async function resumeLocalGuard(){
-  if(world.snapshot().phase==='guard'||savingShift)return false;
+  if(world.readFrame().phase==='guard'||savingShift)return false;
   let saved,restoredSessions=[];savingShift=true;
   const oldWorld=world,oldProgress=progress;
   try{
@@ -931,7 +932,7 @@ export async function createApplication({document,window,content,signal,offline=
  }
  function localReceptionSnapshot(){
   if(!localAdmissions)return null;
-  return {mode:world.snapshot().mode,elapsedSeconds:localAdmissions.elapsed(),
+  return {mode:world.readFrame().mode,elapsedSeconds:localAdmissions.elapsed(),
    remainingSeconds:localAdmissions.remaining(),ended:localAdmissions.ended(),
    outcomes:localShift.outcomes(),
    patients:localAdmissions.records().map(r=>{
@@ -984,11 +985,11 @@ export async function createApplication({document,window,content,signal,offline=
  function returnFromGuardRecovery(){
   cooperativeFlow.cancel();restoreRoomId=null;coopCaseId=null;coopGuardSelection=null;pendingCoopLeave=false;
   void social.leave({preserveRoom:true});
-  if(world.snapshot().phase!=='lobby')enterLobby();
+  if(world.readFrame().phase!=='lobby')enterLobby();
  }
  async function guardSetup({inspect=true}={}){
   if(inspect&&!offline&&await guardRecovery.show())return;
-  if(world.snapshot().phase==='guard')return;
+  if(world.readFrame().phase==='guard')return;
   if(['coop','competitive'].includes(draftMode))socialEnabled=true;
   let savedLocal=null,localSaveError=null;try{savedLocal=localGuardStore.read();}catch(error){localSaveError=error.message;}
   open(guardSetupHTML({offline,localLab,savedLocal,localSaveError,draftMode,content,playableIds}));refreshGuardBanners(dialog);renderSocialLists();
@@ -1029,7 +1030,7 @@ export async function createApplication({document,window,content,signal,offline=
  listen(ui('chatHistory'),'click',event=>{
   const button=event.target.closest?.('button[data-patient-followup]');
   if(!button||!ui('chatHistory').contains(button)||!guardSession||
-     world.snapshot().phase!=='guard'||guardChannels.state().active!=='clinical')return;
+     world.readFrame().phase!=='guard'||guardChannels.state().active!=='clinical')return;
   const state=guardSession.read(),patientUid=state?.patient?.uid;
   if(!patientUid||state.patient.caseEnded||state.patient.patientDied||state.canEdit===false)return;
   // A real intentional tap posts through the same patient authority, not
@@ -1079,7 +1080,7 @@ export async function createApplication({document,window,content,signal,offline=
   const id='message-'+messageEpoch+'-'+(++messageNumber);
   let session=guardSession;
   try{
-   const actorId=social.state().user?.id,scene=world.snapshot();
+   const actorId=social.state().user?.id,scene=world.readFrame();
    const nearbyUids=scene.patients.filter(p=>!p.departed&&world.patientInRange(p.uid)).map(p=>p.uid);
    const state=session.read(),selectionState=localAdmissions&&!durableClient?
     {...state,shift:localReceptionSnapshot()}:state;
@@ -1120,11 +1121,11 @@ export async function createApplication({document,window,content,signal,offline=
  }
  function canvasDown(event){
   clinicalHintPresenter.cancel();
-  if(world.snapshot().phase==='title')return;
+  if(world.readFrame().phase==='title')return;
   cancelReceptionAssignment();
   const [x,y]=renderer.toWorld(event.clientX,event.clientY);
-  if(world.snapshot().phase==='lobby'){
-   const player=world.snapshot().others.find(p=>Math.hypot(p.x-x,p.y-y)<=25);
+  if(world.readFrame().phase==='lobby'){
+   const player=world.readFrame().others.find(p=>Math.hypot(p.x-x,p.y-y)<=25);
    if(player){showLobbyPlayerCard(player.id);return;}
   }
   const hit=world.interactionAt(x,y);
@@ -1136,8 +1137,8 @@ export async function createApplication({document,window,content,signal,offline=
    else toast('Acercate para interactuar.');
    return;
   }
-  if(world.snapshot().phase==='guard'){
-   const other=world.snapshot().others.find(p=>Math.hypot(p.x-x,p.y-y)<=22);
+  if(world.readFrame().phase==='guard'){
+   const other=world.readFrame().others.find(p=>Math.hypot(p.x-x,p.y-y)<=22);
    if(other){void showLobbyPlayerCard(other.id,[x,y]);return;}
   }
   document.activeElement?.blur?.();pendingPatientAction=null;patientWheel.hide();close();
@@ -1153,7 +1154,7 @@ export async function createApplication({document,window,content,signal,offline=
     content.cases,social.state().user?.id),'reception');return;
   }
   if(entity.patientUid){
-   const p=world.snapshot().patients.find(p=>p.uid===entity.patientUid);if(!p)return;
+   const p=world.readFrame().patients.find(p=>p.uid===entity.patientUid);if(!p)return;
    if(!durableClient&&localAdmissions&&guardSession?.read().patient.uid!==p.uid){
     const next=localSessions.get(p.uid);
     if(next){guardSession=next;clinicalUI.reset();patientWheel.hide();announcedClosure=null;
@@ -1174,7 +1175,7 @@ export async function createApplication({document,window,content,signal,offline=
      // A cached authorized cooperative projection is shown synchronously;
      // an uncached one needs only a read, never an exclusive ownership lease.
      if(guardSession.read().patient.uid!==p.uid)return;
-     if(world.snapshot().mode==='competitive')return;
+     if(world.readFrame().mode==='competitive')return;
     }
     // This UID is already the server-confirmed bedside focus for this actor.
     // Do not let a previously visited bed retain the chat/clinical target.
@@ -1197,7 +1198,7 @@ export async function createApplication({document,window,content,signal,offline=
   open(audioSettingsHTML(hospitalAudio.state()),'audio');
  }
  function showProfile(){
-  const s=world.snapshot();
+  const s=world.readFrame();
   const a=account.read(),stats=career();
   open(`<h2>Perfil</h2><p>${esc(profile.name)} · Nivel ${stats.level} · ${stats.xp} XP</p>
    <p>${a?'@'+esc(a.username)+' · '+a.casesResolved+' casos resueltos':'Práctica guardada en este dispositivo. Vinculá una cuenta para continuar en otros dispositivos.'}</p>
@@ -1327,8 +1328,8 @@ export async function createApplication({document,window,content,signal,offline=
    renderInvitationNotice(social.state());
   }
  });
- listen(ui('guardButton'),'click',()=>world.snapshot().phase==='guard'?requestLobby():guardSetup());
- listen(ui('peopleButton'),'click',()=>world.snapshot().phase==='guard'?clinicalUI.showPatient(world.snapshot().patients.find(p=>p.uid===world.nearby())||world.snapshot().patients[0]):
+ listen(ui('guardButton'),'click',()=>world.readFrame().phase==='guard'?requestLobby():guardSetup());
+ listen(ui('peopleButton'),'click',()=>world.readFrame().phase==='guard'?clinicalUI.showPatient(world.readFrame().patients.find(p=>p.uid===world.nearby())||world.readFrame().patients[0]):
   showPeople());
  listen(ui('profileButton'),'click',showProfile);listen(ui('modalClose'),'click',dismissModal);
  listen(clinicalChecklist.root,'click',event=>{
@@ -1338,7 +1339,7 @@ export async function createApplication({document,window,content,signal,offline=
  });
  listen(patientClinical.root,'click',event=>{
   const button=event.target.closest('button');if(!button)return;
-  const s=world.snapshot(),uid=patientClinical.root.dataset.patientUid;
+  const s=world.readFrame(),uid=patientClinical.root.dataset.patientUid;
   const entity=s.entities.find(x=>x.kind==='patient'&&x.patientUid===uid);if(!entity)return;
   pendingPatientAction={uid,destination:button.dataset.patientDestination||null};
   const result=world.beginInteraction(entity.id);
@@ -1348,7 +1349,7 @@ export async function createApplication({document,window,content,signal,offline=
  });
   listen(patientWheel.root,'click',event=>{
    const b=event.target.closest('button[data-patient-action]');if(!b)return;
-   const p=world.snapshot().patients.find(p=>p.uid===patientWheel.patientUid());
+   const p=world.readFrame().patients.find(p=>p.uid===patientWheel.patientUid());
    patientWheel.hide();if(!p)return;
    if(b.dataset.patientAction==='hint'){
     if(clinicalHintContext()?.patientUid===p.uid){
@@ -1370,7 +1371,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(button.dataset.action==='inspect-player'){showLobbyPlayerCard(button.dataset.user);return;}
    if(button.dataset.action==='walk-under-doctor'){
     const x=Number(button.dataset.x),y=Number(button.dataset.y);
-    if(world.snapshot().phase!=='guard'||!Number.isFinite(x)||!Number.isFinite(y))return;
+    if(world.readFrame().phase!=='guard'||!Number.isFinite(x)||!Number.isFinite(y))return;
     close();cancelReceptionAssignment();pendingPatientAction=null;
     if(!world.target(x,y))toast('No hay una ruta disponible.');return;
    }
@@ -1417,11 +1418,11 @@ export async function createApplication({document,window,content,signal,offline=
     content.cases,social.state().user?.id),'reception');return;
   }
   if(button.dataset.action==='reception-approach'){
-   const patient=world.snapshot().patients.find(p=>p.uid===button.dataset.patientUid);
+   const patient=world.readFrame().patients.find(p=>p.uid===button.dataset.patientUid);
    const current=guardSession?.read()?.shift?.patients?.find(p=>p.uid===button.dataset.patientUid);
    if(!patient||patient.departed||current?.closed||current?.patientDied)
     return toast('El paciente ya no está disponible en recepción.');
-   const competitive=world.snapshot().mode==='competitive';
+   const competitive=world.readFrame().mode==='competitive';
    const self=social.state().user?.id;
    if(competitive&&current?.ownerId&&current.ownerId!==self)
     return toast('Ese paciente está a cargo de otro médico. Elegí uno disponible.');
@@ -1434,7 +1435,7 @@ export async function createApplication({document,window,content,signal,offline=
    return;
   }
   if(button.dataset.action==='patient-chart'){
-   const p=world.snapshot().patients.find(p=>p.uid===clinicalUI.patientUid());if(p)clinicalUI.showPatient(p);
+   const p=world.readFrame().patients.find(p=>p.uid===clinicalUI.patientUid());if(p)clinicalUI.showPatient(p);
   }
   if(button.dataset.action==='save-profile'){
    const next={name:ui('aliasChoice').value.trim().slice(0,32)||'Médico',scrubColor:ui('colorChoice').value,sex:ui('sexChoice').value};
@@ -1524,7 +1525,7 @@ export async function createApplication({document,window,content,signal,offline=
   });
  });
  listen(ui('recipientButton'),'click',()=>{
-  if(world.snapshot().phase==='guard')selectRecipient(focusedNpc==='nurse'?'patient':'nurse');
+  if(world.readFrame().phase==='guard')selectRecipient(focusedNpc==='nurse'?'patient':'nurse');
  });
  listen(ui('historyButton'),'click',()=>{
   const expanded=ui('chatHistory').classList.toggle('expanded');ui('historyButton').setAttribute('aria-expanded',String(expanded));
@@ -1552,7 +1553,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName)||dialog.open)return;
   const v={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[event.key];
   if(v){event.preventDefault();cancelReceptionAssignment();
-   const p=world.snapshot().player;world.target(p.x+v[0]*32,p.y+v[1]*30);}
+   const p=world.readFrame().player;world.target(p.x+v[0]*32,p.y+v[1]*30);}
  });
  function resize(){renderer.resize();}
  listen(window,'resize',resize);
@@ -1590,9 +1591,9 @@ export async function createApplication({document,window,content,signal,offline=
    renderMusic();
   }
   stage='scheduler';
-  scheduler.tick(now,{simulate:dt=>{stage='simulation';if(!savingShift)world.step(dt,now);presentation.advance(world.snapshot());},maintain:()=>{stage='maintenance';if(savingShift)return;if(localSessions.size)for(const s of localSessions.values())s.finishNurseArrivals();
+  scheduler.tick(now,{simulate:dt=>{stage='simulation';if(!savingShift)world.step(dt,now);presentation.advance(world.readFrame());},maintain:()=>{stage='maintenance';if(savingShift)return;if(localSessions.size)for(const s of localSessions.values())s.finishNurseArrivals();
    else guardSession?.finishNurseArrivals();
-   const s=world.snapshot();if(s.phase!=='title'&&(socialEnabled||coopRoomId||social.state().recovering))social.maintain(now,{...s.player,phase:s.phase,roomId:coopRoomId,durable:!!durableClient});
+   const s=world.readFrame();if(s.phase!=='title'&&(socialEnabled||coopRoomId||social.state().recovering))social.maintain(now,{...s.player,phase:s.phase,roomId:coopRoomId,durable:!!durableClient});
    // Admission can retry while RTC signaling is stalled inside social.poll.
    // The existing RAF/deadline drives it; there is no additional timer.
    if(s.phase==='lobby'&&!guardSession)maybeBeginCooperativeRoom(now);
@@ -1632,7 +1633,7 @@ export async function createApplication({document,window,content,signal,offline=
   }
  }
  function resume(){if(!destroyed&&raf===null){const now=window.performance.now();lastClinicalFrame=now;
-  hospitalAudio.unlock();clinicalTyping=/INPUT|TEXTAREA/.test(document.activeElement?.tagName);scheduler.reset(now);presentation.reset(world.snapshot());raf=window.requestAnimationFrame(frame);}}
+  hospitalAudio.unlock();clinicalTyping=/INPUT|TEXTAREA/.test(document.activeElement?.tagName);scheduler.reset(now);presentation.reset(world.readFrame());raf=window.requestAnimationFrame(frame);}}
  function pause(){if(raf!==null){window.cancelAnimationFrame(raf);raf=null;}
   const now=window.performance.now();
   try{hospitalAudio.pause();advanceClinicalTo(now);}catch(error){recordFrameError(error,'pause',now);}
@@ -1644,9 +1645,9 @@ export async function createApplication({document,window,content,signal,offline=
  if(signal)listen(signal,'abort',destroy,{once:true});
  drawWorld();resume();
  await welcome.restore();
- return Object.freeze({snapshot:()=>({...world.snapshot(),history:structuredClone(history),clinical:guardSession?.read()||null}),
+ return Object.freeze({snapshot:()=>({...world.readFrame(),history:structuredClone(history),clinical:guardSession?.read()||null}),
   diagnostics:()=>({destroyed,raf:raf===null?0:1,listeners:destroyed?0:listeners.length+atriaKeyboard.listenerCount()+renderer.metrics().listeners,timers:0,frames,
    frameErrors:{count:frameErrorCount,last:lastFrameError?{...lastFrameError}:null},
-   renderer:renderer.metrics(),keyboard:{open:atriaKeyboard.isOpen()},audio:hospitalAudio.state(),generation:world.snapshot().generation,
+   renderer:renderer.metrics(),keyboard:{open:atriaKeyboard.isOpen()},audio:hospitalAudio.state(),generation:world.readFrame().generation,
    cooperative:{roomId:coopRoomId,authority:!!coopRoomId&&!replica,replica:!!replica,durable:!!durableClient,connections:social.state().connections}}),destroy});
 }

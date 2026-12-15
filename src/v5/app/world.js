@@ -5,6 +5,9 @@ import {createRemotePose,receiveRemotePose,sampleRemotePose} from '../../social/
 import {privateRoomMotionPrefix} from '../social/room-motion-scope.js';
 import {createNurseDispatcher} from '../engine/nurse-dispatcher.js';
 import {hospitalEntities,hitWorldEntity,canInteract,PATIENT_RANGE} from '../engine/interactions.js';
+import {runtimeMetrics} from '../core/runtime-metrics.js';
+import {immutableReadModel} from '../core/immutable-read-model.js';
+import {createTrajectoryTrack,sampleTrajectory} from '../engine/trajectory.js';
 
 const nurseHomes=[[8,14],[8,22],[8,28],[24,13],[27,23],[27,29]];
 const actor=(id,point,extra={})=>({id,...point,r:10.5,speed:205,path:[],pathIndex:0,target:null,
@@ -19,6 +22,7 @@ export function createWorld(content,profile,checkpoint=null){
  let phase='title',mode=null,caseId=null,generation=0,player,nurses=[],patients=[],expert=null,pendingInteraction=null,nursing=null,others=[],authoritative=true,
   motionSequence=0,lastMotionIntent=null,mentorTrack=null;
  const lobbyRemotes=new Map(),guardRemotes=new Map(),nurseRemotes=new Map(),wardAppearances=new Map();
+ const trajectories=new Map();
  function describeCompanion(patient,caseData){
   const source=caseData?.clinicalPolicy?.historySource;
   if(source?.kind==='companion')patient.historyCompanion=source.label;
@@ -39,8 +43,9 @@ export function createWorld(content,profile,checkpoint=null){
   lastMotionIntent={sequence:++motionSequence,target:[...player.target]};return true;
  }
  resetPlayer(lobbyTile());
- function enterLobby(){lobbyRemotes.clear();guardRemotes.clear();nurseRemotes.clear();wardAppearances.clear();mentorTrack=null;nursing?.dispose();nursing=null;others=[];authoritative=true;generation++;phase='lobby';mode=null;caseId=null;nurses=[];patients=[];expert=null;pendingInteraction=null;resetPlayer(lobbyTile());}
+ function enterLobby(){trajectories.clear();lobbyRemotes.clear();guardRemotes.clear();nurseRemotes.clear();wardAppearances.clear();mentorTrack=null;nursing?.dispose();nursing=null;others=[];authoritative=true;generation++;phase='lobby';mode=null;caseId=null;nurses=[];patients=[];expert=null;pendingInteraction=null;resetPlayer(lobbyTile());}
  function enterGuard(options={}){
+  trajectories.clear();
   mentorTrack=null;
   lobbyRemotes.clear();guardRemotes.clear();nurseRemotes.clear();wardAppearances.clear();const selected=options.mode||'solo';
   if(!['solo','apprentice','coop','competitive'].includes(selected))throw Error('multiplayer mode not migrated');
@@ -97,12 +102,15 @@ export function createWorld(content,profile,checkpoint=null){
    Object.assign(other,{x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase});
   }
   if(phase==='guard'&&!authoritative)for(const other of others){
+   const route=trajectories.get(other.id);if(route){const pose=sampleTrajectory(route,now);Object.assign(other,{x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase});continue;}
    const track=guardRemotes.get(other.id);if(!track)continue;
    const pose=sampleRemotePose(track.pose,now);
    Object.assign(other,{x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase});
   }
   if(phase==='guard'&&!authoritative)for(const track of nurseRemotes.values())
    sampleRemotePose(track.pose,now);
+  if(phase==='guard'&&!authoritative)for(const nurse of nurses){const route=trajectories.get(nurse.id);if(route)sampleTrajectory(route,now);}
+  if(phase==='guard'&&!authoritative&&expert&&trajectories.has(expert.id))Object.assign(expert,sampleTrajectory(trajectories.get(expert.id),now));
   if(phase==='guard'&&!authoritative&&mentorTrack&&expert){
    const pose=sampleRemotePose(mentorTrack.pose,now);
    Object.assign(expert,{x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase});
@@ -130,7 +138,9 @@ export function createWorld(content,profile,checkpoint=null){
    navigation.move(expert,dt);
   }
  }
- const snapshot=()=>structuredClone({phase,mode,caseId,generation,player,nurses,patients,expert,others,entities:entities()});
+ let frameCache=null;
+ const readFrame=()=>frameCache??=runtimeMetrics.sync('world.readFrame',()=>immutableReadModel({phase,mode,caseId,generation,player,nurses,patients,expert,others,entities:entities()}));
+ const snapshot=()=>runtimeMetrics.sync('world.snapshot',()=>structuredClone(readFrame()));
  if(checkpoint){
   if(checkpoint.schemaVersion!==1||checkpoint.profile.id!==profile.id||checkpoint.state.phase!=='guard')throw Error('incompatible world checkpoint');
   const saved=structuredClone(checkpoint);profile=saved.profile;identity=saved.identity;
@@ -139,16 +149,14 @@ export function createWorld(content,profile,checkpoint=null){
   authoritative=saved.authoritative;pendingInteraction=saved.pendingInteraction;
   if(authoritative)nursing=createNurseDispatcher({navigation,nurses,patients,checkpoint:saved.nursing});
  }
- return Object.freeze({navigation,enterLobby,enterGuard,addPatient,departPatient,reconcilePatients,step,snapshot,
+ const api={navigation,enterLobby,enterGuard,addPatient,departPatient,reconcilePatients,step,snapshot,readFrame,
   presentNurses(frame){
    if(phase!=='guard'||authoritative)return frame;
-   for(const nurse of frame.nurses||[]){
+   return {...frame,nurses:(frame.nurses||[]).map(nurse=>{
+    const trajectory=trajectories.get(nurse.id);if(trajectory)return {...nurse,...trajectory.pose};
     const pose=nurseRemotes.get(nurse.id)?.pose;
-    if(!pose?.samples.length)continue;
-    Object.assign(nurse,{x:pose.x,y:pose.y,dir:pose.dir,
-     moving:pose.moving,walkPhase:pose.walkPhase});
-   }
-   return frame;
+    return pose?.samples.length?{...nurse,x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase}:nurse;
+   })};
   },
   checkpoint:()=>structuredClone({schemaVersion:1,identity,profile,state:snapshot(),authoritative,pendingInteraction,nursing:nursing?.checkpoint()??null}),
   setSocialIdentity(id){profile={...profile,id};},
@@ -236,8 +244,22 @@ export function createWorld(content,profile,checkpoint=null){
     .sort((x,y)=>x.distance-y.distance||x.uid.localeCompare(y.uid))
     .map(x=>x.uid);
   },
-  applySharedSpatial({nurses:sharedNurses,doctors,expert:sharedExpert},now=Date.now(),acknowledgedMotion=null){
+  applySharedSpatial({nurses:sharedNurses,doctors,expert:sharedExpert,trajectoryVersion=null},now=Date.now(),acknowledgedMotion=null){
    if(authoritative||phase!=='guard')return false;
+   if(trajectoryVersion===1){
+    const ids=new Set();
+    for(const remote of [...sharedNurses,...doctors.filter(d=>d.id!==profile.id),...(sharedExpert?[sharedExpert]:[])]){
+     ids.add(remote.id);const previous=trajectories.get(remote.id);trajectories.set(remote.id,createTrajectoryTrack(remote,navigation,now,previous?sampleTrajectory(previous,now):null));
+    }
+    for(const id of trajectories.keys())if(!ids.has(id))trajectories.delete(id);
+    nurses=structuredClone(sharedNurses);others=structuredClone(doctors.filter(d=>d.id!==profile.id));expert=sharedExpert?structuredClone(sharedExpert):null;
+    const self=doctors.find(d=>d.id===profile.id),intent=lastMotionIntent;
+    if(Number.isSafeInteger(acknowledgedMotion))motionSequence=Math.max(motionSequence,acknowledgedMotion);
+    if(self&&!player.moving&&!self.moving&&!self.target&&(!intent||acknowledgedMotion>=intent.sequence&&Math.hypot(self.x-intent.target[0],self.y-intent.target[1])<2)){
+     player.x=self.x;player.y=self.y;
+    }
+    return true;
+   }
    if(sharedExpert){
     expert??=structuredClone(sharedExpert);
     mentorTrack??={pose:createRemotePose({x:sharedExpert.x,y:sharedExpert.y,now,cadence:900,speed:220}),seq:0};
@@ -392,5 +414,12 @@ export function createWorld(content,profile,checkpoint=null){
   },
   nearby(){return patients.filter(p=>!p.departed&&Math.hypot(player.x-p.x,player.y-p.y)<=PATIENT_RANGE).sort((a,b)=>
    Math.hypot(player.x-a.x,player.y-a.y)-Math.hypot(player.x-b.x,player.y-b.y))[0]?.uid||null;}
- });
+ };
+ // Every exported mutator invalidates the frame projection at its ownership
+ // boundary. Readers share one immutable frame between simulation steps.
+ const readers=new Set(['snapshot','readFrame','presentNurses','checkpoint','motionIntent','interactionAt','patientInRange','patientInRangeFor','nearbyPatientsFor','nearby','nurseJourneySnapshot']);
+ for(const [name,fn] of Object.entries(api))if(typeof fn==='function'&&!readers.has(name))api[name]=(...args)=>{
+  frameCache=null;try{return fn(...args);}finally{frameCache=null;}
+ };
+ return Object.freeze(api);
 }

@@ -1,5 +1,8 @@
 import {treatmentProgress} from '../clinical/treatment-progress.js';
 import {awaitAbortable} from '../core/abortable-operation.js';
+import {immutableReadModel} from '../core/immutable-read-model.js';
+import {runtimeMetrics} from '../core/runtime-metrics.js';
+import {createRoomSocketTransport} from './room-socket-transport.js';
 
 export const CLINICAL_REQUEST_TIMEOUT_MS=12000;
 // Recovery-only CAS retries preserve the exact serialized command and IDs.
@@ -14,6 +17,9 @@ async function waitForRetry(ms,signal){
 }
 
 function retainConfirmedRewards(next,previous){
+ next={...next,
+  ...(next.shift?{shift:{...next.shift,outcomes:(next.shift.outcomes||[]).map(row=>({...row}))}}:{}),
+  ...(next.competition?{competition:{...next.competition,outcomes:(next.competition.outcomes||[]).map(row=>({...row}))}}:{})};
  const sameReward=(a,b)=>['actorId','patientUid','eventId'].every(key=>a[key]===b[key]);
  for(const field of ['caseReward','deathReward']){
   const reward=next[field],prior=previous?.[field];
@@ -33,6 +39,7 @@ function retainConfirmedRewards(next,previous){
    row.xp=verified.xp;row.creditStatus='credited';
   }
  }
+ return next;
 }
 /**
  * C5.b.3 client transport. It does not create a GuardSession, progress clock,
@@ -42,7 +49,7 @@ function retainConfirmedRewards(next,previous){
  */
 export function createDurableCooperativeReplica({
  window,roomId,clientKey,storage,actorId=null,authorization=()=>null,onSnapshot=()=>{},onError=()=>{},onCommitted=()=>{},
- wardCursor=()=>null,onWardPage=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
+ wardCursor=()=>null,onWardPage=()=>{},onWardSpeech=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
 }){
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(roomId)||!/^[-a-zA-Z0-9]{32,120}$/.test(clientKey))
   throw Error('invalid durable cooperative credentials');
@@ -65,18 +72,22 @@ export function createDurableCooperativeReplica({
    if(typeof envelope?.id==='string'&&typeof envelope?.text==='string'&&!pending.has(envelope.id))
     pending.set(envelope.id,{envelope:clone({...envelope,targetPatientUid:envelope.targetPatientUid??null}),resolve:null});
  }catch{}
- function presented(){
+ let selectedSource=null,selectedCurrent=null,selectedView=null;
+ function selectedClinical(){
   if(!current)return null;
-  const stored=desiredFocus&&patientViews.get(desiredFocus),state=clone(stored?.clinical||current.clinical);
+  const stored=desiredFocus&&patientViews.get(desiredFocus),source=stored?.clinical||current.clinical;
+  if(selectedSource===source&&selectedCurrent===current)return selectedView;
+  let state=source;
   if(stored&&current.clinical.shift){
-   state.shift={...clone(current.clinical.shift),focusPatientUid:state.patient.uid};
-   state.communication=clone(current.clinical.communication);
-   if(state.hintBinding)state.hintBinding.selectionRevision=current.clinical.hintBinding?.selectionRevision??state.hintBinding.selectionRevision;
+   state={...source,shift:{...current.clinical.shift,focusPatientUid:source.patient.uid},communication:current.clinical.communication,
+    ...(source.hintBinding?{hintBinding:{...source.hintBinding,selectionRevision:current.clinical.hintBinding?.selectionRevision??source.hintBinding.selectionRevision}}:{})};
   }
-  return state;
+  selectedSource=source;selectedCurrent=current;selectedView=immutableReadModel(state,selectedView);return selectedView;
  }
- const presentedCatalog=()=>clone((desiredFocus&&patientViews.get(desiredFocus)?.catalog)||current?.catalog||[]);
- const emit=()=>{if(current&&!disposed)onSnapshot({...clone(current),clinical:presented(),catalog:presentedCatalog()});};
+ const presented=()=>runtimeMetrics.sync('replica.presented',()=>clone(selectedClinical()));
+ const selectedCatalog=()=>(desiredFocus&&patientViews.get(desiredFocus)?.catalog)||current?.catalog||[];
+ const presentedCatalog=()=>clone(selectedCatalog());
+ const emit=()=>{if(current&&!disposed)onSnapshot(Object.freeze({...current,clinical:selectedClinical(),catalog:selectedCatalog()}));};
  function accept(response){
   if(!response?.clinical||response.clinical.room?.roomId!==roomId||!Number.isSafeInteger(response.epoch))
    throw Error('invalid clinical response');
@@ -98,8 +109,11 @@ export function createDurableCooperativeReplica({
   epoch=response.epoch;
   const previous=current?.clinical;
   if(response.wardPage)try{onWardPage(response.wardPage);}catch{/* social presentation cannot invalidate clinical ACKs */}
-  current=clone(response);delete current.wardPage;retainConfirmedRewards(current.clinical,previous);
-  if(current.clinical.patient?.uid)patientViews.set(current.clinical.patient.uid,{clinical:clone(current.clinical),catalog:clone(current.catalog||[])});
+  const next={...response,clinical:retainConfirmedRewards(response.clinical,previous)};delete next.wardPage;
+  current=immutableReadModel(next,current);
+  if(current.clinical.patient?.uid)patientViews.set(current.clinical.patient.uid,{clinical:current.clinical,catalog:current.catalog||[]});
+  if(patientViews.size>24)patientViews.delete(patientViews.keys().next().value);
+  for(const speech of response.wardSpeech||[])try{onWardSpeech(speech);}catch{}
   emit();
   return true;
  }
@@ -109,6 +123,9 @@ export function createDurableCooperativeReplica({
   if(caller)signals.push(caller);
   const signal=AbortSignal.any(signals);
   try{
+   if(['sync','observe'].includes(action)){
+    const streamed=stream?.request(action,extra,{signal});if(streamed)return await streamed;
+   }
    const known=typeof current?.catalogVersion==='string'&&Array.isArray(current.catalog)?
     {version:current.catalogVersion,catalog:current.catalog}:null;
    // Capture the exact request-local base (not whichever concurrent response
@@ -125,9 +142,10 @@ export function createDurableCooperativeReplica({
     try{value=await awaitAbortable(response.json(),signal);}
     catch(error){signal.throwIfAborted();if(response.ok)throw error;value={};}
     if(response.ok){
+     if(value.roomTransport==='room-websocket')stream?.enable();
      if(value.catalogUnchanged===true){
       if(!known||value.catalogVersion!==known.version)throw Error('invalid clinical catalogue response');
-      value.catalog=clone(known.catalog);delete value.catalogUnchanged;
+      value.catalog=known.catalog;delete value.catalogUnchanged;
      }
      if(value.unchangedFields!==undefined){
       const allowed=new Set(['claims','deaths','dischargePenalties','dangerousPenalties','deliveries','motionReceipts','clinical.room','clinical.progress','clinical.communication','clinical.messages','clinical.exposure']);
@@ -138,7 +156,7 @@ export function createDurableCooperativeReplica({
        const clinical=path.startsWith('clinical.'),key=clinical?path.slice(9):path;
        const prior=clinical?fieldBase.view.clinical:fieldBase.view,target=clinical?value.clinical:value;
        if(!prior||!target||!Object.hasOwn(prior,key))throw Error('missing differential base');
-       target[key]=clone(prior[key]);
+       target[key]=prior[key];
       }
       delete value.unchangedFields;
      }
@@ -152,6 +170,8 @@ export function createDurableCooperativeReplica({
    }
   }finally{controllers.delete(controller);}
  }
+ const stream=typeof window.WebSocket==='function'?createRoomSocketTransport({window,roomId,
+  ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);}}):null;
  function observe(patientUid=desiredFocus){
   if(disposed)return Promise.reject(Error('replica-disposed'));
   const target=current?.clinical.shift?.mode==='competitive'?null:patientUid;
@@ -258,6 +278,14 @@ export function createDurableCooperativeReplica({
   observe,invalidate,
   pendingCommands:()=>[...pending.values()].map(x=>clone(x.envelope)),
   maintain(now,{moving=false}={}){
+   stream?.maintain(now);
+   if(stream?.isOpen()){
+    const work=queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
+    if(!disposed&&!inflight){
+     if(work){lastPoll=now;synchronize().catch(()=>{});}
+     else if(now-lastPoll>=10000){lastPoll=now;stream.request('ping',{})?.catch(()=>{});}
+    }return;
+   }
    // Physiological advancement and CAS writes are NOT a sprite transport.
    // Movement is visible through the existing room-scoped social presence,
    // so preserve the proven 900ms clinical cadence and avoid write contention.
@@ -298,6 +326,7 @@ export function createDurableCooperativeReplica({
     if(!old.resolve)old.resolve=resolve;
     else {const prior=old.resolve;old.resolve=ack=>{prior(ack);resolve(ack);};}
    });
+   if(pending.size>=256)return Promise.reject(Error('La cola de órdenes está llena. Esperá la conexión y volvé a intentarlo.'));
    return new Promise(resolve=>{
     pending.set(envelope.id,{envelope:clone(envelope),resolve});save();
     const busy=inflight;
@@ -359,6 +388,9 @@ export function createDurableCooperativeReplica({
   setTyping(value){if(lastTyping!==!!value){typing=!!value;lastTyping=!!value;}},
   confirm(revision,outcomeId){const key=JSON.stringify([revision,outcomeId]);if(key!==confirmationKey){confirmationKey=key;confirmation={revision,outcomeId};}},
   read:presented,
+  isStreaming:()=>stream?.isOpen()??false,
+  transportDiagnostics:()=>stream?.diagnostics()??null,
+  postWardSpeech({id,text}){const sent=stream?.request('speech',{id,text});return sent?sent.then(()=>true):Promise.resolve(false);},
   snapshotSpatial:()=>current?clone(current.spatial):null,
   lastAcknowledgedMotion(actorId){
    const receipts=current?.motionReceipts;
@@ -367,8 +399,8 @@ export function createDurableCooperativeReplica({
    return Number.isSafeInteger(ack)&&ack>0?ack:null;
   },
   catalog:presentedCatalog,
-  treatmentProgressRead(uid){const s=presented();return s?.patient?.uid===uid?treatmentProgress(s.patient,s.clock):[];},
-  monitorRead(uid){const p=presented()?.patient;
+  treatmentProgressRead(uid){return runtimeMetrics.sync('replica.treatmentProgress',()=>{const s=selectedClinical();return s?.patient?.uid===uid?treatmentProgress(s.patient,s.clock):[];});},
+  monitorRead(uid){const p=selectedClinical()?.patient;
    return p?.uid===uid?{uid,caseEnded:p.caseEnded,ecg:clone(p.ecg),
     procedures:clone(p.procedures),lastVitalsKnown:clone(p.lastVitalsKnown)}:null;},
   advance(){},finishNurseArrivals(){return [];},async flush(){
@@ -378,6 +410,7 @@ export function createDurableCooperativeReplica({
   isRecovering:()=>!!current?.recovering,
   dispose(){
    disposed=true;
+   stream?.dispose();
    for(const controller of controllers)controller.abort(new DOMException('Replica disposed','AbortError'));
    for(const item of pending.values())item.resolve?.({status:'rejected',reason:'replica-disposed'});
    pending.clear();
