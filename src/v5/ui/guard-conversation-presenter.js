@@ -73,13 +73,19 @@ export function presentGuardConversation({clinicalState,world,social,coopRoomId,
    hospitalAudio.speech('nurse');
   }
   const confirmed=visibleClinicalRows(wardChatHistory.read(chatContext,rows),{concluded});
-  const pendingOrders=(durableClient?.pendingCommands()||[])
-   .filter(order=>channel.active==='team'?order.channel==='team':order.channel!=='team'&&order.targetPatientUid===patientId);
-  const pending=pendingOrders.map(order=>({id:'pending:'+order.id,name:'ATRIA',role:'system',text:'Pendiente de confirmación · '+order.text}));
+  // Clinical speech is already echoed by the shared freeWardSpeech presenter.
+  // Transport queues must never create extra clinical transcript rows.
+  // Team posts have no ward-speech echo; show their own text while in flight.
+  const team=clinicalState.communication?.team||[];
+  const pending=channel.active==='team'?(durableClient?.pendingCommands()||[])
+   .filter(order=>order.channel==='team'&&!team.some(row=>row.actorId===self&&
+    (row.commandId===order.id||row.id===order.id||row.id==='team:'+order.id||
+     row.id==='team:'+self+':'+order.id)))
+   .map(order=>({id:'pending:'+order.id,name:scene.player.name,role:'player',text:order.text})):[];
   const showFarewell=farewell&&(!coopRoomId||nearBed||clinicalState.patient.closure?.actorId===self);
-  const display=channel.active==='team'?clinicalState.communication.team:
+  const display=channel.active==='team'?team:
    channel.active==='activity'?guardActivityRows(clinicalState.communication.activity):
    [...(freeWardSpeech?freeWardSpeech.merge(confirmed):confirmed),...nurseCueRows,...(showFarewell?[farewell]:[])];
-  transcript.replace([...display,...(channel.active==='activity'?[]:pending)]);
+  transcript.replace(display,pending);
  return patientId;
 }
