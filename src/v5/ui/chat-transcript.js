@@ -45,19 +45,25 @@ export function createChatTranscript({document,element,history,maxRows=300}){
  }
  function replace(rows,previews=[]){
   const view=[...rows,...previews].slice(-maxRows).map(({id,role,name,text})=>({id,role,name,text}));
-  const signature=JSON.stringify(view);
-  if(signature===lastView)return;
+  // Most clinical updates append one or two messages. Preserve the existing
+  // DOM nodes, selection and follow-up buttons instead of rebuilding them.
+  const same=(a,b)=>a.id===b.id&&a.role===b.role&&a.name===b.name&&a.text===b.text;
+  const prefix=lastView!==null&&lastView.length<=view.length&&
+   lastView.every((row,i)=>same(row,view[i]));
+  if(prefix&&lastView.length===view.length)return;
   const scrollTop=element.scrollTop;
   const follow=lastView===null||element.scrollHeight-scrollTop-element.clientHeight<=16;
   const fragment=document.createDocumentFragment();
-  history.length=0;
-  for(const row of view){
+  const start=prefix?lastView.length:0;
+  if(!prefix)history.length=0;
+  for(let i=start;i<view.length;i++){
+   const row=view[i];
    history.push({name:row.name,text:row.text,system:!!row.role&&row.role!=='player'});
    fragment.append(makeLine(row.name,row.text,{role:row.role,id:row.id}));
   }
-  element.replaceChildren(fragment);
+  if(prefix)element.append(fragment);else element.replaceChildren(fragment);
   element.scrollTop=follow?element.scrollHeight:scrollTop;
-  lastView=signature;
+  lastView=view;
  }
  function clear(){lastView=null;history.length=0;element.replaceChildren();}
  return Object.freeze({append,replace,clear});
