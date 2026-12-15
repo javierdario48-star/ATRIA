@@ -13,7 +13,7 @@ const h=await roomWorkerdHarness({https:true}),browser=await pw[browserName].lau
 const pages=[],cdps=[],errors=[],report={sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),players,browser:browserName,seconds,
  physicalDevice:false,networkThrottle:false,localProviderSimulation:true,productionModified:false,samples:[]};
 async function sample(phase,probe,css=''){
- const styles=await Promise.all(pages.map(p=>p.addStyleTag({content:css})));
+ const styles=css?await Promise.all(pages.map(p=>p.addStyleTag({content:css}))):[];
  try{
   const before=await Promise.all(cdps.map(c=>c?.send('Performance.getMetrics')));
   const rows=await Promise.all(pages.map(p=>p.evaluate(ms=>new Promise(resolve=>{
