@@ -1,0 +1,99 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-15",
+  "deployedSourceSha": "f7c4a4299568a9ed9b8137a632cee731c4e1d4de",
+  "realProviders": true,
+  "physicalDevice": false,
+  "browser": false,
+  "networkThrottle": false,
+  "resumed": true,
+  "auth": {
+    "accounts": 4,
+    "verified": true,
+    "signedVercelToCloudflare": true
+  },
+  "oldGuardRetainedCASAfterResidentActivation": true,
+  "terminalPublication": {
+    "passed": false,
+    "durableNativeSeconds": 1440,
+    "streamedNativeSeconds": 1438.8833333333332,
+    "players": 4,
+    "socketsOpen": true,
+    "code": "terminal-publication-missing",
+    "fixSha": "7403a1706f818dbd3c6ea181f3a4345f728295d7"
+  },
+  "databaseBeforeReplay": {
+    "accounts": {
+      "count": 4,
+      "maxXP": 620,
+      "minXP": 620,
+      "totalXP": 2480,
+      "maxCases": 6,
+      "minCases": 6,
+      "activeGuards": 4
+    },
+    "ledgerXP": 2480,
+    "patients": 6,
+    "authority": {
+      "id": "859c9b32-ba24-45cb-a1e1-72817a247558",
+      "kind": "room-do",
+      "version": 1
+    },
+    "nativeSeconds": 1381.6833333333334,
+    "closedPatients": 6,
+    "closureReceipts": 24,
+    "completedStudies": 18,
+    "administeredDoses": 7,
+    "duplicateReceiptKeys": 0,
+    "patientEffectsDigest": "aef02e3b8a5861386279048cf6b4ef64",
+    "uniqueAdministrationEvents": 7
+  },
+  "databaseAfterReplay": {
+    "accounts": {
+      "count": 4,
+      "maxXP": 620,
+      "minXP": 620,
+      "totalXP": 2480,
+      "maxCases": 6,
+      "minCases": 6,
+      "activeGuards": 4
+    },
+    "ledgerXP": 2480,
+    "patients": 6,
+    "authority": {
+      "id": "859c9b32-ba24-45cb-a1e1-72817a247558",
+      "kind": "room-do",
+      "version": 1
+    },
+    "nativeSeconds": 1440,
+    "closedPatients": 6,
+    "closureReceipts": 24,
+    "completedStudies": 18,
+    "administeredDoses": 7,
+    "duplicateReceiptKeys": 0,
+    "patientEffectsDigest": "aef02e3b8a5861386279048cf6b4ef64",
+    "uniqueAdministrationEvents": 7
+  },
+  "replay": {
+    "passed": true,
+    "commands": 24,
+    "medicationCommands": 6,
+    "studyCommands": 18,
+    "patientProjectionDigest": "37bcad82fa8b7f082fd6ec5644c53621e1c75c1b844dad945d21aa67420a844e",
+    "databasePatientEffectsUnchanged": true
+  },
+  "controller": {
+    "oldDeviceDenied": true,
+    "oldDeviceHTTPStatus": 503,
+    "replacementDeviceHTTPStatus": 200,
+    "errorClassificationPassed": false,
+    "fixSha": "8315d2f5f72acaffd62520142b901c2308be583d"
+  },
+  "stableRelease": false,
+  "notes": [
+    "Native clinical guard completed with six closures and 620 XP per account; final passive WebSocket delivery failed.",
+    "The interrupted pilot is not a new 24-minute uninterrupted browser or physical-device test.",
+    "The two observed transport defects have targeted tests and separate commits; this record does not claim their live deployment acceptance.",
+    "No credentials, cookies, signing secrets or ticket URLs are included."
+  ]
+}

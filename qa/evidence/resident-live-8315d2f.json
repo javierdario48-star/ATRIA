@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-15",
+  "runtimeSourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+  "deployedSourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+  "providerSnapshots": {
+    "cloudflare": {
+      "url": "https://atria.javierdario4878.workers.dev",
+      "buildId": "9e9d33a3-8e7f-496a-90c2-1dd26d29d00f",
+      "versionPrefix": "c0b2a1c0",
+      "trafficPercent": 100
+    },
+    "vercel": {
+      "url": "https://night-shift-clinical-git-atria-50-r-62e8c4-javierdario4878-7324.vercel.app",
+      "deploymentId": "dpl_CLdpFZQhsF5hqm284c1CQsTpnnPy",
+      "state": "READY",
+      "protected": true
+    },
+    "offline": {
+      "modules": 261,
+      "assets": 34,
+      "bytes": 16410397,
+      "sha256": "a7d12911bcd80b49d131d8e180eeabaa32127b82132585a521b3f3ec81570ea8"
+    }
+  },
+  "regression": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49629902338",
+    "passed": 3440,
+    "failed": 0,
+    "skipped": 0
+  },
+  "nativeCases": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49628198632",
+    "sourceSha": "7403a1706f818dbd3c6ea181f3a4345f728295d7",
+    "cases": 10,
+    "passed": true,
+    "clinicalOwnersUnchanged": true
+  },
+  "nativeRooms": {
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49629902168",
+    "passed": 7,
+    "modes": [
+      "solo-1",
+      "coop-2",
+      "coop-3",
+      "coop-4",
+      "competitive-2",
+      "competitive-3",
+      "competitive-4"
+    ],
+    "workerdPassed": true,
+    "sqlite": true,
+    "hibernation": true
+  },
+  "guard": {
+    "passed": false,
+    "status": "awaiting-activation-approval",
+    "realProviders": true,
+    "physicalDevice": false,
+    "accountsReused": 4,
+    "newGuardCreated": false,
+    "plannedNativeSeconds": 1440,
+    "terminalUnsolicitedDeltaRequired": true
+  },
+  "replay": {
+    "passed": false,
+    "status": "pending-corrected-provider-run",
+    "priorPilotPassed": true,
+    "priorPilotSourceSha": "f7c4a4299568a9ed9b8137a632cee731c4e1d4de"
+  },
+  "controller": {
+    "passed": false,
+    "status": "pending-corrected-provider-run",
+    "workerdPassed": true,
+    "workerdOldDeviceStatus": 403
+  },
+  "admission": {
+    "configuredValue": "0",
+    "activationAttempt": "rejected-by-automatic-approval-review",
+    "requestedValue": "1",
+    "reason": "Production-wide admission contradicted the announced disabled-admission validation scope.",
+    "userApprovalPending": true
+  },
+  "stableRelease": false,
+  "limitations": [
+    "WebKit frame/input budgets remain unmet in the headless CI environment.",
+    "Physical devices have not been certified.",
+    "The original live-provider pilot completed native care and durable XP but failed terminal passive publication. Its evidence is retained separately.",
+    "The corrected complete live-provider guard requires explicit approval of temporary admission activation. No replacement of that acceptance with a final HTTP poll."
+  ]
+}

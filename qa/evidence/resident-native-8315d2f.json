@@ -1,0 +1,104 @@
+{
+  "sourceSha": "8315d2f5f72acaffd62520142b901c2308be583d",
+  "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49629902168",
+  "jobId": 152848060967,
+  "players": 4,
+  "mode": "coop",
+  "virtualGuardSeconds": 1440,
+  "realtime": false,
+  "physicalDevices": false,
+  "networkThrottle": false,
+  "providerBillingMeasured": false,
+  "http": {
+    "total": 154,
+    "byPath": {
+      "/api/account/register": 4,
+      "/api/lobby-sync": 10,
+      "/api/lobby": 4,
+      "/api/rooms": 1,
+      "/api/rooms/:id": 3,
+      "/api/clinical:start": 1,
+      "/api/clinical:socket": 128,
+      "/api/clinical:sync": 3
+    },
+    "status": {
+      "200": 153,
+      "201": 1
+    },
+    "requestBytes": 32058,
+    "responseBytes": 502135
+  },
+  "webSocket": {
+    "requests": 893,
+    "frames": 5721,
+    "requestBytes": 137987,
+    "responseBytes": 8852675,
+    "clients": [
+      {
+        "opens": 1,
+        "closes": 0,
+        "lastError": null,
+        "pending": 0
+      },
+      {
+        "opens": 1,
+        "closes": 0,
+        "lastError": null,
+        "pending": 0
+      },
+      {
+        "opens": 1,
+        "closes": 0,
+        "lastError": null,
+        "pending": 0
+      },
+      {
+        "opens": 1,
+        "closes": 0,
+        "lastError": null,
+        "pending": 0
+      }
+    ]
+  },
+  "combinedPayloadBytes": 9524855,
+  "runtimeConstructions": 1,
+  "processCpuMs": 46927.578,
+  "peakRssKB": 383924,
+  "persistence": {
+    "reads": 6,
+    "attempts": 1617,
+    "writes": 1617,
+    "conflicts": 0,
+    "serializedBytes": 14259658
+  },
+  "clinical": {
+    "orders": 18,
+    "completedOrders": 18,
+    "closed": 6,
+    "claims": 24,
+    "botOrders": [
+      6,
+      6,
+      6,
+      6
+    ],
+    "botAcks": [
+      105,
+      12,
+      12,
+      12
+    ]
+  },
+  "baselineReference": {
+    "sha": "826ffa2e6740cacbe53f2d414e5eba295e328081",
+    "combinedPayloadBytes": 99180161,
+    "run": "https://github.com/javierdario48-star/ATRIA/actions/runs/49489858282",
+    "reusedRecordedBaseline": true
+  },
+  "reductionAgainstRecordedBaseline": 0.9039641103224263,
+  "notes": [
+    "Same deterministic cooperative 1440-second bot fixture; recorded baseline reused rather than rerun.",
+    "HTTP and WebSocket application payload, both directions. No network headers or provider billing.",
+    "Node CPU includes bots and the server."
+  ]
+}

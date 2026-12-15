@@ -1,0 +1,48 @@
+name: ATRIA deployed runtime evidence and source continuity
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths:
+      - 'qa/v5/deployed-runtime-probe.mjs'
+      - 'qa/v5/persistence/resident-room-live-results.sql'
+      - 'qa/evidence/resident-live-*.json'
+      - '.github/workflows/atria-deployed-runtime-evidence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: node --check qa/v5/deployed-runtime-probe.mjs
+      - name: Verify recorded results and unchanged production owners
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          import {readFileSync} from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          const evidence=JSON.parse(readFileSync('qa/evidence/resident-live-8315d2f.json'));
+          assert.equal(evidence.regression.failed,0);assert.equal(evidence.regression.skipped,0);
+          assert.equal(evidence.nativeRooms.passed,7);assert(evidence.nativeRooms.workerdPassed);
+          if(evidence.guard.passed){
+           assert(evidence.replay.passed&&evidence.controller.passed);
+           assert.equal(evidence.guard.nativeSeconds,1440);
+           assert.equal(evidence.databaseBeforeReplay.patientEffectsDigest,evidence.databaseAfterReplay.patientEffectsDigest);
+           assert.equal(evidence.databaseAfterReplay.duplicateReceiptKeys,0);
+          }else{
+           assert.equal(evidence.guard.status,'awaiting-activation-approval');
+           assert.equal(evidence.admission.configuredValue,'0');
+           console.log('Corrected live-provider acceptance remains pending approval; this job does not certify it.');
+          }
+          assert.equal(evidence.stableRelease,false,'performance limitations must stay explicit');
+          for(const root of ['src/v5','api','cloudflare','supabase','scripts','wrangler.jsonc','package.json','package-lock.json','vercel.json']){
+           const tree=revision=>execFileSync('git',['rev-parse',revision+':'+root],{encoding:'utf8'}).trim();
+           assert.equal(tree('HEAD'),tree(evidence.runtimeSourceSha),root+' changed: prior regression cannot be reused');
+          }
+          console.log('Recorded evidence retained; production owners match the previously tested runtime.');
+          NODE

@@ -43,7 +43,7 @@ La matriz de [aceptación residente](https://github.com/javierdario48-star/ATRIA
 
 La jugabilidad y el presupuesto de ejecución se registran por separado. En la matriz anterior, WebKit funcionó en algunos recorridos pero incumplió 30 FPS y entrada p95 de 50 ms: con cuatro contextos compartiendo runner se midieron aproximadamente 1–6 FPS. Incluso su lobby quedó por debajo del objetivo. No atribuir esa diferencia a una red lenta ni certificar iOS/Android físicos con estos datos. La nueva instrumentación distingue CPU de operaciones Canvas y lecturas de layout; no mide por sí sola el trabajo asíncrono del compositor. WebKit no expone Long Tasks: un dato ausente se registra como tal, nunca como cero bloqueos.
 
-La migración Supabase se aplicó el 15/12/2026 después de la continuación autorizada. Se verificaron RLS, trigger, cinco RPC invoker sólo para `service_role` y cero guardias residentes previas. Sondas reales con rollback comprobaron CAS legado, revisión obsoleta, rechazo de marcador residente por CAS y capacidad incorrecta. La bandera `ATRIA_RESIDENT_GUARDS_ENABLED` permanece en cero. Faltan aceptación positiva de guardia y XP con cuentas reales, configuración del puente privado Vercel–Cloudflare, medición de cuotas reales de Cloudflare y verificación física. Un preview READY o un fixture de ledger no suple esas puertas.
+La migración Supabase se aplicó el 15/12/2026 después de la continuación autorizada. Se verificaron RLS, trigger, cinco RPC invoker sólo para `service_role` y cero guardias residentes previas. Sondas reales con rollback comprobaron CAS legado, revisión obsoleta, rechazo de marcador residente por CAS y capacidad incorrecta. La continuación operativa desplegó `f7c4a42` en Cloudflare y Vercel, instaló el puente privado, comprobó cuotas Free y realizó Auth, WebSocket y cierres nativos con XP real en cuatro cuentas QA. Su [informe operativo](resident-live-deployment.md) distingue estos resultados del fixture y registra el estado de admisión. Continúan las limitaciones de presentación y verificación física; un preview READY no las resuelve.
 
 En `3aa09fc8ef0f7239b0fd135d3a08350729705129`, [regresión integral](https://github.com/javierdario48-star/ATRIA/actions/runs/49553979532): 3.436/3.436, cero omisiones. La [aceptación residente](https://github.com/javierdario48-star/ATRIA/actions/runs/49553980089) pasó workerd, siete guardias completas y ocho combinaciones navegador/jugadores, con anfitrión intercambiado en los grupos. Se conservan [métricas por recorrido](../../qa/evidence/runtime-browser-3aa09fc.json). Chromium con 1–3 contextos alcanzó el presupuesto; cuatro contextos midieron 21–29 FPS y una muestra de entrada p95 de 61 ms. WebKit completó las interacciones pero incumplió el presupuesto. Estas cifras no se atribuyen a otro SHA.
 
@@ -53,6 +53,29 @@ La [sonda de presentación](https://github.com/javierdario48-star/ATRIA/actions/
 
 La [sonda SQL operativa](../../qa/v5/persistence/resident-room-deployed-probe.sql) pasó contra Supabase instalado, incluyendo reintento de proyección sin sesión y un recibo contable sintético exactamente una vez. Toda la transacción se revirtió y se verificó ausencia de sus cuentas y guardias. [Resultado](../../qa/evidence/resident-supabase-contract-20261215.json). El recibo es un fixture SQL: no equivale a XP obtenido en juego ni a certificación de Auth o del despliegue Cloudflare.
 
-La documentación oficial de [precios](https://developers.cloudflare.com/durable-objects/platform/pricing/) y [límites](https://developers.cloudflare.com/durable-objects/platform/limits/) fue consultada el 15/12/2026. La cuota publicada incluye mensajes entrantes y alarmas, y las escrituras incluyen `setAlarm()` y eliminaciones. Las operaciones lógicas del fixture no se presentan como filas facturadas. El dashboard requiere iniciar sesión para comprobar el plan y consumo reales.
+La documentación oficial de [precios](https://developers.cloudflare.com/durable-objects/platform/pricing/) y [límites](https://developers.cloudflare.com/durable-objects/platform/limits/) fue consultada el 15/12/2026. La cuota publicada incluye mensajes entrantes y alarmas, y las escrituras incluyen `setAlarm()` y eliminaciones. Las operaciones lógicas del fixture no se presentan como filas facturadas. El dashboard autenticado confirmó el plan Free y sus cuotas; se registran en el informe operativo, sin convertir el benchmark en facturación real.
 
 HTML, Worker y Vercel comparten fuente. La candidata no se promociona como estable mientras esas limitaciones sigan abiertas. Las guardias existentes conservan su autoridad CAS; no hay migración automática ni dos escritores para una misma partida.
+
+## Continuación operativa y correcciones comprobadas
+
+El [piloto real de f7c4a42](../../qa/evidence/resident-live-f7c4a42.json) confirmó
+Auth, puente, SQLite, seis cierres y 24 recibos en Supabase, con reenvío de 24
+órdenes sin cambiar los efectos. También detectó una transición terminal no
+publicada y una denegación de controlador informada como 503. `8315d2f` incluye
+ambas correcciones en sus propietarios; clínica e interfaz no cambiaron.
+
+Su regresión pasó 3.440/3.440 (49629902338). Workerd y las siete guardias nativas
+pasaron en 49629902168. La [medición integral](../../qa/evidence/resident-native-8315d2f.json)
+registra 9.524.855 bytes frente a los 99.180.161 basales ya conservados, una
+construcción, seis cierres y 18 estudios. Los nuevos [recorridos de navegador](../../qa/evidence/runtime-browser-8315d2f.json)
+se conservan por navegador, contexto y anfitrión. Chromium cumplió en los grupos
+1–4 de esta ejecución; WebKit continúa fuera del presupuesto. No se atribuye la
+variación entre runners a una mejora visual que no se hizo.
+
+Los tres destinos están preparados desde la misma fuente; el
+[estado operativo](resident-live-deployment.md) y la
+[puerta de proveedores reales](../../qa/evidence/resident-live-8315d2f.json)
+registran admisión residente en cero y aprobación explícita pendiente tras el
+rechazo automático de su activación general. No se presenta el piloto anterior
+como aceptación de la guardia real corregida.
