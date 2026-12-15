@@ -1,0 +1,32 @@
+name: ATRIA isolated presentation cost
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['qa/v5/render-cost-probe.mjs', '.github/workflows/atria-render-cost.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: {players: [1,4], browser: [chromium,webkit]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - run: npm ci
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: '"$RUNNER_TEMP/runtime-tools/node_modules/.bin/playwright" install --with-deps ${{ matrix.browser }}'
+      - name: Same authority and UI with reversible presentation ablations
+        env:
+          ATRIA_PLAYERS: ${{ matrix.players }}
+          ATRIA_BROWSER: ${{ matrix.browser }}
+        run: PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/runtime-tools/node_modules/playwright" ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/render-cost-probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'render-cost-${{ matrix.players }}-${{ matrix.browser }}', path: qa/render-cost-results/, retention-days: 14}
