@@ -53,6 +53,10 @@ test('an unchanged clinical poll preserves the DOM and reading position',()=>{
  r.replace([...rows,{id:'b',role:'nurse',name:'Enfermera',text:'Orden confirmada'}]);
  assert.equal(element.scrollTop,120);
  assert.equal(element.children.length,2);
+ assert.equal(element.firstChild,first,'append-only update preserves existing DOM identity');
+ r.replace([{id:'b',role:'nurse',name:'Enfermera',text:'Orden confirmada'}]);
+ assert.equal(element.children.length,1);
+ assert.equal(element.firstChild.dataset.messageId,'b');
 });
 
 test('unknown patient question provides three safe selectable follow-ups',()=>{
