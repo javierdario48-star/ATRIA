@@ -5,7 +5,12 @@ export function createGuardChannelView({storage}={}){
  const storageKey='atria.v5.guard-channel-view';
  let scope=null,active='clinical',available=false;
  let seen={team:new Set(),activity:new Set()},known={team:[],activity:[]},unread={team:0,activity:0};
- const save=()=>{try{storage?.setItem(storageKey,JSON.stringify({scope,active,seen:{team:[...seen.team].slice(-300),activity:[...seen.activity].slice(-300)}}));}catch{}};
+ let lastSaved=null;
+ const save=()=>{try{
+  const value=JSON.stringify({scope,active,seen:{team:[...seen.team].slice(-300),activity:[...seen.activity].slice(-300)}});
+  if(value===lastSaved)return;
+  storage?.setItem(storageKey,value);lastSaved=value;
+ }catch{}};
  return Object.freeze({
   update({roomId,actorId,communication}){
    const nextScope=JSON.stringify([roomId,actorId]);
