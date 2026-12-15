@@ -82,16 +82,17 @@ export function createDurableCooperativeReplica({
    throw Error('invalid clinical response');
   // Even a delayed older view can carry the final receipt for our exact
   // pending command. Settle receipts independently from view replacement.
+  let pendingChanged=false;
   for(const ack of response.acknowledgements||[]){
    if(!ack||typeof ack.commandId!=='string')continue;
    const waiting=pending.get(ack.commandId);
-   if(waiting){pending.delete(ack.commandId);waiting.resolve?.(clone(ack));}
+   if(waiting){pending.delete(ack.commandId);pendingChanged=true;waiting.resolve?.(clone(ack));}
   }
   const requested=response.hintRequestId,ack=response.hintAcknowledgement,waitingHint=pendingHints.get(requested);
   if(ack&&waitingHint){pendingHints.delete(requested);waitingHint.resolve?.(clone(ack));saveHints();}
   const shiftId=response.shiftRequestId??response.shiftAcknowledgement?.requestId,waitingShift=pendingShifts.get(shiftId);
   if(response.shiftAcknowledgement&&waitingShift){pendingShifts.delete(shiftId);waitingShift.resolve?.(clone(response.shiftAcknowledgement));saveShifts();}
-  save();
+  if(pendingChanged)save();
   if(response.readOnly!==true&&response.commitNotice===true)try{onCommitted(response.epoch);}catch{/* a notification cannot undo a confirmed receipt */}
   if(response.epoch<epoch)return false;
   epoch=response.epoch;
