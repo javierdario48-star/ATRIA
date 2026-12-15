@@ -12,3 +12,5 @@ Para toda nueva candidata, aplicar [guía operativa V2 de diagramas](docs/clinic
 
 
 Antes de modificar el motor clínico V2 o publicar, leer [contrato de libertad clínica y publicación](docs/v5/clinical-freedom-and-release-contract.md). El médico puede decidir libremente; las indicaciones determinan consecuencias, no permisos. No tocar main ni activar una V2 no certificada. Mantener una única fuente para HTML offline, Cloudflare y Vercel.
+
+Para cualquier intervención de interfaz, transporte o rendimiento, aplicar el apartado «Paridad y presupuesto de ejecución» de [límites de arquitectura](docs/v5/architecture-boundaries.md). Conservar la presentación de solitario en los modos online y medir la experiencia antes de promover un SHA a los tres destinos. Una compilación o una prueba unitaria no certifica fluidez.
