@@ -163,3 +163,25 @@ headless, con costo importante de filtros. No se retiraron efectos visuales.
 No se declara estabilidad definitiva ni certificación física. La puerta de
 continuidad valida los mismos propietarios de producción sin repetir las
 3.440 regresiones, siete guardias nativas y 14 recorridos ya aprobados.
+
+### Aceptación final de presentación y almacenamiento — 16/12/2026
+
+Continuación de `bfeb0bc`. `0d71713915f38edcc5e3cf1783a9c78d81c3351e`
+elimina escrituras de propiedades visuales idénticas y corrige el plazo vencido
+del outbox bajo solapamiento, la copia caliente del JSON base SQLite y las
+escrituras de metadatos idénticos. CSS, filtros, efectos, mecánicas, motor,
+contenido y navegación permanecen iguales. No se repite ninguna migración.
+La aceptación acotada `49721235402` pasó 23 comprobaciones, workerd/SQLite y
+doce comparaciones visuales exactas en WebKit/Chromium. Los benchmarks son
+aislados, no facturación real ni dispositivos físicos. WebKit sigue fuera del
+objetivo móvil; no declarar estabilidad definitiva. Ver
+[expediente final](v5/final-runtime-acceptance.md) y
+`qa/evidence/final-acceptance-0d71713.json`.
+
+Logs históricos de Supabase confirman latencia de autorización (168 RPC,
+origen p95 587 ms) en la ventana del ensayo anterior, todos HTTP 200. No se
+relaja seguridad para reducir los 705 ms de ACK ni se suman percentiles. El
+dashboard mantiene 14 errores agregados, cinco desconexiones clasificadas y
+nueve sin atribución histórica; logs/traces del Worker estaban desactivados.
+Admisión general permanece 0; la prueba física usa las cuentas habituales,
+una sala nueva y una ventana temporal coordinada, sin migrar guardias activas.

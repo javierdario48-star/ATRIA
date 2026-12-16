@@ -1,0 +1,1133 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-16",
+  "acceptedBaseSHA": "bfeb0bc33cdeda064fb893b32236382b59b1a3b7",
+  "productionSourceSHA": "0d71713915f38edcc5e3cf1783a9c78d81c3351e",
+  "targetedAcceptance": {
+    "run": 49721235402,
+    "job": 153165049771,
+    "ownerAssertions": 23,
+    "failed": 0,
+    "workerd": {
+      "frames": 11,
+      "deltas": 9,
+      "source": "production Worker and room class",
+      "sqlite": true,
+      "hibernationRecovery": true,
+      "studyRetryUnique": true,
+      "controllerTransfer": true,
+      "oldControllerStatus": 403,
+      "syntheticAuthAndPostgres": true,
+      "providerBilling": false,
+      "backend": {
+        "requests": 49,
+        "requestBytes": 21515,
+        "responseBytes": 17598,
+        "byPath": {
+          "/rest/v1/atria_v5_accounts": 14,
+          "/rest/v1/rpc/atria_v5_name_status": 1,
+          "/rest/v1/atria_v5_social": 2,
+          "/auth/v1/admin/users": 1,
+          "/auth/v1/token": 2,
+          "/auth/v1/user": 7,
+          "/rest/v1/rpc/atria_v5_session_active": 7,
+          "/rest/v1/rpc/atria_v5_award_verified": 2,
+          "/rest/v1/atria_clinical_guards": 1,
+          "/rest/v1/rpc/atria_guard_resident_reserve": 1,
+          "/rest/v1/rpc/atria_guard_resident_admit": 1,
+          "/rest/v1/rpc/atria_guard_resident_read": 1,
+          "/rest/v1/rpc/atria_guard_resident_project": 1,
+          "/rest/v1/rpc/atria_v5_can_control_guard": 3,
+          "/rest/v1/rpc/atria_v5_resolve_login": 1,
+          "/rest/v1/rpc/atria_v5_guard_recovery": 2,
+          "/rest/v1/rpc/atria_guard_resident_control": 2
+        }
+      }
+    }
+  },
+  "graphics": {
+    "isolatedOwnerComparison": {
+      "baselineSHA": "bfeb0bc33cdeda064fb893b32236382b59b1a3b7",
+      "sourceSHA": "0d71713915f38edcc5e3cf1783a9c78d81c3351e",
+      "presentationOnly": true,
+      "physicalDevice": false,
+      "clinicalGuardRepeated": false,
+      "networkThrottle": false,
+      "rows": [
+        {
+          "engine": "webkit",
+          "profile": "desktop",
+          "variant": "baseline",
+          "cost": {
+            "frames": 137,
+            "fps": 17.08229426433915,
+            "frameMs": {
+              "p50": 38,
+              "p95": 72,
+              "p99": 746
+            },
+            "mutations": 274
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "profile": "desktop",
+          "variant": "candidate",
+          "cost": {
+            "frames": 205,
+            "fps": 25.57066234252214,
+            "frameMs": {
+              "p50": 37,
+              "p95": 45,
+              "p99": 66
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "profile": "portrait",
+          "variant": "baseline",
+          "cost": {
+            "frames": 70,
+            "fps": 8.718395815170009,
+            "frameMs": {
+              "p50": 95,
+              "p95": 202,
+              "p99": 756
+            },
+            "mutations": 140
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "profile": "portrait",
+          "variant": "candidate",
+          "cost": {
+            "frames": 83,
+            "fps": 10.363341241103758,
+            "frameMs": {
+              "p50": 93,
+              "p95": 130,
+              "p99": 189
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "profile": "landscape",
+          "variant": "baseline",
+          "cost": {
+            "frames": 84,
+            "fps": 10.396039603960396,
+            "frameMs": {
+              "p50": 90,
+              "p95": 107,
+              "p99": 468
+            },
+            "mutations": 168
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "profile": "landscape",
+          "variant": "candidate",
+          "cost": {
+            "frames": 90,
+            "fps": 11.237357972281183,
+            "frameMs": {
+              "p50": 88,
+              "p95": 93,
+              "p99": 153
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2162000
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "desktop",
+          "variant": "baseline",
+          "cost": {
+            "frames": 480,
+            "fps": 59.95203836930464,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.700000000000728,
+              "p99": 16.800000000000182
+            },
+            "mutations": 960
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "desktop",
+          "variant": "candidate",
+          "cost": {
+            "frames": 482,
+            "fps": 60.24924688441412,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.799999999999272,
+              "p99": 16.800000000000182
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 1228800
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "portrait",
+          "variant": "baseline",
+          "cost": {
+            "frames": 482,
+            "fps": 60.130490649833284,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.700000000000728,
+              "p99": 16.800000000000182
+            },
+            "mutations": 964
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "portrait",
+          "variant": "candidate",
+          "cost": {
+            "frames": 481,
+            "fps": 60.113728675873276,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.799999999999272,
+              "p99": 16.800000000000182
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "landscape",
+          "variant": "baseline",
+          "cost": {
+            "frames": 482,
+            "fps": 60.13424158494915,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.700000000000728,
+              "p99": 16.800000000000182
+            },
+            "mutations": 964
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            }
+          ]
+        },
+        {
+          "engine": "chromium",
+          "profile": "landscape",
+          "variant": "candidate",
+          "cost": {
+            "frames": 482,
+            "fps": 60.16351494726349,
+            "frameMs": {
+              "p50": 16.699999999999818,
+              "p95": 16.799999999999272,
+              "p99": 16.800000000000182
+            },
+            "mutations": 0
+          },
+          "pixels": [
+            {
+              "scene": "wheel",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            },
+            {
+              "scene": "badge",
+              "changedPixels": 0,
+              "maxChannelDifference": 0,
+              "totalPixels": 2160919
+            }
+          ]
+        }
+      ],
+      "passed": true
+    },
+    "compositionHintsRejected": {
+      "run": 49719251448,
+      "sourceSHA": "35c0be8c89830adf1d453af1e70943f4bb20adab",
+      "reason": "all candidates retained pixels, but showed no sustained gain against restored original; none shipped"
+    },
+    "cssUnchanged": true,
+    "visualEffectsRemoved": false,
+    "physicalDevicesTested": false,
+    "nativeGuardComparison": {
+      "workflowRun": 49896760692,
+      "workflowJob": 153772104526,
+      "report": {
+        "sourceSha": "91829a3b7a23463e0d9705f8aaaf7b1e1b4bfdc2",
+        "productionModified": true,
+        "physicalDevice": false,
+        "networkThrottle": false,
+        "localProviderSimulation": true,
+        "mode": "incremental",
+        "platform": "linux",
+        "cpus": 4,
+        "browser": "webkit",
+        "seconds": 8,
+        "profiles": [
+          {
+            "name": "desktop",
+            "variant": "baseline",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-baseline",
+                "fps": 13.03861914814355,
+                "frameMs": {
+                  "n": 105,
+                  "p50": 74,
+                  "p95": 83,
+                  "p99": 93,
+                  "total": 8053
+                },
+                "applicationCallbackMs": {
+                  "n": 105,
+                  "p50": 3,
+                  "p95": 5,
+                  "p99": 7,
+                  "total": 317.0000000000073
+                },
+                "allCallbackMs": {
+                  "n": 105,
+                  "p50": 3,
+                  "p95": 5,
+                  "p99": 7,
+                  "total": 317.0000000000073
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 105,
+                    "ms": 2
+                  },
+                  "drawImage": {
+                    "count": 3267,
+                    "ms": 25.000000000007276
+                  },
+                  "fillRect": {
+                    "count": 420,
+                    "ms": 1
+                  },
+                  "fill": {
+                    "count": 916,
+                    "ms": 2
+                  },
+                  "measureText": {
+                    "count": 753,
+                    "ms": 6
+                  },
+                  "stroke": {
+                    "count": 181,
+                    "ms": 0
+                  },
+                  "fillText": {
+                    "count": 329,
+                    "ms": 6
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 1050,
+                    "ms": 50.00000000000364
+                  },
+                  "getClientRects": {
+                    "count": 525,
+                    "ms": 9
+                  }
+                },
+                "mutations": 549,
+                "visibility": "visible",
+                "pixelRatio": 1,
+                "viewport": [
+                  1280,
+                  960
+                ],
+                "canvasSize": [
+                  1280,
+                  960
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true,
+            "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5"
+          },
+          {
+            "name": "desktop",
+            "variant": "candidate",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-candidate",
+                "fps": 19.29540644840035,
+                "frameMs": {
+                  "n": 155,
+                  "p50": 51,
+                  "p95": 58,
+                  "p99": 63,
+                  "total": 8033
+                },
+                "applicationCallbackMs": {
+                  "n": 155,
+                  "p50": 2,
+                  "p95": 4,
+                  "p99": 4.000000000003638,
+                  "total": 282.99999999999454
+                },
+                "allCallbackMs": {
+                  "n": 155,
+                  "p50": 2,
+                  "p95": 4,
+                  "p99": 4.000000000003638,
+                  "total": 282.99999999999454
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 155,
+                    "ms": 1
+                  },
+                  "drawImage": {
+                    "count": 4873,
+                    "ms": 10
+                  },
+                  "fillRect": {
+                    "count": 620,
+                    "ms": 4.000000000003638
+                  },
+                  "fill": {
+                    "count": 1362,
+                    "ms": 6.999999999998181
+                  },
+                  "measureText": {
+                    "count": 2519,
+                    "ms": 18.999999999994543
+                  },
+                  "stroke": {
+                    "count": 277,
+                    "ms": 2.000000000003638
+                  },
+                  "fillText": {
+                    "count": 566,
+                    "ms": 11.000000000003638
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 1550,
+                    "ms": 4
+                  },
+                  "getClientRects": {
+                    "count": 775,
+                    "ms": 1
+                  }
+                },
+                "mutations": 497,
+                "visibility": "visible",
+                "pixelRatio": 1,
+                "viewport": [
+                  1280,
+                  960
+                ],
+                "canvasSize": [
+                  1280,
+                  960
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true,
+            "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5"
+          },
+          {
+            "name": "desktop",
+            "variant": "baseline-restored",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-baseline-restored",
+                "fps": 13.311769096790249,
+                "frameMs": {
+                  "n": 107,
+                  "p50": 75,
+                  "p95": 80,
+                  "p99": 82,
+                  "total": 8037.999999999998
+                },
+                "applicationCallbackMs": {
+                  "n": 107,
+                  "p50": 3,
+                  "p95": 5,
+                  "p99": 7,
+                  "total": 328.00000000001273
+                },
+                "allCallbackMs": {
+                  "n": 107,
+                  "p50": 3,
+                  "p95": 5,
+                  "p99": 7,
+                  "total": 328.00000000001273
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 107,
+                    "ms": 2.000000000003638
+                  },
+                  "drawImage": {
+                    "count": 3365,
+                    "ms": 15.999999999992724
+                  },
+                  "fillRect": {
+                    "count": 428,
+                    "ms": 0
+                  },
+                  "fill": {
+                    "count": 938,
+                    "ms": 3.000000000005457
+                  },
+                  "measureText": {
+                    "count": 795,
+                    "ms": 13.999999999990905
+                  },
+                  "stroke": {
+                    "count": 189,
+                    "ms": 0
+                  },
+                  "fillText": {
+                    "count": 341,
+                    "ms": 8.000000000001819
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 1070,
+                    "ms": 51
+                  },
+                  "getClientRects": {
+                    "count": 535,
+                    "ms": 9
+                  }
+                },
+                "mutations": 572,
+                "visibility": "visible",
+                "pixelRatio": 1,
+                "viewport": [
+                  1280,
+                  960
+                ],
+                "canvasSize": [
+                  1280,
+                  960
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true,
+            "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5"
+          },
+          {
+            "name": "pixel5-emulated",
+            "variant": "candidate",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-candidate",
+                "fps": 10.4425658876181,
+                "frameMs": {
+                  "n": 84,
+                  "p50": 95,
+                  "p95": 105,
+                  "p99": 116,
+                  "total": 8044
+                },
+                "applicationCallbackMs": {
+                  "n": 84,
+                  "p50": 2.999999999996362,
+                  "p95": 5,
+                  "p99": 11,
+                  "total": 248.99999999998545
+                },
+                "allCallbackMs": {
+                  "n": 84,
+                  "p50": 2.999999999996362,
+                  "p95": 5,
+                  "p99": 11,
+                  "total": 248.99999999998545
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 84,
+                    "ms": 1.999999999996362
+                  },
+                  "drawImage": {
+                    "count": 2638,
+                    "ms": 13
+                  },
+                  "fillRect": {
+                    "count": 336,
+                    "ms": 0
+                  },
+                  "fill": {
+                    "count": 700,
+                    "ms": 1.000000000003638
+                  },
+                  "measureText": {
+                    "count": 1276,
+                    "ms": 22.000000000010914
+                  },
+                  "stroke": {
+                    "count": 112,
+                    "ms": 0
+                  },
+                  "fillText": {
+                    "count": 196,
+                    "ms": 4.999999999996362
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 1092,
+                    "ms": 9
+                  },
+                  "getClientRects": {
+                    "count": 420,
+                    "ms": 0
+                  }
+                },
+                "mutations": 404,
+                "visibility": "visible",
+                "pixelRatio": 2.75,
+                "viewport": [
+                  393,
+                  727
+                ],
+                "canvasSize": [
+                  786,
+                  1454
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true,
+            "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5"
+          },
+          {
+            "name": "pixel5-emulated",
+            "variant": "baseline",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-baseline",
+                "fps": 5.816831683168317,
+                "frameMs": {
+                  "n": 47,
+                  "p50": 166,
+                  "p95": 188,
+                  "p99": 341,
+                  "total": 8080
+                },
+                "applicationCallbackMs": {
+                  "n": 47,
+                  "p50": 3,
+                  "p95": 6,
+                  "p99": 17.000000000003638,
+                  "total": 190.99999999999272
+                },
+                "allCallbackMs": {
+                  "n": 47,
+                  "p50": 3,
+                  "p95": 6,
+                  "p99": 17.000000000003638,
+                  "total": 190.99999999999272
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 47,
+                    "ms": 2
+                  },
+                  "drawImage": {
+                    "count": 1477,
+                    "ms": 5
+                  },
+                  "fillRect": {
+                    "count": 188,
+                    "ms": 0
+                  },
+                  "fill": {
+                    "count": 392,
+                    "ms": 3
+                  },
+                  "measureText": {
+                    "count": 571,
+                    "ms": 10.999999999985448
+                  },
+                  "stroke": {
+                    "count": 63,
+                    "ms": 0
+                  },
+                  "fillText": {
+                    "count": 110,
+                    "ms": 3.000000000003638
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 611,
+                    "ms": 35.00000000000364
+                  },
+                  "getClientRects": {
+                    "count": 235,
+                    "ms": 5
+                  }
+                },
+                "mutations": 467,
+                "visibility": "visible",
+                "pixelRatio": 2.75,
+                "viewport": [
+                  393,
+                  727
+                ],
+                "canvasSize": [
+                  786,
+                  1454
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true,
+            "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5"
+          },
+          {
+            "name": "pixel5-emulated",
+            "variant": "candidate-restored",
+            "sourceSha": "91829a3b7a23463e0d9705f8aaaf7b1e1b4bfdc2",
+            "browserVersion": "26.0",
+            "samples": [
+              {
+                "label": "native-guard-candidate-restored",
+                "fps": 5.482866043613707,
+                "frameMs": {
+                  "n": 44,
+                  "p50": 159,
+                  "p95": 317,
+                  "p99": 504,
+                  "total": 8025
+                },
+                "applicationCallbackMs": {
+                  "n": 44,
+                  "p50": 3,
+                  "p95": 6,
+                  "p99": 6,
+                  "total": 160.00000000000364
+                },
+                "allCallbackMs": {
+                  "n": 44,
+                  "p50": 3,
+                  "p95": 6,
+                  "p99": 6,
+                  "total": 160.00000000000364
+                },
+                "canvas": {
+                  "clearRect": {
+                    "count": 44,
+                    "ms": 0
+                  },
+                  "drawImage": {
+                    "count": 1368,
+                    "ms": 7.000000000003638
+                  },
+                  "fillRect": {
+                    "count": 176,
+                    "ms": 0
+                  },
+                  "fill": {
+                    "count": 365,
+                    "ms": 0
+                  },
+                  "measureText": {
+                    "count": 330,
+                    "ms": 3.999999999996362
+                  },
+                  "stroke": {
+                    "count": 57,
+                    "ms": 2
+                  },
+                  "fillText": {
+                    "count": 101,
+                    "ms": 6
+                  }
+                },
+                "layout": {
+                  "getBoundingClientRect": {
+                    "count": 572,
+                    "ms": 25.000000000007276
+                  },
+                  "getClientRects": {
+                    "count": 220,
+                    "ms": 5.000000000003638
+                  }
+                },
+                "mutations": 398,
+                "visibility": "visible",
+                "pixelRatio": 2.75,
+                "viewport": [
+                  393,
+                  727
+                ],
+                "canvasSize": [
+                  786,
+                  1454
+                ]
+              }
+            ],
+            "errors": [],
+            "passed": true
+          }
+        ],
+        "resumedFrom": {
+          "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5",
+          "workflowRun": 49895183844
+        },
+        "passed": true
+      },
+      "frameBudgetMet": false,
+      "mobileGainReproducedAcrossRuns": false,
+      "functionalRunCompleted": true
+    }
+  },
+  "storage": {
+    "baselineSHA": "bfeb0bc33cdeda064fb893b32236382b59b1a3b7",
+    "sourceSHA": "0d71713915f38edcc5e3cf1783a9c78d81c3351e",
+    "storageOnly": true,
+    "clinicalGuardRepeated": false,
+    "providerBillingMeasured": false,
+    "networkEmulation": false,
+    "baseline": {
+      "variant": "baseline",
+      "storageCommits": 1441,
+      "exportAttempts": 1441,
+      "changedSQLiteRows": 11545,
+      "returnedCheckpointBytes": 2272141817,
+      "cpuMs": 2252.746,
+      "wallMs": 2215.0338229999998,
+      "headUpdates": 1429,
+      "metadataRows": 5764,
+      "recoveries": 12,
+      "finalEpoch": 1440
+    },
+    "candidate": {
+      "variant": "candidate",
+      "storageCommits": 1441,
+      "exportAttempts": 49,
+      "changedSQLiteRows": 5857,
+      "returnedCheckpointBytes": 1575761,
+      "cpuMs": 322.82,
+      "wallMs": 313.15108499999997,
+      "headUpdates": 1429,
+      "metadataRows": 28,
+      "recoveries": 12,
+      "finalEpoch": 1440
+    }
+  },
+  "latencyInvestigation": {
+    "priorClinicalACK": {
+      "n": 79,
+      "p50": 349.3750379999983,
+      "p95": 705.3973870000336,
+      "p99": 852.1101679999847,
+      "scope": "resumed Node real-provider session; not physical input"
+    },
+    "providerLogWindowUTC": {
+      "start": "2026-12-15T22:35:00Z",
+      "end": "2026-12-15T23:10:00Z"
+    },
+    "supabaseEdgeLogs": [
+      {
+        "origin_ms": [
+          475,
+          2096,
+          3180
+        ],
+        "path": "/rest/v1/rpc/atria_guard_resident_project",
+        "requests": 71,
+        "status": "200",
+        "upstream_ms": [
+          96,
+          724,
+          2441
+        ]
+      },
+      {
+        "origin_ms": [
+          282,
+          493,
+          4726
+        ],
+        "path": "/rest/v1/rpc/atria_guard_resident_read",
+        "requests": 71,
+        "status": "200",
+        "upstream_ms": [
+          37,
+          196,
+          3884
+        ]
+      },
+      {
+        "origin_ms": [
+          144,
+          979,
+          1025
+        ],
+        "path": "/rest/v1/rpc/atria_v5_award_verified",
+        "requests": 29,
+        "status": "200",
+        "upstream_ms": [
+          33,
+          908,
+          988
+        ]
+      },
+      {
+        "origin_ms": [
+          122,
+          587,
+          4304
+        ],
+        "path": "/rest/v1/rpc/atria_v5_can_control_guard",
+        "requests": 168,
+        "status": "200",
+        "upstream_ms": [
+          4,
+          401,
+          3518
+        ]
+      }
+    ],
+    "percentileOrder": [
+      "p50",
+      "p95",
+      "p99"
+    ],
+    "originTimeUnit": "ms",
+    "upstreamTimeUnit": "ms",
+    "authorizationPreserved": true,
+    "authorizationPlan": {
+      "index": "atria_v5_accounts_actor_id_key",
+      "measuredExecutionMs": 24.843,
+      "connectorRole": "postgres; not a service_role network request"
+    },
+    "conclusion": "The mandatory per-command authorization RPC has an observed provider-side tail. The projection deadline defect adds avoidable remote work under overlap, but no fraction of the 705 ms can be causally assigned or subtracted from aggregated percentiles.",
+    "candidateLiveACKMeasured": false
+  },
+  "providerErrors": {
+    "source": "authenticated Cloudflare dashboard, original released QA object only",
+    "roomId": "4d7ad899-5f77-4511-b4dc-4793d7e0f947",
+    "aggregate": 14,
+    "statusBreakdown": {
+      "clientDisconnected": 5,
+      "cpuLimit": 0,
+      "memoryLimit": 0,
+      "internal": 0,
+      "workerException": 0
+    },
+    "unattributedDifference": 9,
+    "historicalWorkerLogsEnabled": false,
+    "historicalTracesEnabled": false,
+    "supabaseResidentRPCNon2xx": 0,
+    "fullyAttributed": false
+  },
+  "providerStorageObserved": {
+    "revision": 1555,
+    "baseCharacters": 764078,
+    "journalRows": 18,
+    "journalCharacters": 9322,
+    "pendingExports": 0,
+    "accountProjectionRows": 4,
+    "originalBilledRowsReadDisplay": "23k",
+    "originalBilledRowsWrittenDisplay": "9k",
+    "candidateProviderBillingMeasured": false
+  },
+  "physicalTrial": {
+    "status": "prepared; device playthrough and admission window pending",
+    "accountsRequested": 4,
+    "exactAccountsMatched": 3,
+    "platforms": [
+      "Android Chrome physical",
+      "iPhone Safari physical"
+    ],
+    "allFourAccountsMustWorkOnBothPlatforms": true,
+    "globalAdmissionValue": "0",
+    "perAccountAllowlistAvailable": false,
+    "legacyGuardsRetainAuthority": true,
+    "credentialsReset": false,
+    "existingGuardsReleasedByOperator": false
+  },
+  "stableRelease": false,
+  "remainingAcceptance": [
+    "Actual Android and iPhone gameplay and measurements",
+    "New clinical ACK distribution after the maintenance changes on real providers",
+    "Provider-billed SQLite rows during that same new bounded trial",
+    "Nine provider aggregate errors remain historically unattributed; no historical Worker logs/traces exist"
+  ]
+}
