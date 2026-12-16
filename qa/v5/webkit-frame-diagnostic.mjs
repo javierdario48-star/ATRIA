@@ -9,9 +9,9 @@ import os from 'node:os';
 import {roomWorkerdHarness} from './room-workerd-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
-const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callbacks','copy-filters','composition'].includes(mode));
+const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callbacks','copy-filters','composition','incremental'].includes(mode));
 const seconds=8,sourceSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
-const report={sourceSha,productionModified:false,physicalDevice:false,networkThrottle:false,localProviderSimulation:true,
+const report={sourceSha,productionModified:mode==='incremental',physicalDevice:false,networkThrottle:false,localProviderSimulation:true,
  mode,platform:process.platform,cpus:os.availableParallelism(),browser:'webkit',seconds,profiles:[]};
 function instrument(){
  const raw=requestAnimationFrame.bind(window),data={enabled:false,callbacks:[],canvas:{},layout:{},mutations:0};
@@ -24,7 +24,7 @@ function instrument(){
  for(const key of ['getBoundingClientRect','getClientRects'])wrap(Element.prototype,key,'layout');
  new MutationObserver(rows=>{if(data.enabled)data.mutations+=rows.length;}).observe(document,{attributes:true,childList:true,subtree:true,characterData:true});
 }
-async function sample(page,label){
+async function sample(page,label,duration=seconds*1000){
  const value=await page.evaluate(ms=>new Promise(resolve=>{
   const d=window.__webkitCost;if(d){d.callbacks=[];d.canvas={};d.layout={};d.mutations=0;d.enabled=true;}
   const frames=[],started=performance.now();let last=started;
@@ -37,7 +37,7 @@ async function sample(page,label){
     allCallbackMs:quantiles(d?.callbacks.filter(r=>r.name!=='diagnosticFrame').map(r=>r.ms)||[]),canvas:d?.canvas??{},layout:d?.layout??{},mutations:d?.mutations??null,
     visibility:document.visibilityState,pixelRatio:devicePixelRatio,viewport:[innerWidth,innerHeight],canvasSize:[document.getElementById('game')?.width,document.getElementById('game')?.height]});
   }requestAnimationFrame(diagnosticFrame);
- }),seconds*1000);
+ }),duration);
  return {label,...value};
 }
 async function presentationCopy(page,base){
@@ -88,15 +88,21 @@ async function compositionSamples(page,row,scope){
 await mkdir('qa/webkit-diagnostic-results',{recursive:true});
 const h=await roomWorkerdHarness({https:true});
 try{
- for(const [name,options] of [['desktop',{viewport:{width:1280,height:960}}],['pixel5-emulated',pw.devices['Pixel 5']]]){
-  const browser=await pw.webkit.launch({headless:true}),row={name,browserVersion:browser.version(),samples:[],errors:[]};report.profiles.push(row);
+ for(const [name,options] of [['desktop',{viewport:{width:1280,height:960}}],['pixel5-emulated',pw.devices['Pixel 5']]])for(const variant of mode==='incremental'?(name==='desktop'?['baseline','candidate','baseline-restored']:['candidate','baseline','candidate-restored']):['current']){
+  const browser=await pw.webkit.launch({headless:true}),row={name,variant,browserVersion:browser.version(),samples:[],errors:[]};report.profiles.push(row);
   try{
    const context=await browser.newContext({ignoreHTTPSErrors:true,...options}),page=await context.newPage();page.setDefaultTimeout(90000);
+   if(mode==='incremental'&&variant.startsWith('baseline')){
+    const original=new Map(['patient-actions','diagnostic-impression','clinical-hint-presenter','bedside-guidance'].map(name=>{
+     const file='src/v5/ui/'+name+'.js';return ['/'+file,execFileSync('git',['show','bfeb0bc33cdeda064fb893b32236382b59b1a3b7:'+file],{encoding:'utf8'})];
+    }));
+    await page.route('**/src/v5/ui/*.js',route=>{const body=original.get(new URL(route.request().url()).pathname);return body?route.fulfill({status:200,contentType:'text/javascript',body}):route.continue();});
+   }
    page.on('pageerror',e=>row.errors.push(e.message));await page.addInitScript(instrument);
    if(mode==='callbacks'){await page.goto('about:blank');row.samples.push(await sample(page,'empty-document-control'));}
    const cookie=h.newCookie(),at=cookie.indexOf('=');await context.addCookies([{name:cookie.slice(0,at),value:cookie.slice(at+1),url:h.url+'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
    await page.goto(h.url);await page.waitForFunction(()=>document.body.dataset.boot==='ready');
-   await page.locator('#doctorName').fill('Doctor WebKit '+(name==='desktop'?'A':'B'));await page.locator('#welcomeNameForm button').click();
+   await page.locator('#doctorName').fill('WebKit '+(name==='desktop'?'A':'B')+' '+variant);await page.locator('#welcomeNameForm button').click();
    await page.locator('#enterButton').click();await page.locator('#newDoctorPassword').fill('safe-test-password-123');await page.locator('#welcomePasswordForm button').click();
    await page.waitForFunction(()=>atriaV5.snapshot().phase==='lobby'&&document.getElementById('splash').hidden);
    if(mode==='callbacks')row.samples.push(await sample(page,'unmodified-lobby'));
@@ -106,6 +112,10 @@ try{
    await clickHudAction(page,'receptionButton');await page.locator('[data-action="reception-approach"]').first().click();
    await page.waitForFunction(()=>{const s=atriaV5.snapshot(),p=s.entities.find(e=>e.kind==='patient');return p&&!s.player.moving&&Math.hypot(p.x-s.player.x,p.y-s.player.y)<100;});
    if(await page.locator('#patientWheel [data-patient-action="talk"]').isVisible())await page.locator('#patientWheel [data-patient-action="talk"]').click();
+   if(mode==='incremental'){
+    await sample(page,'warmup',1500);row.samples.push(await sample(page,'native-guard-'+variant));
+    assert.deepEqual(row.errors,[]);row.passed=true;console.log('ATRIA_WEBKIT_DIAGNOSTIC_PROFILE '+JSON.stringify(row));continue;
+   }
    if(mode==='callbacks')row.samples.push(await sample(page,'unmodified-guard'));
    if(mode==='composition')await compositionSamples(page,row,'live');
    const copy=await presentationCopy(page,h.url+'/');

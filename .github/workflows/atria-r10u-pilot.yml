@@ -15,6 +15,7 @@ concurrency:
 jobs:
   integration:
     if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
+    outputs: {focused: '${{ steps.scope.outputs.focused }}'}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -51,7 +52,8 @@ jobs:
             /tmp/r10u-worker/bundle-meta.json
           retention-days: 7
   clinical-bots:
-    if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration'
+    needs: integration
+    if: github.ref == 'refs/heads/atria-5.0-r10u-online-integration' && needs.integration.outputs.focused != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
