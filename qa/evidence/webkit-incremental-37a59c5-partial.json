@@ -1,0 +1,455 @@
+{
+  "sourceSha": "37a59c52e586279ac956a0e0edfc8d56fd4656f5",
+  "productionModified": true,
+  "physicalDevice": false,
+  "networkThrottle": false,
+  "localProviderSimulation": true,
+  "mode": "incremental",
+  "platform": "linux",
+  "cpus": 4,
+  "browser": "webkit",
+  "seconds": 8,
+  "profiles": [
+    {
+      "name": "desktop",
+      "variant": "baseline",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "native-guard-baseline",
+          "fps": 13.03861914814355,
+          "frameMs": {
+            "n": 105,
+            "p50": 74,
+            "p95": 83,
+            "p99": 93,
+            "total": 8053
+          },
+          "applicationCallbackMs": {
+            "n": 105,
+            "p50": 3,
+            "p95": 5,
+            "p99": 7,
+            "total": 317.0000000000073
+          },
+          "allCallbackMs": {
+            "n": 105,
+            "p50": 3,
+            "p95": 5,
+            "p99": 7,
+            "total": 317.0000000000073
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 105,
+              "ms": 2
+            },
+            "drawImage": {
+              "count": 3267,
+              "ms": 25.000000000007276
+            },
+            "fillRect": {
+              "count": 420,
+              "ms": 1
+            },
+            "fill": {
+              "count": 916,
+              "ms": 2
+            },
+            "measureText": {
+              "count": 753,
+              "ms": 6
+            },
+            "stroke": {
+              "count": 181,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 329,
+              "ms": 6
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 1050,
+              "ms": 50.00000000000364
+            },
+            "getClientRects": {
+              "count": 525,
+              "ms": 9
+            }
+          },
+          "mutations": 549,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "desktop",
+      "variant": "candidate",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "native-guard-candidate",
+          "fps": 19.29540644840035,
+          "frameMs": {
+            "n": 155,
+            "p50": 51,
+            "p95": 58,
+            "p99": 63,
+            "total": 8033
+          },
+          "applicationCallbackMs": {
+            "n": 155,
+            "p50": 2,
+            "p95": 4,
+            "p99": 4.000000000003638,
+            "total": 282.99999999999454
+          },
+          "allCallbackMs": {
+            "n": 155,
+            "p50": 2,
+            "p95": 4,
+            "p99": 4.000000000003638,
+            "total": 282.99999999999454
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 155,
+              "ms": 1
+            },
+            "drawImage": {
+              "count": 4873,
+              "ms": 10
+            },
+            "fillRect": {
+              "count": 620,
+              "ms": 4.000000000003638
+            },
+            "fill": {
+              "count": 1362,
+              "ms": 6.999999999998181
+            },
+            "measureText": {
+              "count": 2519,
+              "ms": 18.999999999994543
+            },
+            "stroke": {
+              "count": 277,
+              "ms": 2.000000000003638
+            },
+            "fillText": {
+              "count": 566,
+              "ms": 11.000000000003638
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 1550,
+              "ms": 4
+            },
+            "getClientRects": {
+              "count": 775,
+              "ms": 1
+            }
+          },
+          "mutations": 497,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "desktop",
+      "variant": "baseline-restored",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "native-guard-baseline-restored",
+          "fps": 13.311769096790249,
+          "frameMs": {
+            "n": 107,
+            "p50": 75,
+            "p95": 80,
+            "p99": 82,
+            "total": 8037.999999999998
+          },
+          "applicationCallbackMs": {
+            "n": 107,
+            "p50": 3,
+            "p95": 5,
+            "p99": 7,
+            "total": 328.00000000001273
+          },
+          "allCallbackMs": {
+            "n": 107,
+            "p50": 3,
+            "p95": 5,
+            "p99": 7,
+            "total": 328.00000000001273
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 107,
+              "ms": 2.000000000003638
+            },
+            "drawImage": {
+              "count": 3365,
+              "ms": 15.999999999992724
+            },
+            "fillRect": {
+              "count": 428,
+              "ms": 0
+            },
+            "fill": {
+              "count": 938,
+              "ms": 3.000000000005457
+            },
+            "measureText": {
+              "count": 795,
+              "ms": 13.999999999990905
+            },
+            "stroke": {
+              "count": 189,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 341,
+              "ms": 8.000000000001819
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 1070,
+              "ms": 51
+            },
+            "getClientRects": {
+              "count": 535,
+              "ms": 9
+            }
+          },
+          "mutations": 572,
+          "visibility": "visible",
+          "pixelRatio": 1,
+          "viewport": [
+            1280,
+            960
+          ],
+          "canvasSize": [
+            1280,
+            960
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "pixel5-emulated",
+      "variant": "candidate",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "native-guard-candidate",
+          "fps": 10.4425658876181,
+          "frameMs": {
+            "n": 84,
+            "p50": 95,
+            "p95": 105,
+            "p99": 116,
+            "total": 8044
+          },
+          "applicationCallbackMs": {
+            "n": 84,
+            "p50": 2.999999999996362,
+            "p95": 5,
+            "p99": 11,
+            "total": 248.99999999998545
+          },
+          "allCallbackMs": {
+            "n": 84,
+            "p50": 2.999999999996362,
+            "p95": 5,
+            "p99": 11,
+            "total": 248.99999999998545
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 84,
+              "ms": 1.999999999996362
+            },
+            "drawImage": {
+              "count": 2638,
+              "ms": 13
+            },
+            "fillRect": {
+              "count": 336,
+              "ms": 0
+            },
+            "fill": {
+              "count": 700,
+              "ms": 1.000000000003638
+            },
+            "measureText": {
+              "count": 1276,
+              "ms": 22.000000000010914
+            },
+            "stroke": {
+              "count": 112,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 196,
+              "ms": 4.999999999996362
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 1092,
+              "ms": 9
+            },
+            "getClientRects": {
+              "count": 420,
+              "ms": 0
+            }
+          },
+          "mutations": 404,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "pixel5-emulated",
+      "variant": "baseline",
+      "browserVersion": "26.0",
+      "samples": [
+        {
+          "label": "native-guard-baseline",
+          "fps": 5.816831683168317,
+          "frameMs": {
+            "n": 47,
+            "p50": 166,
+            "p95": 188,
+            "p99": 341,
+            "total": 8080
+          },
+          "applicationCallbackMs": {
+            "n": 47,
+            "p50": 3,
+            "p95": 6,
+            "p99": 17.000000000003638,
+            "total": 190.99999999999272
+          },
+          "allCallbackMs": {
+            "n": 47,
+            "p50": 3,
+            "p95": 6,
+            "p99": 17.000000000003638,
+            "total": 190.99999999999272
+          },
+          "canvas": {
+            "clearRect": {
+              "count": 47,
+              "ms": 2
+            },
+            "drawImage": {
+              "count": 1477,
+              "ms": 5
+            },
+            "fillRect": {
+              "count": 188,
+              "ms": 0
+            },
+            "fill": {
+              "count": 392,
+              "ms": 3
+            },
+            "measureText": {
+              "count": 571,
+              "ms": 10.999999999985448
+            },
+            "stroke": {
+              "count": 63,
+              "ms": 0
+            },
+            "fillText": {
+              "count": 110,
+              "ms": 3.000000000003638
+            }
+          },
+          "layout": {
+            "getBoundingClientRect": {
+              "count": 611,
+              "ms": 35.00000000000364
+            },
+            "getClientRects": {
+              "count": 235,
+              "ms": 5
+            }
+          },
+          "mutations": 467,
+          "visibility": "visible",
+          "pixelRatio": 2.75,
+          "viewport": [
+            393,
+            727
+          ],
+          "canvasSize": [
+            786,
+            1454
+          ]
+        }
+      ],
+      "errors": [],
+      "passed": true
+    },
+    {
+      "name": "pixel5-emulated",
+      "variant": "candidate-restored",
+      "browserVersion": "26.0",
+      "samples": [],
+      "errors": []
+    }
+  ],
+  "workflowRun": 49895183844,
+  "workflowJob": 153766402460,
+  "completedProfiles": 5,
+  "passed": false,
+  "failure": {
+    "stage": "sixth synthetic account setup",
+    "error": "lobby setup timed out; shared synthetic gateway enforces five registrations/hour",
+    "productionChanged": false
+  }
+}

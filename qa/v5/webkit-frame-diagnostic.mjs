@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import {execFileSync} from 'node:child_process';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import os from 'node:os';
 import {roomWorkerdHarness} from './room-workerd-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
@@ -13,6 +13,13 @@ const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callba
 const seconds=8,sourceSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const report={sourceSha,productionModified:mode==='incremental',physicalDevice:false,networkThrottle:false,localProviderSimulation:true,
  mode,platform:process.platform,cpus:os.availableParallelism(),browser:'webkit',seconds,profiles:[]};
+if(process.env.ATRIA_WEBKIT_DIAGNOSTIC_RESUME){
+ assert.equal(mode,'incremental');const prior=JSON.parse(await readFile(process.env.ATRIA_WEBKIT_DIAGNOSTIC_RESUME,'utf8'));
+ const changed=execFileSync('git',['diff','--name-only',prior.sourceSha,'HEAD','--','src','api','cloudflare','supabase','scripts','wrangler.jsonc','package.json','package-lock.json','vercel.json'],{encoding:'utf8'}).trim();
+ assert.equal(changed,'','completed samples can only be reused with identical production owners');
+ report.resumedFrom={sourceSha:prior.sourceSha,workflowRun:prior.workflowRun};
+ report.profiles.push(...prior.profiles.filter(p=>p.passed).map(p=>({...p,sourceSha:prior.sourceSha})));
+}
 function instrument(){
  const raw=requestAnimationFrame.bind(window),data={enabled:false,callbacks:[],canvas:{},layout:{},mutations:0};
  window.__webkitCost=data;
@@ -86,10 +93,16 @@ async function compositionSamples(page,row,scope){
  }
 }
 await mkdir('qa/webkit-diagnostic-results',{recursive:true});
-const h=await roomWorkerdHarness({https:true});
+let h=null;
 try{
- for(const [name,options] of [['desktop',{viewport:{width:1280,height:960}}],['pixel5-emulated',pw.devices['Pixel 5']]])for(const variant of mode==='incremental'?(name==='desktop'?['baseline','candidate','baseline-restored']:['candidate','baseline','candidate-restored']):['current']){
-  const browser=await pw.webkit.launch({headless:true}),row={name,variant,browserVersion:browser.version(),samples:[],errors:[]};report.profiles.push(row);
+ for(const [name,options] of [['desktop',{viewport:{width:1280,height:960}}],['pixel5-emulated',pw.devices['Pixel 5']]]){
+  const variants=(mode==='incremental'?(name==='desktop'?['baseline','candidate','baseline-restored']:['candidate','baseline','candidate-restored']):['current']).filter(variant=>!report.profiles.some(p=>p.name===name&&p.variant===variant&&p.passed));
+  if(!variants.length)continue;
+  // A profile owns its synthetic gateway. Preserve the production registration
+  // limit instead of registering six accounts against one test origin.
+  h=await roomWorkerdHarness({https:true});
+  try{for(const variant of variants){
+  const browser=await pw.webkit.launch({headless:true}),row={name,variant,sourceSha,browserVersion:browser.version(),samples:[],errors:[]};report.profiles.push(row);
   try{
    const context=await browser.newContext({ignoreHTTPSErrors:true,...options}),page=await context.newPage();page.setDefaultTimeout(90000);
    if(mode==='incremental'&&variant.startsWith('baseline')){
@@ -145,9 +158,10 @@ try{
    assert.deepEqual(row.errors,[]);row.passed=true;
    console.log('ATRIA_WEBKIT_DIAGNOSTIC_PROFILE '+JSON.stringify(row));
   }finally{await browser.close();}
+  }}finally{await h.close();h=null;}
  }
  report.passed=report.profiles.every(p=>p.passed);
 }finally{
- await h.close();await mkdir('qa/webkit-diagnostic-results',{recursive:true});await writeFile('qa/webkit-diagnostic-results/'+mode+'.json',JSON.stringify(report,null,2));
+ if(h)await h.close();await mkdir('qa/webkit-diagnostic-results',{recursive:true});await writeFile('qa/webkit-diagnostic-results/'+mode+'.json',JSON.stringify(report,null,2));
  console.log('ATRIA_WEBKIT_DIAGNOSTIC '+JSON.stringify(report));
 }
