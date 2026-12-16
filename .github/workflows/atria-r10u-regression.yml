@@ -12,9 +12,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci
+      - id: scope
+        run: node qa/v5/final-acceptance-scope.mjs >> "$GITHUB_OUTPUT"
       - run: npm run test:v5
+        if: steps.scope.outputs.focused != 'true'
+      - name: Reuse accepted clinical source; validate changed owners
+        if: steps.scope.outputs.focused == 'true'
+        run: node --test cloudflare/room-store.test.js cloudflare/room-store-efficiency.test.js src/v5/ui/diagnostic-impression.test.js src/v5/ui/clinical-hint-presenter.test.js src/v5/ui/bedside-guidance.test.js src/v5/core/clean-core-contract.test.js
       - run: npm run build:v5

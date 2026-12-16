@@ -1,4 +1,5 @@
 import {clinicalWorkflow} from './clinical-workflow.js';
+import {setStyle,setHidden} from './presentation-properties.js';
 
 /** Presentation hints from visible, authenticated clinical progress only.
  * No answer key, diagnosis inference, treatment recommendation or new clock. */
@@ -53,8 +54,8 @@ export function createUnassignedPatientGlow({document}){
    const [x,y]=renderer.screen(point.x,point.y);
    const visible=Number.isFinite(x)&&Number.isFinite(y)&&x>=34&&
     x<=document.documentElement.clientWidth-34&&y>=top+34&&y<=bottom-34;
-   element.hidden=!visible;
-   if(visible){element.style.left=x+'px';element.style.top=y+'px';}
+   setHidden(element,!visible);
+   if(visible){setStyle(element,'left',x+'px');setStyle(element,'top',y+'px');}
   }
  }
  function destroy(){for(const {element} of elements.values())element.remove();elements.clear();}

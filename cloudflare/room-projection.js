@@ -38,7 +38,7 @@ export function createRoomProjection({store,remote,backend,roomId,ownerToken,aut
      const receipts=[c.caseReward,c.deathReward,...(c.dischargeRewards||[]),...(c.dangerousRewards||[]),...(c.shift?.outcomes||[])];
      if(receipts.some(r=>r?.creditStatus==='pending'))throw Error('account receipts remain pending');
     }
-    store.projected(value.epoch);
+    store.projected(value.epoch,value);
    }catch{store.retryProjection();}
   })();inflight=job;try{await job;}finally{inflight=null;}
  }});

@@ -10,7 +10,19 @@ concurrency:
   group: atria-resident-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  scope:
+    runs-on: ubuntu-24.04
+    outputs: {focused: '${{ steps.scope.outputs.focused }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: scope
+        run: node qa/v5/final-acceptance-scope.mjs >> "$GITHUB_OUTPUT"
   workerd:
+    needs: scope
+    if: needs.scope.outputs.focused != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -28,6 +40,8 @@ jobs:
           ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/room-workerd-smoke.mjs
           ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/room-workerd-cooperative.mjs
   full-guard:
+    needs: scope
+    if: needs.scope.outputs.focused != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     strategy:
@@ -59,7 +73,8 @@ jobs:
         if: always()
         with: {name: 'resident-native-${{ matrix.players }}-${{ matrix.mode }}', path: qa/r10u-benchmark-results/, retention-days: 14}
   browser:
-    needs: workerd
+    needs: [scope, workerd]
+    if: needs.scope.outputs.focused != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:

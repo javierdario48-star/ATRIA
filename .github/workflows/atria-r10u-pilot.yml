@@ -19,12 +19,16 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - id: scope
+        run: node qa/v5/final-acceptance-scope.mjs >> "$GITHUB_OUTPUT"
       - name: Run shared pilot and original engine regressions
+        if: steps.scope.outputs.focused != 'true'
         run: node --test src/v5/server/r10u-release.test.js src/v5/server/r10u-study-pilot.test.js src/v5/server/r10u-http-pilot.test.js src/v5/server/r10u-ten-content.test.js src/v5/content/packs/offline-v2-packs.test.js src/v5/content/packs/respiratory-v2-e2e-audit.test.js src/v5/server/durable-guard-authority.test.js
       - run: npm run build:v5
       - name: Compile Worker without deployment

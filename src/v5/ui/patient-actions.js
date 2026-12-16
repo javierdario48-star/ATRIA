@@ -1,4 +1,5 @@
 import {CLINICAL_CONTROLS} from '../content/clinical-controls.js';
+import {setStyle} from './presentation-properties.js';
 /**
  * UI-only context menu projected from the active world's patient coordinates.
  * No navigation, clinical execution, identity selection, or timers live here.
@@ -58,8 +59,9 @@ export function createPatientActionWheel({document,window}){
     const hudRect=hud?.getBoundingClientRect(),railRect=rail?.getBoundingClientRect();
     if(hudRect?.width){left=Math.max(left,hudRect.left);right=Math.min(right,hudRect.right);}
     if(railRect?.width&&railRect.bottom>top&&railRect.top<bottom)left=Math.max(left,railRect.right+6);
-    root.style.setProperty('--patient-wheel-available-width',Math.max(0,right-left)+'px');
-    root.style.setProperty('--patient-wheel-available-height',Math.max(44,bottom-top)+'px');
+    const width=Math.max(0,right-left)+'px',height=Math.max(44,bottom-top)+'px';
+    if(root.style.getPropertyValue('--patient-wheel-available-width')!==width)root.style.setProperty('--patient-wheel-available-width',width);
+    if(root.style.getPropertyValue('--patient-wheel-available-height')!==height)root.style.setProperty('--patient-wheel-available-height',height);
    }
   }
   root.toggleAttribute('data-compact',compact);
@@ -71,7 +73,7 @@ export function createPatientActionWheel({document,window}){
   const preferred=sy-30;
   const low=top+halfHeight,high=bottom-halfHeight;
   const y=high>=low?Math.max(low,Math.min(high,preferred)):Math.max(halfHeight,Math.min(vh-halfHeight,preferred));
-  root.style.left=x+'px';root.style.top=y+'px';
+  setStyle(root,'left',x+'px');setStyle(root,'top',y+'px');
  }
  return Object.freeze({show,hide,guide,position,
   hintAvailable(allowed){const button=controls.querySelector('[data-patient-action="hint"]');if(button){button.hidden=!allowed;button.disabled=!allowed;}},isOpen:()=>!!patient,patientUid:()=>patient?.uid||null,root});

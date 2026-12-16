@@ -15,9 +15,10 @@ export function createSqliteRoomStore(storage,{roomId,now=()=>Date.now(),compact
  const rewardKey=r=>JSON.stringify([r?.runtime?.turn,r?.runtime?.claims,r?.runtime?.session?.progress?.penalties,...(r?.runtime?.sessions||[]).map(([,s])=>s.progress?.penalties)]);
  function read(id){
   if(id!==roomId)throw Error('wrong SQLite room');
-  const head=rows('SELECT * FROM atria_room_head WHERE room_id=?',id)[0];if(!head)return null;
+  const head=rows('SELECT revision FROM atria_room_head WHERE room_id=?',id)[0];if(!head)return null;
   if(memo?.etag===String(head.revision))return memo;
-  let value=immutableReadModel(JSON.parse(head.state));
+  const base=rows('SELECT state FROM atria_room_head WHERE room_id=?',id)[0];
+  let value=immutableReadModel(JSON.parse(base.state));
   for(const row of rows('SELECT delta FROM atria_room_journal WHERE room_id=? ORDER BY revision',id))value=applyReadModelDelta(value,JSON.parse(row.delta));
   memo={etag:String(head.revision),value};return memo;
  }
@@ -43,7 +44,15 @@ export function createSqliteRoomStore(storage,{roomId,now=()=>Date.now(),compact
    if(result)memo={etag:result,value:next};else memo=null;return result;
   },
   pendingProjection(){return rows('SELECT epoch,due,attempts FROM atria_room_outbox WHERE room_id=?',roomId)[0]??null;},
-  projected(epoch){sql.exec('DELETE FROM atria_room_outbox WHERE room_id=? AND epoch<=?',roomId,epoch);},
+  projected(epoch,captured=null){storage.transactionSync(()=>{
+   const pending=this.pendingProjection();if(!pending)return;
+   if(pending.epoch<=epoch){sql.exec('DELETE FROM atria_room_outbox WHERE room_id=? AND epoch<=?',roomId,epoch);return;}
+   // Native clock commits can arrive while remote projection is in flight.
+   // Their durable work remains queued, but the old expired deadline must not
+   // create a continuous export loop. New accounting effects stay immediate.
+   if(captured&&pending.due<=now()&&rewardKey(captured)===rewardKey(read(roomId)?.value))
+    sql.exec('UPDATE atria_room_outbox SET due=?,attempts=0 WHERE room_id=? AND epoch>?',now()+projectionMs,roomId,epoch);
+  });},
   retryProjection(){sql.exec('UPDATE atria_room_outbox SET attempts=attempts+1,due=? WHERE room_id=?',now()+Math.min(60000,1000*2**Math.min(6,this.pendingProjection()?.attempts??0)),roomId);},
   getMeta(key){const row=rows('SELECT value FROM atria_room_meta WHERE key=?',key)[0];return row?JSON.parse(row.value):null;},
   putTicket(token,entry){storage.transactionSync(()=>{
@@ -58,7 +67,7 @@ export function createSqliteRoomStore(storage,{roomId,now=()=>Date.now(),compact
    if(rows('SELECT nonce FROM atria_room_nonces WHERE nonce=?',nonce).length)return false;
    sql.exec('INSERT INTO atria_room_nonces(nonce,expires) VALUES(?,?)',nonce,expires);return true;
   });},
-  setMeta(key,value){sql.exec('INSERT INTO atria_room_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',key,JSON.stringify(value));},
+  setMeta(key,value){sql.exec('INSERT INTO atria_room_meta(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE atria_room_meta.value<>excluded.value',key,JSON.stringify(value));},
   deleteMeta(key){sql.exec('DELETE FROM atria_room_meta WHERE key=?',key);}
  });
 }
