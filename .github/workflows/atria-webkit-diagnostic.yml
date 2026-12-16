@@ -16,11 +16,11 @@ jobs:
         with: {node-version: '22'}
       - run: npm ci
       - run: npm run build:v5
-      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: npm install --prefix "$RUNNER_TEMP/runtime-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2 pngjs@7.0.0
       - run: '"$RUNNER_TEMP/runtime-tools/node_modules/.bin/playwright" install --with-deps webkit'
-      - name: Isolate filters on presentation copies without changing production
-        env: {ATRIA_WEBKIT_DIAGNOSTIC_MODE: copy-filters}
-        run: PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/runtime-tools/node_modules/playwright" ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/webkit-frame-diagnostic.mjs
+      - name: Measure composition candidates and exact pixel parity
+        env: {ATRIA_WEBKIT_DIAGNOSTIC_MODE: composition}
+        run: PLAYWRIGHT_MODULE_PATH="$RUNNER_TEMP/runtime-tools/node_modules/playwright" ATRIA_PNG_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/pngjs" ATRIA_MINIFLARE_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/miniflare" ATRIA_ESBUILD_MODULE="$RUNNER_TEMP/runtime-tools/node_modules/esbuild" node qa/v5/webkit-frame-diagnostic.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: webkit-frame-diagnostic, path: qa/webkit-diagnostic-results/, retention-days: 14}

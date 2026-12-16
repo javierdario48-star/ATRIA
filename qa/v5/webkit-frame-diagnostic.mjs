@@ -9,7 +9,7 @@ import os from 'node:os';
 import {roomWorkerdHarness} from './room-workerd-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
-const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callbacks','copy-filters'].includes(mode));
+const mode=process.env.ATRIA_WEBKIT_DIAGNOSTIC_MODE||'callbacks';assert(['callbacks','copy-filters','composition'].includes(mode));
 const seconds=8,sourceSha=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim();
 const report={sourceSha,productionModified:false,physicalDevice:false,networkThrottle:false,localProviderSimulation:true,
  mode,platform:process.platform,cpus:os.availableParallelism(),browser:'webkit',seconds,profiles:[]};
@@ -60,6 +60,32 @@ async function drawCopy(page,canvases,repaint){
   if(repaint){function repaintCopy(){for(const {ctx,image} of targets)ctx.drawImage(image,0,0);requestAnimationFrame(repaintCopy);}requestAnimationFrame(repaintCopy);}
  },{canvases,repaint});
 }
+const compositionStyles=[
+ ['original',''],
+ ['filter-layers','.patient-wheel,.patient-clinical-actions{will-change:transform}'],
+ ['backdrop-layers','#hud,#chatForm,.bedside-checklist,.guard-scoreboard{will-change:transform}'],
+ ['bounded-layers','.patient-wheel,.patient-clinical-actions,#hud,#chatForm,.bedside-checklist,.guard-scoreboard{will-change:transform}'],
+ ['filter-cache','.patient-wheel,.patient-clinical-actions{will-change:filter}'],
+ ['original-restored','']
+];
+async function compositionSamples(page,row,scope){
+ let reference=null;const PNG=mode==='composition'?createRequire(import.meta.url)(process.env.ATRIA_PNG_MODULE||'pngjs').PNG:null;
+ for(const [label,css] of compositionStyles){
+  const style=css?await page.addStyleTag({content:css}):null;
+  try{
+   row.samples.push(await sample(page,scope+'-'+label));
+   if(scope==='copy'){
+    const bytes=await page.screenshot(),png=PNG.sync.read(bytes);let changedPixels=0,maxChannelDifference=0;
+    if(!reference)reference=png;
+    assert.equal(png.width,reference.width);assert.equal(png.height,reference.height);
+    for(let i=0;i<png.data.length;i+=4){let changed=false;for(let c=0;c<4;c++){const difference=Math.abs(png.data[i+c]-reference.data[i+c]);maxChannelDifference=Math.max(maxChannelDifference,difference);changed ||= difference>0;}if(changed)changedPixels++;}
+    (row.pixelComparisons??=[]).push({label,changedPixels,maxChannelDifference,totalPixels:png.width*png.height});
+    await writeFile('qa/webkit-diagnostic-results/'+row.name+'-'+label+'.png',bytes);
+   }
+  }finally{if(style)await style.evaluate(s=>s.remove());}
+ }
+}
+await mkdir('qa/webkit-diagnostic-results',{recursive:true});
 const h=await roomWorkerdHarness({https:true});
 try{
  for(const [name,options] of [['desktop',{viewport:{width:1280,height:960}}],['pixel5-emulated',pw.devices['Pixel 5']]]){
@@ -81,6 +107,7 @@ try{
    await page.waitForFunction(()=>{const s=atriaV5.snapshot(),p=s.entities.find(e=>e.kind==='patient');return p&&!s.player.moving&&Math.hypot(p.x-s.player.x,p.y-s.player.y)<100;});
    if(await page.locator('#patientWheel [data-patient-action="talk"]').isVisible())await page.locator('#patientWheel [data-patient-action="talk"]').click();
    if(mode==='callbacks')row.samples.push(await sample(page,'unmodified-guard'));
+   if(mode==='composition')await compositionSamples(page,row,'live');
    const copy=await presentationCopy(page,h.url+'/');
    // The guard is already measured. Close its page so the copies do not share
    // the runner with an otherwise active simulation; no state is injected.
@@ -89,6 +116,7 @@ try{
     const p=await context.newPage();await p.setContent(copy.html,{waitUntil:'load'});await drawCopy(p,copy.canvases,repaint);
     row.samples.push(await sample(p,repaint?'exact-presentation-repainting-copy':'exact-presentation-static-copy'));await p.close();
    }
+   if(mode==='composition'){const p=await context.newPage();await p.setContent(copy.html,{waitUntil:'load'});await drawCopy(p,copy.canvases,true);await compositionSamples(p,row,'copy');await p.close();}
    if(mode==='copy-filters'){
     const p=await context.newPage();await p.setContent(copy.html,{waitUntil:'load'});await drawCopy(p,copy.canvases,true);
     for(const [label,css] of [
