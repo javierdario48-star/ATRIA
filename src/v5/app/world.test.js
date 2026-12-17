@@ -4,6 +4,18 @@ import fs from 'node:fs';
 import {privateRoomMotionPrefix} from '../social/room-motion-scope.js';
 
 const read=name=>JSON.parse(fs.readFileSync(new URL('../content/'+name,import.meta.url)));
+test('movement input publishes a destination and stop before simulation or rendering, with detachable ownership',async()=>{
+ const {createWorld}=await import('./world.js'),content={map:read('hospital.json'),beds:read('beds.json'),cases:read('cases.json')};
+ const world=createWorld(content,{id:'A',name:'Ana'}),sent=[];
+ world.enterGuard({mode:'coop',caseId:'PERI-PBE-001',authoritative:false});
+ const unsubscribe=world.subscribeMotion(intent=>sent.push(intent)),before=world.snapshot().player;
+ world.target(before.x-32,before.y);
+ assert.equal(sent.length,1,'publication does not wait for a RAF/maintenance/step');
+ assert.deepEqual([world.snapshot().player.x,world.snapshot().player.y],[before.x,before.y],'publication does not advance simulation');
+ sent[0].target[0]=0;assert.notEqual(world.motionIntent().target[0],0,'a transport cannot mutate local input');
+ world.stop();assert.equal(sent.length,2);assert(sent[1].sequence>sent[0].sequence);
+ unsubscribe();world.target(before.x+32,before.y);assert.equal(sent.length,2);
+});
 test('the patient wheel receives only a declared companion label, including from old checkpoints',async()=>{
  const {createWorld}=await import('./world.js'),{neurologyPack}=await import('../content/packs/neurology-pack.js');
  const companion=neurologyPack.cases.find(c=>c.id==='NEUR-06'),profile={id:'a',name:'Ana'};

@@ -14,7 +14,9 @@ ni concertar horarios. Las guardias antiguas conservan su autoridad hasta termin
    un directorio más reciente. No se aumenta la frecuencia de polling.
 2. El destino comparte el `inflight` clínico. Se transmite como intención
    independiente dentro del mismo WebSocket; sólo se retiene el destino más
-   reciente. La autoridad nativa valida y persiste su recibo localmente.
+   reciente. El mundo emite el destino/parada en la entrada, sin esperar al
+   RAF de presentación; la suscripción se retira al salir o destruir el cliente.
+   La autoridad nativa valida y persiste su recibo localmente.
 3. `navigation.target()` tiene una ruta válida antes de que `moving` cambie.
    Publicar ese `false` retrasa el inicio hasta el siguiente quantum nativo;
    recorridos cortos pueden terminar antes y verse como saltos. El propietario
@@ -72,3 +74,13 @@ las puertas completas. No se cambia motor, contenido, estilos ni mecánicas.
 
 Estado del candidato: pruebas de propietarios y workerd locales aprobadas;
 latencias y aceptación de navegadores del SHA corregido pendientes de CI.
+
+La primera revisión `139de60`, run `49955021233`, pasó Chromium de 2/4 y
+WebKit de 2. WebKit de 4 entregó todas las voces, pero el observador basado
+exclusivamente en `moving=true` no vio 11/72 inicios. Se conserva ese fallo.
+Un recorrido puede finalizar entre cuadros: la observación posterior registra
+también el primer desplazamiento y declara si ya había terminado, manteniendo
+el primer cuadro de marcha como dato separado. No se elimina el límite visual.
+La revisión de entrada detectó además que el envío seguía esperando el RAF;
+su publicación ahora usa el evento de intención, sin cambiar navegación.
+Las voces ya aprobadas no se repiten en las nuevas muestras basales de movimiento.

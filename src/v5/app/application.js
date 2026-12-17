@@ -89,6 +89,7 @@ export async function createApplication({document,window,content,signal,offline=
   coopRoomId=null,replica=null,durableClient=null,lastSharedPublish=0,sharedSequence=0,lastMotion='',lastRemoteRevision=-1,socialEnabled=false,
   durableStarting=false,durableJoining=false,nextCooperativeAdmission=0,cooperativeCapability=null;
  let frameErrorCount=0,lastFrameError=null;
+ let unbindMotion=null;
  let localAdmissions=null,localSessions=new Map(),localRoomId=null,lastReceivedPatientCount=0,lastSelectedPatientUid=null,shiftEndedAnnounced=false;
  // Transient reception travel state is UI-only; the server remains the sole
  // authority for physical proximity, patient ownership and clinical commands.
@@ -529,6 +530,7 @@ export async function createApplication({document,window,content,signal,offline=
   // the sequence persisted for this same doctor in the previous session.
   world.seedMovementSequence(client.lastAcknowledgedMotion(social.state().user?.id));
   durableClient=client;replica=client;guardSession=client;lastRemoteRevision=-1;
+  unbindMotion?.();unbindMotion=world.subscribeMotion(intent=>client.motion(intent.target,intent.sequence));
   if(initialResponse?.account)account.accept(initialResponse.account);
   if(spatial)world.applySharedSpatial(spatial,window.performance.now(),client.lastAcknowledgedMotion(social.state().user?.id));
   lastClinicalFrame=window.performance.now();clinicalUI.reset();close({preserveRecovery:true});
@@ -839,6 +841,7 @@ export async function createApplication({document,window,content,signal,offline=
   renderMusic();
  }
  function enterLobby(leaveShared=false){
+  unbindMotion?.();unbindMotion=null;
   clinicalHintPresenter.cancel();
   const persistent=!!durableClient;
   if(durableClient&&account.read()){
@@ -1601,8 +1604,6 @@ export async function createApplication({document,window,content,signal,offline=
    if(s.phase==='lobby'&&!guardSession)maybeBeginCooperativeRoom(now);
    if(durableClient){
     durableClient.setTyping(clinicalTyping);
-    const intent=world.motionIntent(),key=JSON.stringify(intent);
-    if(intent&&key!==lastMotion){lastMotion=key;durableClient.motion(intent.target,intent.sequence);}
     // The reception controller requests a claim only after local arrival.
     // The server independently verifies the bedside pose and ownership.
     durableClient.maintain(now,{moving:s.player.moving});
@@ -1641,7 +1642,7 @@ export async function createApplication({document,window,content,signal,offline=
   try{hospitalAudio.pause();advanceClinicalTo(now);}catch(error){recordFrameError(error,'pause',now);}
   finally{lastClinicalFrame=null;world.stop();}
  }
- function destroy(){if(destroyed)return;clinicalHintPresenter.cancel();vegaHintCard.destroy();rebuke.remove();destroyed=true;guardRecovery?.cancel();cancelReceptionAssignment();directSelection.cancel();unassignedGlow.destroy();guardSession?.dispose();guardSession=null;social.dispose();pendingPatientAction=null;patientWheel.hide();patientClinical.hide();clinicalChecklist.hide();pause();close();atriaKeyboard.destroy();hospitalAudio.destroy();renderer.destroy();rootLifecycle.leave();}
+ function destroy(){if(destroyed)return;unbindMotion?.();unbindMotion=null;clinicalHintPresenter.cancel();vegaHintCard.destroy();rebuke.remove();destroyed=true;guardRecovery?.cancel();cancelReceptionAssignment();directSelection.cancel();unassignedGlow.destroy();guardSession?.dispose();guardSession=null;social.dispose();pendingPatientAction=null;patientWheel.hide();patientClinical.hide();clinicalChecklist.hide();pause();close();atriaKeyboard.destroy();hospitalAudio.destroy();renderer.destroy();rootLifecycle.leave();}
  listen(document,'visibilitychange',()=>document.hidden?pause():resume());
  listen(window,'pagehide',event=>event.persisted?pause():destroy());listen(window,'pageshow',resume);
  if(signal)listen(signal,'abort',destroy,{once:true});

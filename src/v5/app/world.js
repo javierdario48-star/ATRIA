@@ -23,6 +23,8 @@ export function createWorld(content,profile,checkpoint=null){
   motionSequence=0,lastMotionIntent=null,mentorTrack=null;
  const lobbyRemotes=new Map(),guardRemotes=new Map(),nurseRemotes=new Map(),wardAppearances=new Map();
  const trajectories=new Map();
+ const motionListeners=new Set();
+ const publishMotion=()=>{for(const listener of motionListeners)listener(structuredClone(lastMotionIntent));};
  function describeCompanion(patient,caseData){
   const source=caseData?.clinicalPolicy?.historySource;
   if(source?.kind==='companion')patient.historyCompanion=source.label;
@@ -40,7 +42,7 @@ export function createWorld(content,profile,checkpoint=null){
  // another authority. Navigation may finish or reconcile without canceling it.
  function targetPlayer(x,y){
   if(phase==='title'||!navigation.target(player,x,y))return false;
-  lastMotionIntent={sequence:++motionSequence,target:[...player.target]};return true;
+  lastMotionIntent={sequence:++motionSequence,target:[...player.target]};publishMotion();return true;
  }
  resetPlayer(lobbyTile());
  function enterLobby(){trajectories.clear();lobbyRemotes.clear();guardRemotes.clear();nurseRemotes.clear();wardAppearances.clear();mentorTrack=null;nursing?.dispose();nursing=null;others=[];authoritative=true;generation++;phase='lobby';mode=null;caseId=null;nurses=[];patients=[];expert=null;pendingInteraction=null;resetPlayer(lobbyTile());}
@@ -385,6 +387,7 @@ export function createWorld(content,profile,checkpoint=null){
    other.level=level;other.speed=doctorMovementSpeed(level);return true;
   },
   motionIntent:()=>lastMotionIntent?structuredClone(lastMotionIntent):null,
+  subscribeMotion(listener){motionListeners.add(listener);return ()=>motionListeners.delete(listener);},
   seedMovementSequence(confirmed){
    // A reconnected doctor shares the same durable actor ID, but gets a new
    // world instance. Start above that actor's *persisted* last command,
@@ -396,7 +399,7 @@ export function createWorld(content,profile,checkpoint=null){
   },
   target(x,y){pendingInteraction=null;return targetPlayer(x,y);},
   stop(){pendingInteraction=null;player.path=[];player.pathIndex=0;player.target=null;player.moving=false;
-   lastMotionIntent={sequence:++motionSequence,target:[player.x,player.y]};},
+   lastMotionIntent={sequence:++motionSequence,target:[player.x,player.y]};publishMotion();},
   interactionAt:(x,y)=>structuredClone(hitWorldEntity(entities(),x,y)),
   patientInRange(uid){const p=patients.find(p=>p.uid===uid&&!p.departed);return p&&Math.hypot(player.x-p.x,player.y-p.y)<=PATIENT_RANGE?uid:null;},
   beginInteraction(id){

@@ -1,0 +1,54 @@
+name: ATRIA first remote motion representation
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-propagation-motion.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  motion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix:
+        include:
+          - {players: 2, browser: chromium, source: baseline}
+          - {players: 4, browser: chromium, source: baseline}
+          - {players: 4, browser: webkit, source: baseline}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Select unchanged production source; use the same observation harness
+        run: |
+          cp qa/v5/propagation-browser.mjs "$RUNNER_TEMP/propagation-browser.mjs"
+          if [ '${{ matrix.source }}' = baseline ]; then
+            git worktree add --detach "$RUNNER_TEMP/atria-observed" 5cb046300a5e9b212e636ae39b1f75c955aee01d
+          fi
+          cp "$RUNNER_TEMP/propagation-browser.mjs" "$RUNNER_TEMP/atria-observed/qa/v5/propagation-browser.mjs"
+      - run: npm ci
+        working-directory: '${{ runner.temp }}/atria-observed'
+      - run: npm run build:v5
+        working-directory: '${{ runner.temp }}/atria-observed'
+      - run: npm install --prefix "$RUNNER_TEMP/propagation-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: '"$RUNNER_TEMP/propagation-tools/node_modules/.bin/playwright" install --with-deps webkit'
+        if: matrix.browser == 'webkit'
+      - name: Input to first visible remote pose, including a short route already finished
+        env:
+          ATRIA_PLAYERS: '${{ matrix.players }}'
+          ATRIA_BROWSER: '${{ matrix.browser }}'
+          ATRIA_PROPAGATION_LABEL: '${{ matrix.source }}-first-pose'
+          ATRIA_PROPAGATION_STAGE: motion
+          ATRIA_PROPAGATION_BASELINE: '1'
+          ATRIA_MINIFLARE_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/miniflare'
+          ATRIA_ESBUILD_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/esbuild'
+          PLAYWRIGHT_MODULE_PATH: '${{ runner.temp }}/propagation-tools/node_modules/playwright'
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        working-directory: '${{ runner.temp }}/atria-observed'
+        run: node qa/v5/propagation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'motion-${{ matrix.source }}-${{ matrix.players }}-${{ matrix.browser }}',path: '${{ runner.temp }}/atria-observed/qa/propagation-results/',retention-days: 30}
