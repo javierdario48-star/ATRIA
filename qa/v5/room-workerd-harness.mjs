@@ -20,11 +20,13 @@ export async function roomWorkerdHarness({assets='out-v5',persist=null,https=fal
  const output=await build({entryPoints:['cloudflare/worker.js'],bundle:true,format:'esm',platform:'neutral',target:'es2022',external:['node:*','cloudflare:*'],write:false});
  const owners=new Map(),controlPermits=new Map();
  const stats={requests:0,requestBytes:0,responseBytes:0,byPath:{}};
+ let failAuthorization=false;
  async function outbound(request){
   const url=new URL(request.url),raw=await request.text(),body=raw?JSON.parse(raw):{},headers=Object.fromEntries(request.headers);
   headers.Authorization=request.headers.get('authorization');headers.Prefer=request.headers.get('prefer');
   let value,status=200;
   try{
+   if(failAuthorization&&url.pathname==='/rest/v1/rpc/atria_v5_can_control_guard'){failAuthorization=false;throw Object.assign(Error('controlled provider failure'),{status:503});}
    if(url.pathname==='/rest/v1/atria_clinical_guards'){
     const row=await remote.read(url.searchParams.get('room_id').slice(3));value=row?[{revision:Number(row.etag),state:row.value}]:[];
    }else if(url.pathname.startsWith('/rest/v1/rpc/atria_guard_resident_')){
@@ -79,6 +81,6 @@ export async function roomWorkerdHarness({assets='out-v5',persist=null,https=fal
    try{return new Response(await readFile(target),{headers:{'Content-Type':mime[path.extname(target)]||'application/octet-stream'}});}catch{return new Response('not found',{status:404});}
   }}};
  const mf=new Miniflare(convertV4MiniflareOptions?convertV4MiniflareOptions(options):options),url=(await mf.ready).origin,cookie=issueSession(env).split(';')[0];
- return {mf,url,env,cookie,newCookie:()=>issueSession(env).split(';')[0],fixture,remote,stats,
+ return {mf,url,env,cookie,newCookie:()=>issueSession(env).split(';')[0],fixture,remote,stats,failNextGuardAuthorization(){failAuthorization=true;},
   async close(){await mf.dispose();remote.close();if(!persist)await rm(directory,{recursive:true,force:true});}};
 }

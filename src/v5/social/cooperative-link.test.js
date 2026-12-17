@@ -39,6 +39,35 @@ test('a reconnecting resident room retains one conversation transport and never 
   assert.deepEqual(f.requests.slice(before),[],'neither speech nor reconnect may fork the transport');
  }finally{a.dispose();}
 });
+test('resident admission stops legacy sends immediately, before the next maintenance frame retires its peers',async()=>{
+ let resident=false,sends=0;const f=fixture();class Peer{
+  constructor(){this.connectionState='connected';}
+  createDataChannel(){return {readyState:'open',send(){sends++;},close(){}};}
+  async createOffer(){return {type:'offer',sdp:'a=ice-ufrag:legacy'};}
+  async setLocalDescription(v){this.localDescription=v;}close(){}
+ }
+ f.win.RTCPeerConnection=Peer;
+ const a=f.make({streamingRoom:()=>({usesResidentTransport:()=>resident})});await a.connect();
+ const other=await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name:'Bruno'}});
+ const room=await a.invite([other.body.user.id]);
+ await f.backend.route({method:'POST',path:'rooms/join',headers:{authorization:'Bearer '+other.body.token},body:{roomId:room.id,peerId:'guest-peer'}});
+ try{
+  a.maintain(1000,{x:40,y:40,phase:'lobby'});await a.flush();assert.equal(a.state().connections.length,1);
+  resident=true;a.broadcast({kind:'durable.hello'});assert.equal(a.send(other.body.user.id,{kind:'motion'}),false);
+  assert.equal(sends,0,'no obsolete RTC packet may be queued during the handoff');
+ }finally{a.dispose();}
+});
+test('a room response already in flight cannot resurrect RTC after resident admission',async()=>{
+ let resident=false,created=0;const f=fixture();class Peer{constructor(){created++;this.connectionState='new';}createDataChannel(){return {readyState:'connecting',close(){}};}async createOffer(){return {type:'offer',sdp:'a=ice-ufrag:old'};}async setLocalDescription(x){this.localDescription=x;}close(){}}
+ f.win.RTCPeerConnection=Peer;
+ const a=f.make({streamingRoom:()=>({usesResidentTransport:()=>resident})});await a.connect();
+ const other=await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name:'Bruno'}});
+ const room=await a.invite([other.body.user.id]);await f.backend.route({method:'POST',path:'rooms/join',headers:{authorization:'Bearer '+other.body.token},body:{roomId:room.id,peerId:'guest-peer'}});
+ f.delayBefore('/api/rooms/'+room.id+'/messages');a.maintain(1000,{x:40,y:40,phase:'lobby'});
+ while(!f.beforeHeld())await Promise.resolve();resident=true;f.releaseBefore();
+ try{await a.flush();assert.equal(created,0);assert.equal(a.state().connections.length,0);}
+ finally{a.dispose();}
+});
 test('reloaded social identity renews authenticated presence without replaying a stale motion sequence',async()=>{
  const f=fixture(),a=f.make();await a.connect();for(let i=1;i<=8;i++){a.maintain(i*2000,{x:i,y:40});await a.flush();}
  const first=(await f.backend.roster())[0];const b=f.make();await b.connect();b.maintain(20000,{x:50,y:40});await b.flush();

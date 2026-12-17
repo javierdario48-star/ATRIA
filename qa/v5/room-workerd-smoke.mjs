@@ -37,6 +37,14 @@ try{
  socket.send(JSON.stringify(guardRequest({roomId,id:'say',action:'speech',body:{id:'speech-once',text:'Hola desde la guardia'}})));
  await until(()=>frames.some(f=>f.requestId==='say'&&f.channel==='speech'));
  assert.equal(receiver.read().wardSpeech.filter(m=>m.id==='speech-once').length,1);
+ h.failNextGuardAuthorization();
+ const retrySpeech={id:'speech-retry',text:'Voz retenida ante error del proveedor'};
+ socket.send(JSON.stringify(guardRequest({roomId,id:'provider-failure',action:'speech',body:retrySpeech})));
+ await until(()=>frames.some(f=>f.requestId==='provider-failure'));
+ const failed=frames.find(f=>f.requestId==='provider-failure');assert.equal(failed.code,'unavailable');assert.equal(failed.retryable,true);
+ socket.send(JSON.stringify(guardRequest({roomId,id:'provider-retry',action:'speech',body:retrySpeech})));
+ await until(()=>frames.some(f=>f.requestId==='provider-retry'));
+ assert.equal(receiver.read().wardSpeech.filter(m=>m.id==='speech-retry').length,1);
  await h.mf.unsafeEvictDurableObject('atria-runtime','AtriaGuardRoom',{name:'guard:'+roomId,webSockets:'hibernate'});
  socket.send(JSON.stringify(guardRequest({roomId,id:'retry',action:'sync',body:{commands:[command]}})));
  await until(()=>frames.some(f=>f.requestId==='retry'));

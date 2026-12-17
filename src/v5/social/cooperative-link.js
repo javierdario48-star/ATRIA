@@ -10,6 +10,7 @@ const SESSION_KEY='atria.v5.social.client',ROOM_KEY='atria.v5.coop.room',ROOM_AC
 export function createCooperativeLink({window,profile,storageOverride=null,onAccount=()=>{},onSocial=()=>{},onRoom=()=>{},onPacket=()=>{},onRoomSpeech=()=>{},onClose=()=>{},requestTimeoutMs=12000,streamingRoom=()=>null}){
  if(!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1)throw Error('invalid social request timeout');
  const peers=new Map(),recovery=createPeerRecoveryPolicy();let cookieIdentity=false,token=null,user=null,connecting=null,room=null,roster=[],wardPlayers=[],lobbyMessages=[],friends=[],requests={incoming:[],outgoing:[]},invites=[],busy=null,busyRoster=null,busyRoom=null,busySpeech=null,nextPoll=0,nextRosterPoll=0,nextRoomPoll=0,nextSpeechPoll=0,roomSpeechCursor=0,roomSpeechRoom=null,lastContactsAt=-Infinity,disposed=false,roomEpoch=0,desiredRoomId=null;
+ const residentRoom=()=>{const client=streamingRoom();return client?.usesResidentTransport?.()||client?.isStreaming?.()||false;};
  const backgroundRequests=new Set(),identityRequests=new Set();let identityEpoch=0;
  let busyContacts=null,directorySequence=0,lastDirectorySequence=0;
  const receivedCommitEpochs=new Set();
@@ -92,6 +93,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  function remoteMotionSession(userId){return (wardPlayers.find(x=>x.userId===userId)||roster.find(x=>x.userId===userId))?.motionSession||null;}
  const commitPacket=epoch=>({kind:'clinical.committed',id:'clinical-commit-'+epoch,roomId:room.id,epoch});
  function receivePacket(sender,packet){
+  if(residentRoom())return;
   if(packet.kind!=='clinical.committed'){onPacket(sender,packet);return;}
   if(!room||packet.roomId!==room.id||!room.members.some(m=>m.userId===sender)||
    !Number.isSafeInteger(packet.epoch)||packet.epoch<0||packet.id!=='clinical-commit-'+packet.epoch)return;
@@ -167,7 +169,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   try{storage.removeItem(ROOM_KEY);}catch{}for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();if(wasActive)onClose();
  }
  async function pollRoom(now,durable=false){
-  const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
+  const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch&&!residentRoom();
   await connect();if(!active()||!(room||savedRoom))return;
   const id=room?.id||savedRoom;
   // Active durable rooms already receive authenticated membership with the
@@ -233,7 +235,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  async function pollRoomSpeech(durable=false){
   const epoch=roomEpoch,id=room?.id;
   if(disposed||!id)return;
-  const active=()=>!disposed&&roomEpoch===epoch&&room?.id===id;
+  const active=()=>!disposed&&roomEpoch===epoch&&room?.id===id&&!residentRoom();
   let value;try{value=await api('rooms/'+id+'/messages?after='+roomSpeechCursor,undefined,false,{background:true});}
   catch(error){if(durable)retireUnavailableRoom(error,active);return;}
   if(!active())return;
@@ -284,7 +286,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    if(!room||!user||typeof id!=='string'||!id||typeof text!=='string'||!text.trim())return false;
    const activeRoom=room.id;
    if(text.length>280)return false;
-   if(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())return streamingRoom().postWardSpeech({id,text});
+   if(residentRoom())return streamingRoom().postWardSpeech({id,text});
    // Fast social preview, never a clinical command or bedside receipt.
    for(const p of peers.values())p.link.send({kind:'physician.preview',roomId:activeRoom,id,text});
    try{
@@ -293,7 +295,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    }catch{return false;}
   },
   publishClinicalCommit(epoch){
-   if(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())return Promise.resolve(true);
+   if(residentRoom())return Promise.resolve(true);
    if(disposed||!room||!user||!Number.isSafeInteger(epoch)||epoch<0||epoch<=persistedCommitEpoch)return Promise.resolve(false);
    if(epoch>publishedCommitEpoch){
     publishedCommitEpoch=epoch;rememberCommit(epoch);
@@ -347,7 +349,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
-   if(durable&&(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())){
+   if(durable&&residentRoom()){
     if(peers.size){for(const peer of peers.values())peer.link.dispose();peers.clear();recovery.reset();}
     return;
    }
@@ -388,8 +390,8 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     const pending=pollRoom(now,durable).catch(()=>{}).finally(()=>{if(busyRoom===pending)busyRoom=null;});busyRoom=pending;
    }
   },
-  send(id,packet){return !!room&&(peers.get(id)?.link.send({...packet,roomId:room.id})??false);},
-  broadcast(packet){if(room)for(const p of peers.values())p.link.send({...packet,roomId:room.id});},
+  send(id,packet){return !residentRoom()&&!!room&&(peers.get(id)?.link.send({...packet,roomId:room.id})??false);},
+  broadcast(packet){if(room&&!residentRoom())for(const p of peers.values())p.link.send({...packet,roomId:room.id});},
   isMember:id=>!!room?.members.some(x=>x.userId===id),
   isHost:()=>!!user&&room?.hostUserId===user.id,
   credentials:()=>({clientKey,authorization:token?'Bearer '+token:null}),

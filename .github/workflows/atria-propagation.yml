@@ -2,7 +2,7 @@ name: ATRIA directed propagation acceptance
 on:
   push:
     branches: [atria-5.0-r10u-online-integration]
-    paths: ['.github/workflows/atria-propagation.yml','qa/v5/propagation-browser.mjs','src/v5/social/cooperative-link.js','src/v5/social/durable-cooperative-replica.js','src/v5/social/room-socket-transport.js','cloudflare/guard-room.js','src/v5/server/guard-publication.js','src/v5/server/guard-speech.js']
+    paths: ['.github/workflows/atria-propagation.yml','qa/v5/propagation-browser.mjs','src/v5/social/cooperative-link.js','src/v5/social/durable-cooperative-replica.js','src/v5/social/room-socket-transport.js','src/v5/social/room-speech-outbox.js','src/v5/app/application.js','src/v5/app/world.js','src/v5/engine/trajectory.js','src/v5/engine/ward-acoustics.js','src/v5/ui/spatial-ward-speech.js','src/v5/core/guard-protocol.js','cloudflare/guard-room.js','src/v5/server/resident-guard-authority.js','src/v5/server/guard-publication.js','src/v5/server/guard-speech.js']
   workflow_dispatch:
 permissions: {contents: read}
 jobs:

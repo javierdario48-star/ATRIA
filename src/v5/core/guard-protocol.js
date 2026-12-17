@@ -9,9 +9,15 @@ export function guardRequest({roomId,id,action,body={}}){
  return {v:GUARD_PROTOCOL_VERSION,kind:'request',roomId,id,action,body};
 }
 export function parseGuardRequest(raw,roomId){
+ try{
  if(typeof raw!=='string'||new TextEncoder().encode(raw).length>GUARD_MAX_INPUT_BYTES)throw Error('invalid guard message size');
  const m=JSON.parse(raw);if(m.v!==GUARD_PROTOCOL_VERSION||m.kind!=='request'||m.roomId!==roomId||!m.body||typeof m.body!=='object'||Array.isArray(m.body))throw Error('invalid guard protocol');
  return guardRequest(m);
+ }catch{throw Object.assign(Error('invalid guard protocol'),{code:'invalid'});}
+}
+export function guardFailureFrame(roomId,requestId,error){
+ const code=error?.code||'unavailable';
+ return {v:GUARD_PROTOCOL_VERSION,kind:'error',roomId,requestId,code,retryable:['busy','unavailable','fenced'].includes(code)};
 }
 export function readModelDelta(before,after,path=[],out=[]){
  if(before===after)return out;

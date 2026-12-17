@@ -11,8 +11,9 @@ test('a disconnect retains the same speech identity, never falls into HTTP and r
  b.maintain();assert.equal(sent.length,1);assert.deepEqual(JSON.parse(data.get('speech:R:a')),[]);b.dispose();
 });
 test('busy retains a message for the next maintained attempt; invalid input and conflicting identities are rejected',async()=>{
- let attempts=0;const q=createRoomSpeechOutbox({send:()=>++attempts===1?Promise.reject(Object.assign(Error('busy'),{code:'busy'})):Promise.resolve()});
+ let attempts=0,clock=0;const q=createRoomSpeechOutbox({now:()=>clock,send:()=>++attempts===1?Promise.reject(Object.assign(Error('busy'),{code:'busy'})):Promise.resolve()});
  const result=q.post({id:'one',text:'Hola'});await turn();assert.equal(q.diagnostics().pending,1);assert.equal(attempts,1);
  assert.equal(await q.post({id:'one',text:'Changed'}),false);assert.equal(await q.post({id:'bad',text:''}),false);
- q.maintain();assert.equal(await result,true);q.dispose();
+ for(let i=0;i<60;i++)q.maintain();assert.equal(attempts,1,'RAF must not hammer a rejected room');
+ clock=1000;q.maintain();assert.equal(await result,true);q.dispose();
 });

@@ -15,7 +15,7 @@ import {createGuardPublication} from '../src/v5/server/guard-publication.js';
 import {createGuardSpeech} from '../src/v5/server/guard-speech.js';
 import {createNavigation} from '../src/v5/engine/navigation.js';
 import {verifyGuardBridge} from '../src/v5/server/guard-bridge.js';
-import {createGuardViewStream,parseGuardRequest,GUARD_MAX_BUFFERED_BYTES,GUARD_PROTOCOL_VERSION} from '../src/v5/core/guard-protocol.js';
+import {createGuardViewStream,parseGuardRequest,guardFailureFrame,GUARD_MAX_BUFFERED_BYTES,GUARD_PROTOCOL_VERSION} from '../src/v5/core/guard-protocol.js';
 
 const validRoom=id=>typeof id==='string'&&/^[-a-zA-Z0-9_]{1,100}$/.test(id);
 const fail=(code,message)=>Object.assign(Error(message),{code});
@@ -216,7 +216,7 @@ export class AtriaGuardRoom extends DurableObject {
    this.sendView(socket,result,m.id);await this.publish(socket);await this.schedule();
   }catch(error){
    if(error.code==='forbidden'){socket.close(1008,'Guard authentication required');this.streams.delete(socket);return;}
-   socket.send(JSON.stringify({v:1,kind:'error',roomId:this.roomId,requestId,code:error.code||'invalid',retryable:error.code==='busy'}));
+   socket.send(JSON.stringify(guardFailureFrame(this.roomId,requestId,error)));
   }
  }
  forgetSocket(socket){this.streams.delete(socket);this.lastViews.delete(socket);}

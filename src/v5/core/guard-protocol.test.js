@@ -1,7 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {immutableReadModel} from './immutable-read-model.js';
-import {createGuardViewStream,createGuardViewReceiver,parseGuardRequest,guardRequest,readModelDelta,applyReadModelDelta} from './guard-protocol.js';
+import {createGuardViewStream,createGuardViewReceiver,parseGuardRequest,guardRequest,guardFailureFrame,readModelDelta,applyReadModelDelta} from './guard-protocol.js';
+test('provider failures retain messages; only proven bad protocol is a definitive invalid input',()=>{
+ assert.equal(guardFailureFrame('R','one',Object.assign(Error('provider unavailable'),{status:503})).code,'unavailable');
+ assert.equal(guardFailureFrame('R','one',Error('transport failed')).retryable,true);
+ assert.throws(()=>parseGuardRequest('{','R'),error=>error.code==='invalid');
+ assert.equal(guardFailureFrame('R','one',{code:'invalid'}).retryable,false);
+});
 test('state stream appends clinical events and receipts without retransmitting the room transcript',()=>{
  const stream=createGuardViewStream('R'),receiver=createGuardViewReceiver('R');
  const old={epoch:1,clinical:{patient:{uid:'P'},room:{events:Array.from({length:1000},(_,n)=>({id:n,text:'Existing clinical event'}))}}};

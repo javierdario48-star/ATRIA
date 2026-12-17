@@ -15,7 +15,19 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs: {propagation: '${{ steps.scope.outputs.propagation }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: scope
+        run: node qa/v5/final-acceptance-scope.mjs >> "$GITHUB_OUTPUT"
   native-trajectories:
+    needs: scope
+    if: needs.scope.outputs.propagation != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:

@@ -29,7 +29,7 @@ try{
  for(let i=0;i<count;i++){
   const context=await browser.newContext({ignoreHTTPSErrors:true,...(i===count-1?pw.devices[browserName==='webkit'?'iPhone 13':'Pixel 5']:{viewport:{width:1280,height:960}})});contexts.push(context);
   const raw=h.newCookie(),at=raw.indexOf('=');await context.addCookies([{name:raw.slice(0,at),value:raw.slice(at+1),url:h.url+'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
-  const p=await context.newPage();pages.push(p);p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push(e.message));
+  const p=await context.newPage();pages.push(p);p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push({message:e.message,stack:e.stack}));
   p.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push({player:i,path:new URL(r.url()).pathname,action:r.postDataJSON?.()?.action});});
   p.on('websocket',ws=>{const log={player:i,path:new URL(ws.url()).pathname,sent:[],received:[]};sockets.push(log);
    ws.on('framesent',({payload})=>{try{const f=JSON.parse(String(payload));log.sent.push({action:f.action,at:performance.now()});}catch{}});

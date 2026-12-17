@@ -84,3 +84,15 @@ el primer cuadro de marcha como dato separado. No se elimina el límite visual.
 La revisión de entrada detectó además que el envío seguía esperando el RAF;
 su publicación ahora usa el evento de intención, sin cambiar navegación.
 Las voces ya aprobadas no se repiten en las nuevas muestras basales de movimiento.
+
+En `37b8480`, WebKit de cuatro detectó un error de RTC pese a recibir el estado
+residente. Una lectura de sala iniciada antes de la admisión podía recrear el
+enlace anterior; además, `durable.hello` seguía intentando ese enlace antes del
+siguiente mantenimiento. La elección residente ahora cerca tanto las lecturas
+en vuelo como todos los envíos del enlace anterior inmediatamente.
+
+La clasificación genérica de errores del socket marcaba un fallo 503 del
+proveedor como `invalid`, que podía descartar una voz válida. El protocolo
+distingue entrada inválida de indisponibilidad, y el outbox conserva la misma
+identidad con reintento acotado al RAF existente, sin martillar el servidor.
+El workerd prueba el fallo de autorización 503 y el reenvío de esa misma voz.
