@@ -68,6 +68,14 @@ test('a room response already in flight cannot resurrect RTC after resident admi
  try{await a.flush();assert.equal(created,0);assert.equal(a.state().connections.length,0);}
  finally{a.dispose();}
 });
+test('authority admission reads membership without constructing a provisional RTC transport',async()=>{
+ const f=fixture();f.win.RTCPeerConnection=class{constructor(){throw Error('RTC must not be constructed before choosing its lane');}};
+ const a=f.make({peerTransportAllowed:()=>false});await a.connect();
+ const other=await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name:'Bruno'}});
+ const room=await a.invite([other.body.user.id]);await f.backend.route({method:'POST',path:'rooms/join',headers:{authorization:'Bearer '+other.body.token},body:{roomId:room.id,peerId:'guest-peer'}});
+ try{a.maintain(1000,{x:40,y:40,phase:'lobby'});await a.flush();assert.equal(a.state().room.members.length,2);assert.equal(a.state().connections.length,0);}
+ finally{a.dispose();}
+});
 test('reloaded social identity renews authenticated presence without replaying a stale motion sequence',async()=>{
  const f=fixture(),a=f.make();await a.connect();for(let i=1;i<=8;i++){a.maintain(i*2000,{x:i,y:40});await a.flush();}
  const first=(await f.backend.roster())[0];const b=f.make();await b.connect();b.maintain(20000,{x:50,y:40});await b.flush();

@@ -291,7 +291,11 @@ export async function createApplication({document,window,content,signal,offline=
    if(room.id===restoreRoomId)maybeRecoverStoredRoom();
    maybeBeginCooperativeRoom();
    if(pendingCoopLeave&&outcomeDelivered())enterLobby(true);},
-  streamingRoom:()=>durableClient,onPacket:receiveCooperativePacket,onRoomSpeech:showWardSpeech,onClose:()=>{if(durableClient)return;if(coopRoomId&&!guardSession?.read().patient.caseEnded)enterLobby(false);}});
+  streamingRoom:()=>durableClient,
+  // Membership/admission uses HTTP before choosing its authority. Only a
+  // verified legacy lane may negotiate RTC; residents never create it.
+  peerTransportAllowed:id=>cooperativeCapability?.roomId===id&&cooperativeCapability.clinicalEnabled===false||durableClient?.usesResidentTransport()===false,
+  onPacket:receiveCooperativePacket,onRoomSpeech:showWardSpeech,onClose:()=>{if(durableClient)return;if(coopRoomId&&!guardSession?.read().patient.caseEnded)enterLobby(false);}});
  function renderSocialLists(){lobbyDirectory.render(social.state());}
  function renderNotifications(s){presentLobbyNotifications({ui,state:s,phase:world.readFrame().phase,roomId:coopRoomId});}
  function renderInvitationNotice(s){presentInvitationNotice({ui,state:s,phase:world.readFrame().phase,roomId:coopRoomId});}

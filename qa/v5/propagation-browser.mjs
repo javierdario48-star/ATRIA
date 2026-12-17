@@ -30,6 +30,9 @@ try{
   const context=await browser.newContext({ignoreHTTPSErrors:true,...(i===count-1?pw.devices[browserName==='webkit'?'iPhone 13':'Pixel 5']:{viewport:{width:1280,height:960}})});contexts.push(context);
   const raw=h.newCookie(),at=raw.indexOf('=');await context.addCookies([{name:raw.slice(0,at),value:raw.slice(at+1),url:h.url+'/',secure:true,httpOnly:true,sameSite:'Strict'}]);
   const p=await context.newPage();pages.push(p);p.setDefaultTimeout(30000);p.on('pageerror',e=>errors.push({message:e.message,stack:e.stack}));
+  await p.addInitScript(()=>{window.__propagationRtcCount=0;const Peer=window.RTCPeerConnection;
+   if(Peer)window.RTCPeerConnection=new Proxy(Peer,{construct(target,args,newTarget){window.__propagationRtcCount++;return Reflect.construct(target,args,newTarget);}});
+  });
   p.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/'))requests.push({player:i,path:new URL(r.url()).pathname,action:r.postDataJSON?.()?.action});});
   p.on('websocket',ws=>{const log={player:i,path:new URL(ws.url()).pathname,sent:[],received:[]};sockets.push(log);
    ws.on('framesent',({payload})=>{try{const f=JSON.parse(String(payload));log.sent.push({action:f.action,at:performance.now()});}catch{}});
@@ -81,10 +84,12 @@ try{
  }
  assert.deepEqual(errors,[]);assert(sockets.filter(s=>s.path.startsWith('/api/guard-socket/')).length>=count);
  report.socketClients=await Promise.all(pages.map(p=>p.evaluate(()=>atriaV5.diagnostics().cooperative)));
+ report.rtcConstructions=await Promise.all(pages.map(p=>p.evaluate(()=>window.__propagationRtcCount)));
  report.clinicalHttpSyncsDuringStreaming=requests.slice(streamingRequestStart).filter(r=>r.path==='/api/clinical'&&r.action==='sync').length;
  if(process.env.ATRIA_PROPAGATION_BASELINE!=='1'){
   assert(report.socketClients.every(s=>s.transport.mode==='room-websocket'&&s.transport.open),'every actual client must remain on resident WebSocket');
   assert.equal(report.clinicalHttpSyncsDuringStreaming,0,'no hidden HTTP fallback during resident play');
+  assert(report.rtcConstructions.every(n=>n===0),'resident admission must not construct a provisional RTC transport');
  }
  report.sockets=sockets;report.requestsByPath=Object.fromEntries([...new Set(requests.map(r=>r.path))].map(path=>[path,requests.filter(r=>r.path===path).length]));
  report.summary={messages:q(report.messages.filter(x=>!x.missing).map(x=>x.ms)),movement:q(report.movement.filter(x=>!x.missing).map(x=>x.ms)),missingMessages:report.messages.filter(x=>x.missing).length,missingMovement:report.movement.filter(x=>x.missing).length,

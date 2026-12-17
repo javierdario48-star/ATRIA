@@ -7,7 +7,7 @@ const SESSION_KEY='atria.v5.social.client',ROOM_KEY='atria.v5.coop.room',ROOM_AC
  * Clinical commands/snapshots travel on one reliable ordered ward channel.
  * Only the caller's existing RAF invokes maintain(); there is no timer here.
  */
-export function createCooperativeLink({window,profile,storageOverride=null,onAccount=()=>{},onSocial=()=>{},onRoom=()=>{},onPacket=()=>{},onRoomSpeech=()=>{},onClose=()=>{},requestTimeoutMs=12000,streamingRoom=()=>null}){
+export function createCooperativeLink({window,profile,storageOverride=null,onAccount=()=>{},onSocial=()=>{},onRoom=()=>{},onPacket=()=>{},onRoomSpeech=()=>{},onClose=()=>{},requestTimeoutMs=12000,streamingRoom=()=>null,peerTransportAllowed=()=>true}){
  if(!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1)throw Error('invalid social request timeout');
  const peers=new Map(),recovery=createPeerRecoveryPolicy();let cookieIdentity=false,token=null,user=null,connecting=null,room=null,roster=[],wardPlayers=[],lobbyMessages=[],friends=[],requests={incoming:[],outgoing:[]},invites=[],busy=null,busyRoster=null,busyRoom=null,busySpeech=null,nextPoll=0,nextRosterPoll=0,nextRoomPoll=0,nextSpeechPoll=0,roomSpeechCursor=0,roomSpeechRoom=null,lastContactsAt=-Infinity,disposed=false,roomEpoch=0,desiredRoomId=null;
  const residentRoom=()=>{const client=streamingRoom();return client?.usesResidentTransport?.()||client?.isStreaming?.()||false;};
@@ -180,7 +180,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    if(!active())return;
    setRoom(latest.room);
   }
-  if(!active()||!room)return;
+  if(!active()||!room||!peerTransportAllowed(room.id))return;
   const host=room.hostUserId===user.id;
   const remotes=host?room.members.filter(x=>x.userId!==user.id):room.members.filter(x=>x.userId===room.hostUserId);
   for(const member of remotes){

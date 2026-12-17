@@ -90,6 +90,9 @@ residente. Una lectura de sala iniciada antes de la admisión podía recrear el
 enlace anterior; además, `durable.hello` seguía intentando ese enlace antes del
 siguiente mantenimiento. La elección residente ahora cerca tanto las lecturas
 en vuelo como todos los envíos del enlace anterior inmediatamente.
+La negociación RTC sólo se permite después de confirmar una autoridad antigua;
+la admisión por HTTP puede descubrir miembros sin construir enlaces provisionales.
+El observador cuenta los constructores RTC y exige cero para cada residente.
 
 La clasificación genérica de errores del socket marcaba un fallo 503 del
 proveedor como `invalid`, que podía descartar una voz válida. El protocolo
