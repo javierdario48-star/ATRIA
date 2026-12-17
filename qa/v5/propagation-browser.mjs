@@ -54,6 +54,7 @@ try{
   assert(Date.now()<socketDeadline,'each client must receive actual resident WebSocket state');await new Promise(r=>setTimeout(r,20));
  }
  const actors=await Promise.all(pages.map(p=>p.evaluate(()=>atriaV5.snapshot().clinical.hintBinding.actorId)));
+ const streamingRequestStart=requests.length;
  await Promise.all(pages.map(observe));stage='speech';
  for(let n=0;n<samples;n++)for(let i=0;i<count;i++){
   const p=pages[i],text='prop-'+i+'-'+n;
@@ -68,6 +69,7 @@ try{
  stage='motion';
  for(let n=0;n<samples;n++)for(let i=0;i<count;i++){
   const p=pages[i];await p.waitForFunction(()=>!atriaV5.snapshot().player.moving);await p.locator('#dieInput').blur();
+  await Promise.all(pages.map(remote=>remote.waitForFunction(actor=>!atriaV5.snapshot().others.find(p=>p.id===actor)?.moving,actors[i])));
   await Promise.all(pages.map(p=>p.evaluate(()=>window.__propagation.motion=[])));
   await p.keyboard.press(n%2?'ArrowRight':'ArrowLeft');const at=await p.evaluate(()=>window.__propagation.at);
   for(let j=0;j<count;j++)if(j!==i){
@@ -78,6 +80,11 @@ try{
  }
  assert.deepEqual(errors,[]);assert(sockets.filter(s=>s.path.startsWith('/api/guard-socket/')).length>=count);
  report.socketClients=await Promise.all(pages.map(p=>p.evaluate(()=>atriaV5.diagnostics().cooperative)));
+ report.clinicalHttpSyncsDuringStreaming=requests.slice(streamingRequestStart).filter(r=>r.path==='/api/clinical'&&r.action==='sync').length;
+ if(process.env.ATRIA_PROPAGATION_BASELINE!=='1'){
+  assert(report.socketClients.every(s=>s.transport.mode==='room-websocket'&&s.transport.open),'every actual client must remain on resident WebSocket');
+  assert.equal(report.clinicalHttpSyncsDuringStreaming,0,'no hidden HTTP fallback during resident play');
+ }
  report.sockets=sockets;report.requestsByPath=Object.fromEntries([...new Set(requests.map(r=>r.path))].map(path=>[path,requests.filter(r=>r.path===path).length]));
  report.summary={messages:q(report.messages.filter(x=>!x.missing).map(x=>x.ms)),movement:q(report.movement.filter(x=>!x.missing).map(x=>x.ms)),missingMessages:report.messages.filter(x=>x.missing).length,missingMovement:report.movement.filter(x=>x.missing).length};
  report.passed=report.summary.missingMessages===0&&report.summary.missingMovement===0;

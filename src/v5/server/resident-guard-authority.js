@@ -43,6 +43,11 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
   if(!nextEtag)throw fail('fenced','room durable revision changed');
   record=next;etag=nextEtag;onCommit(next);return next;
  }
+ function spatialView(){
+  const state=record.runtime.world.state;
+  return {epoch:record.epoch,motionReceipts:structuredClone(record.runtime.motionReceipts??[]),
+   spatial:structuredClone({nurses:state.nurses,doctors:[{...state.player,id:record.runtime.hostId,kind:'doctor'},...state.others],expert:state.expert})};
+ }
  return Object.freeze({
   bootstrap(input,{admit:reserve=admit}={}){return ordered(async()=>{
    if(input.roomId!==roomId||input.actorId!==input.hostId)throw fail('forbidden','only verified host may create room');
@@ -59,7 +64,14 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
    }catch(error){created.dispose();throw error;}
   });},
   observe({roomId:id,actorId,targetPatientUid=null}){return ordered(async()=>{if(id!==roomId)throw fail('forbidden','wrong room');await load();return view(actorId,{patientUid:targetPatientUid});});},
-  transact(input){return ordered(async()=>{
+  observeSpatial({roomId:id,actorId}){return ordered(async()=>{
+   if(id!==roomId)throw fail('forbidden','wrong room');await load();validate(actorId);
+   // Conversation uses the same validated route at the current wall time.
+   // This read neither executes nor checkpoints clinical simulation.
+   return {...spatialView(),spatialElapsedMs:connectedElapsed(record,Math.max(now(),record.runtime.lastWallMs)).activeElapsedMs,
+    recovering:record.runtime.pendingQuanta>=1000};
+  });},
+  transact(input,{spatialOnly=false}={}){return ordered(async()=>{
    if(input.roomId!==roomId||!Array.isArray(input.commands??[])||(input.commands?.length??0)>16)throw fail('invalid','invalid room command batch');
    await load();validate(input.actorId);
    const at=Math.max(now(),record.runtime.lastWallMs),previous=record;
@@ -67,7 +79,7 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
     const result=await applyGuardTransaction(runtime,input,{at,maxSteps,clockOptions:connectedElapsed(record,at)});
     await commit(input.actorId,at,input.beforeCommit);
     const commitNotice=!!(input.commands?.length||input.claim||input.hintRequest||input.shiftRequest||guardEventRevisions(previous.runtime)!==guardEventRevisions(record.runtime));
-    return {...view(input.actorId),readOnly:false,commitNotice,recovering:result.recovery.recovering,
+    return {...(spatialOnly?spatialView():view(input.actorId)),readOnly:false,commitNotice,recovering:result.recovery.recovering,
      acknowledgements:result.acknowledgements,confirmationAccepted:result.confirmationAccepted,
      ...(input.hintRequest?{hintAcknowledgement:result.hintAcknowledgement,hintRequestId:input.hintRequest.requestId}:{}),
      ...(input.shiftRequest?{shiftAcknowledgement:result.shiftAcknowledgement,shiftRequestId:input.shiftRequest.requestId}:{})};
@@ -94,9 +106,7 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
    running:record.runtime.shift?.elapsedSeconds<record.runtime.shift?.durationSeconds&&!!record.runtime.turn?.participantIds?.length}:null;},
   checkpoint:()=>ordered(async()=>{await load();return structuredClone(record);}),
   publicationRead(){
-   if(!record)return null;const state=record.runtime.world.state;
-   return {epoch:record.epoch,events:guardEventRevisions(record.runtime),spatial:structuredClone({nurses:state.nurses,
-    doctors:[{...state.player,id:record.runtime.hostId,kind:'doctor'},...state.others],expert:state.expert})};
+   if(!record)return null;return {...spatialView(),events:guardEventRevisions(record.runtime)};
   },
   dispose(){disposed=true;return tail.then(discard);}
  });

@@ -19,6 +19,26 @@ function fixture(makeServer=createQaSocialServer){
  const make=(options={})=>createCooperativeLink({window:win,profile:{name:'Ana',scrubColor:'navy'},onClose:()=>closed++,...options});
  return {win,backend,requests,make,delay:path=>delayed=path,held:()=>!!release,release:()=>release?.(),fail:path=>failed=path,closed:()=>closed,delayBefore:path=>beforePath=path,beforeHeld:()=>!!beforeRelease,releaseBefore:()=>beforeRelease?.()};
 }
+test('a completed lobby directory is presented before a stalled contacts response',async()=>{
+ const f=fixture(),seen=[],a=f.make({onSocial:()=>seen.push(a.state().roster.map(x=>x.name))});await a.connect();
+ const other=await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name:'Bruno'}});
+ await f.backend.signalRoute({method:'POST',headers:{authorization:'Bearer '+other.body.token},body:{presence:{peerId:'bruno-peer',x:40,y:40,seq:1}}});
+ f.delay('/api/me');a.maintain(0,{x:40,y:40,phase:'lobby'});
+ while(!f.held())await Promise.resolve();
+ try{assert(seen.some(names=>names.includes('Bruno')),'roster paint must not wait for friend/invitation reads');}
+ finally{f.release();await a.flush();a.dispose();}
+});
+test('a reconnecting resident room retains one conversation transport and never starts the HTTP or RTC lanes',async()=>{
+ const calls=[],f=fixture(),resident={usesResidentTransport:()=>true,isStreaming:()=>false,postWardSpeech:m=>{calls.push(m);return Promise.resolve(true);}};
+ const a=f.make({streamingRoom:()=>resident});await a.connect();
+ const other=await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name:'Bruno'}});
+ const room=await a.invite([other.body.user.id]);const before=f.requests.length;
+ try{
+  a.maintain(10000,{phase:'guard',durable:true,roomId:room.id,x:40,y:40,moving:true});await a.flush();
+  assert.equal(await a.postRoomSpeech({id:'one',text:'Hola'}),true);assert.deepEqual(calls,[{id:'one',text:'Hola'}]);
+  assert.deepEqual(f.requests.slice(before),[],'neither speech nor reconnect may fork the transport');
+ }finally{a.dispose();}
+});
 test('reloaded social identity renews authenticated presence without replaying a stale motion sequence',async()=>{
  const f=fixture(),a=f.make();await a.connect();for(let i=1;i<=8;i++){a.maintain(i*2000,{x:i,y:40});await a.flush();}
  const first=(await f.backend.roster())[0];const b=f.make();await b.connect();b.maintain(20000,{x:50,y:40});await b.flush();

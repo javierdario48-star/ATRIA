@@ -45,7 +45,6 @@
   ],
   "keep_vars": true,
   "vars": {
-    "ATRIA_CHECKPOINT_DELTA_ENABLED": "1",
-    "ATRIA_RESIDENT_GUARDS_ENABLED": "0"
+    "ATRIA_CHECKPOINT_DELTA_ENABLED": "1"
   }
 }

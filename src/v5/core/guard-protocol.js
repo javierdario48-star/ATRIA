@@ -5,7 +5,7 @@ export const GUARD_MAX_BUFFERED_BYTES=262144;
 const forbidden=new Set(['__proto__','prototype','constructor']);
 export function guardRequest({roomId,id,action,body={}}){
  if(typeof roomId!=='string'||!/^[-a-zA-Z0-9_]{1,100}$/.test(roomId)||typeof id!=='string'||!id||id.length>160||
-    !['sync','observe','ping','renew','speech'].includes(action))throw Error('invalid guard request');
+    !['sync','observe','ping','renew','speech','motion'].includes(action))throw Error('invalid guard request');
  return {v:GUARD_PROTOCOL_VERSION,kind:'request',roomId,id,action,body};
 }
 export function parseGuardRequest(raw,roomId){

@@ -1,6 +1,11 @@
 // Presentation of an already validated server path. Never advances care,
-// grants proximity, changes destinations or feeds positions to the authority.
+// grants clinical proximity, changes destinations or feeds poses to simulation.
+export function validatedTrajectoryActor(source){
+ const pending=source.target&&source.path?.length>(source.pathIndex||0)&&Math.hypot(source.x-source.target[0],source.y-source.target[1])>.001;
+ return pending&&!source.moving?{...source,moving:true}:source;
+}
 export function createTrajectoryTrack(actor,navigation,at,previous=null){
+ actor=validatedTrajectoryActor(actor);
  const points=[{x:actor.x,y:actor.y}];
  for(const tile of (actor.path||[]).slice(actor.pathIndex||0))points.push(navigation.center(...tile));
  return {actor:{...actor},points,at,from:previous?{x:previous.x,y:previous.y}:null,pose:{...actor}};

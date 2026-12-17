@@ -1,0 +1,74 @@
+# Propagación de la beta privada
+
+Base clínica y de presentación: `5cb046300a5e9b212e636ae39b1f75c955aee01d`.
+La admisión residente general de la beta privada fue autorizada por el usuario.
+Sigue protegida por invitación y cuenta. No requiere identificar cuatro cuentas
+ni concertar horarios. Las guardias antiguas conservan su autoridad hasta terminar.
+
+## Defectos reproducidos
+
+1. El roster espera contactos/invitaciones. Su misma solicitud bloquea nuevos
+   roster aunque la presencia haya llegado. Los slots de contactos conservan
+   su frecuencia pero no ocupan la exclusión de lecturas de presencia; la
+   primera presencia devuelve el directorio. Respuestas viejas no sustituyen
+   un directorio más reciente. No se aumenta la frecuencia de polling.
+2. El destino comparte el `inflight` clínico. Se transmite como intención
+   independiente dentro del mismo WebSocket; sólo se retiene el destino más
+   reciente. La autoridad nativa valida y persiste su recibo localmente.
+3. `navigation.target()` tiene una ruta válida antes de que `moving` cambie.
+   Publicar ese `false` retrasa el inicio hasta el siguiente quantum nativo;
+   recorridos cortos pueden terminar antes y verse como saltos. El propietario
+   de trayectorias presenta la ruta validada inmediatamente, sin adelantar
+   simulación, posición clínica, enfermería ni reloj.
+4. Una voz se evaluaba antes de aplicar la posición del mismo paquete. La
+   autoridad ahora registra su audiencia con la misma regla acústica original
+   (96 unidades, paredes/puertas), usando la ruta validada en ese instante.
+   El muestreador de presentación existente no concede acceso clínico. La voz
+   no requiere una proyección ni checkpoint clínico. La UI aplica posición
+   antes de presentar una voz y no recalcula su audiencia con poses tardías.
+5. Una caída breve podía enviar la voz al log HTTP; al volver el WebSocket,
+   sus lectores dejaban de consultar ese log. La elección residente ahora es
+   persistente durante reconexión. Un outbox acotado conserva ID/texto y orden;
+   no crea una segunda ruta HTTP/RTC. Los comandos clínicos siguen separados.
+
+## Invariantes
+
+Se mantienen verificación remota de revocación para cada voz/acción clínica,
+fence local del controlador, tickets de un solo uso, renovación y orígenes.
+SQLite conserva idempotencia de voz y efectos/recibos clínicos atómicos.
+La audiencia pertenece al mensaje; reintentar tras moverse no la cambia.
+La cola de movimiento es reemplazable, las clínicas nunca se descartan.
+La capacidad `motion` se negocia en el ticket para tolerar el orden de despliegue
+entre destinos; sigue siendo un protocolo JSON y un solo WebSocket por cliente.
+
+`ATRIA_RESIDENT_GUARDS_ENABLED` es configuración operativa conservada por
+`keep_vars`. Se retira el valor fuente `0` que hubiera revertido inadvertidamente
+la activación autorizada al desplegar. Ausente sigue significando deshabilitada.
+Reversión: ponerla en `0` para nuevas admisiones, sin cambiar guardias existentes.
+
+## Evidencia y reproducción
+
+La basal usa el código de producción intacto en `5cb0463` y el arnés de
+`5c423b8`, workflow `49952633832`: ambos clientes recibieron estado por sockets
+reales. Se registraron 12/12 inicios animados no observados a 8 s con dos
+jugadores; 69/72 con cuatro. No son latencias de ACK. Las voces próximas
+no se perdieron en esa muestra normal; los defectos de reconexión y posición
+se reproducen por separado en pruebas causales deterministas.
+
+`qa/v5/propagation-browser.mjs` mide cada sentido de 2/4 participantes con
+escritorio y móvil emulado, incluyendo presencia, submit a representación
+remota y primer cuadro de marcha, estado real del socket y ausencia de sync
+HTTP al jugar por socket. No usa red lenta ni certifica teléfonos físicos.
+La frontera Auth/PostgREST del arnés es aislada: no atribuir sus milisegundos
+a Internet/Cloudflare/Supabase reales. Se conserva autorización remota, cuyo
+costo real puede seguir afectando la latencia de voz.
+
+`node qa/v5/propagation-tests.mjs` verifica propietarios afectados. El smoke
+de `room-workerd-smoke.mjs` usa el Worker y SQLite reales y comprueba movimiento,
+voz, hibernación, reenvío y control de sesión. La aceptación dirigida reemplaza
+la repetición de guardias clínicas completas sólo mientras el diff de producción
+esté en la lista cerrada de `final-acceptance-scope.mjs`; otro cambio vuelve a
+las puertas completas. No se cambia motor, contenido, estilos ni mecánicas.
+
+Estado del candidato: pruebas de propietarios y workerd locales aprobadas;
+latencias y aceptación de navegadores del SHA corregido pendientes de CI.

@@ -1,0 +1,45 @@
+{
+  "productionSourceSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d",
+  "qaCheckpoint": "5c423b8eced699cfcc92ab677204b48c7febe5be",
+  "run": 49952633832,
+  "physicalDevice": false,
+  "networkThrottle": false,
+  "providerBoundary": "isolated Auth/PostgREST; production Worker, SQLite, WebSocket and browser UI",
+  "measurement": "Actual submit/keydown timestamp to receiving browser RAF representation; movement requires visible moving pose. Missing starts are censored at 8 seconds, not substituted by server ACK or a percentile.",
+  "results": [
+    {
+      "label": "baseline",
+      "players": 2,
+      "browser": "chromium",
+      "messages": {
+        "p50": 18.60009765625,
+        "p95": 50.2998046875,
+        "p99": 50.2998046875
+      },
+      "movement": {
+        "p50": null,
+        "p95": null,
+        "p99": null
+      },
+      "missingMessages": 0,
+      "missingMovement": 12
+    },
+    {
+      "label": "baseline",
+      "players": 4,
+      "browser": "chromium",
+      "messages": {
+        "p50": 38.89990234375,
+        "p95": 361.60009765625,
+        "p99": 418.300048828125
+      },
+      "movement": {
+        "p50": 191.099853515625,
+        "p95": 192.89990234375,
+        "p99": 192.89990234375
+      },
+      "missingMessages": 0,
+      "missingMovement": 69
+    }
+  ]
+}

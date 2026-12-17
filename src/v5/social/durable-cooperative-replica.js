@@ -3,6 +3,7 @@ import {awaitAbortable} from '../core/abortable-operation.js';
 import {immutableReadModel} from '../core/immutable-read-model.js';
 import {runtimeMetrics} from '../core/runtime-metrics.js';
 import {createRoomSocketTransport} from './room-socket-transport.js';
+import {createRoomSpeechOutbox} from './room-speech-outbox.js';
 
 export const CLINICAL_REQUEST_TIMEOUT_MS=12000;
 // Recovery-only CAS retries preserve the exact serialized command and IDs.
@@ -57,6 +58,7 @@ export function createDurableCooperativeReplica({
  let disposed=false,current=null,epoch=-1,lastPoll=-Infinity,inflight=null,queuedMotion=null,queuedClaim=null,queuedMotionSequence=null,latestMotionSequence=0,typing=null,lastTyping=null,confirmation=null,confirmationKey=null;
  let observing=null,observationVersion=0,pendingAdvisoryEpoch=-1,desiredFocus=null;
  let lastSuccessfulSync=-Infinity;
+ let residentTransport=false,motionFlight=null,spatialEpoch=-1;
  const patientViews=new Map(),controllers=new Set(),pending=new Map(),pendingHints=new Map(),pendingShifts=new Map();
  const shiftStorageKey=key+':shift-controls';
  const saveShifts=()=>{try{storage?.setItem(shiftStorageKey,JSON.stringify([...pendingShifts.values()].map(x=>x.request)));}catch{}};
@@ -110,12 +112,28 @@ export function createDurableCooperativeReplica({
   const previous=current?.clinical;
   if(response.wardPage)try{onWardPage(response.wardPage);}catch{/* social presentation cannot invalidate clinical ACKs */}
   const next={...response,clinical:retainConfirmedRewards(response.clinical,previous)};delete next.wardPage;
+  if(response.epoch<spatialEpoch&&current){next.spatial=current.spatial;next.motionReceipts=current.motionReceipts;}
+  else spatialEpoch=response.epoch;
   current=immutableReadModel(next,current);
   if(current.clinical.patient?.uid)patientViews.set(current.clinical.patient.uid,{clinical:current.clinical,catalog:current.catalog||[]});
   if(patientViews.size>24)patientViews.delete(patientViews.keys().next().value);
-  for(const speech of response.wardSpeech||[])try{onWardSpeech(speech);}catch{}
   emit();
+  presentSpeech(response);
   return true;
+ }
+ function presentSpeech(response){for(const speech of response.wardSpeech||[])try{onWardSpeech(speech);}catch{}}
+ function acceptSpatial(response){
+  if(disposed||!current||response.epoch<spatialEpoch)return;
+  spatialEpoch=response.epoch;
+  current=immutableReadModel({...current,spatial:response.spatial,motionReceipts:response.motionReceipts??current.motionReceipts},current);
+  onSpatial(response.spatial);
+ }
+ function flushMotion(){
+  if(disposed||motionFlight||!queuedMotion||!stream?.isOpen()||!stream.supports('motion'))return;
+  const motion=queuedMotion,sequence=queuedMotionSequence;
+  motionFlight=request('motion',{motion,motionSequence:sequence}).then(response=>{
+   if(!response.recovering&&queuedMotion===motion){queuedMotion=null;queuedMotionSequence=null;}
+  }).catch(error=>{if(!disposed)onError(error);}).finally(()=>{motionFlight=null;if(queuedMotion&&queuedMotion!==motion)flushMotion();});
  }
  async function request(action,extra={}, {controller=new AbortController(),signal:caller,retryBusy=false}={}){
   controllers.add(controller);
@@ -123,8 +141,10 @@ export function createDurableCooperativeReplica({
   if(caller)signals.push(caller);
   const signal=AbortSignal.any(signals);
   try{
-   if(['sync','observe'].includes(action)){
+   if(residentTransport&&['sync','observe','motion'].includes(action))await stream.ready({signal});
+   if(['sync','observe','motion'].includes(action)){
     const streamed=stream?.request(action,extra,{signal});if(streamed)return await streamed;
+    if(residentTransport)throw Object.assign(Error('room connection unavailable'),{code:'unavailable',status:503});
    }
    const known=typeof current?.catalogVersion==='string'&&Array.isArray(current.catalog)?
     {version:current.catalogVersion,catalog:current.catalog}:null;
@@ -142,7 +162,7 @@ export function createDurableCooperativeReplica({
     try{value=await awaitAbortable(response.json(),signal);}
     catch(error){signal.throwIfAborted();if(response.ok)throw error;value={};}
     if(response.ok){
-     if(value.roomTransport==='room-websocket')stream?.enable();
+     if(value.roomTransport==='room-websocket'&&stream){residentTransport=true;stream.enable();}
      if(value.catalogUnchanged===true){
       if(!known||value.catalogVersion!==known.version)throw Error('invalid clinical catalogue response');
       value.catalog=known.catalog;delete value.catalogUnchanged;
@@ -171,11 +191,10 @@ export function createDurableCooperativeReplica({
   }finally{controllers.delete(controller);}
  }
  const stream=typeof window.WebSocket==='function'?createRoomSocketTransport({window,roomId,
-  ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);},onSpatial:response=>{
-   if(disposed||!current||response.epoch<epoch)return;
-   current=immutableReadModel({...current,spatial:response.spatial,motionReceipts:response.motionReceipts??current.motionReceipts},current);
-   onSpatial(response.spatial);
-  }}):null;
+  ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);},onSpatial:acceptSpatial,
+  onSpeech:response=>{acceptSpatial(response);if(!disposed)presentSpeech(response);}}):null;
+ const speechOutbox=createRoomSpeechOutbox({storage,key:key+':speech:'+actorId,
+  send:payload=>stream?.request('speech',payload),onError});
  function observe(patientUid=desiredFocus){
   if(disposed)return Promise.reject(Error('replica-disposed'));
   const target=current?.clinical.shift?.mode==='competitive'?null:patientUid;
@@ -216,7 +235,8 @@ export function createDurableCooperativeReplica({
   if(signal?.aborted)return Promise.reject(signal.reason);
   if(inflight)return inflight;
   const batch=[...pending.values()].slice(0,16).map(x=>clone(x.envelope));
-  const motion=queuedMotion,motionSequence=queuedMotionSequence,claim=queuedClaim,typingState=typing,receipt=confirmation,
+  const independentMotion=residentTransport&&stream.supports('motion');
+  const motion=independentMotion?null:queuedMotion,motionSequence=independentMotion?null:queuedMotionSequence,claim=queuedClaim,typingState=typing,receipt=confirmation,
    hint=[...pendingHints.values()][0]?.request,nextShift=[...pendingShifts.values()][0]?.request??recoveryShift;
   // A leave settles after this batch at the authority. Keep it queued while
   // any earlier command or displayed hint cannot fit in the current batch.
@@ -283,13 +303,16 @@ export function createDurableCooperativeReplica({
   pendingCommands:()=>[...pending.values()].map(x=>clone(x.envelope)),
   maintain(now,{moving=false}={}){
    stream?.maintain(now);
+   speechOutbox.maintain();
+   if(residentTransport)flushMotion();
    if(stream?.isOpen()){
-    const work=queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
+    const work=!stream.supports('motion')&&queuedMotion||queuedClaim||pending.size||pendingHints.size||pendingShifts.size||confirmation||typing!==null;
     if(!disposed&&!inflight){
      if(work){lastPoll=now;synchronize().catch(()=>{});}
      else if(now-lastPoll>=10000){lastPoll=now;stream.request('ping',{})?.catch(()=>{});}
     }return;
    }
+   if(residentTransport)return; // Reconnect the one socket; retain commands.
    // Physiological advancement and CAS writes are NOT a sprite transport.
    // Movement is visible through the existing room-scoped social presence,
    // so preserve the proven 900ms clinical cadence and avoid write contention.
@@ -387,14 +410,15 @@ export function createDurableCooperativeReplica({
    if(sequence!==null&&(!Number.isSafeInteger(sequence)||sequence<1||sequence>1e9))return false;
    if(sequence!==null&&sequence<latestMotionSequence)return false;
    if(sequence!==null)latestMotionSequence=Math.max(latestMotionSequence,sequence);
-   queuedMotion=clone(target);queuedMotionSequence=sequence;return true;
+   queuedMotion=clone(target);queuedMotionSequence=sequence;flushMotion();return true;
   },
   setTyping(value){if(lastTyping!==!!value){typing=!!value;lastTyping=!!value;}},
   confirm(revision,outcomeId){const key=JSON.stringify([revision,outcomeId]);if(key!==confirmationKey){confirmationKey=key;confirmation={revision,outcomeId};}},
   read:presented,
   isStreaming:()=>stream?.isOpen()??false,
-  transportDiagnostics:()=>stream?.diagnostics()??null,
-  postWardSpeech({id,text}){const sent=stream?.request('speech',{id,text});return sent?sent.then(()=>true):Promise.resolve(false);},
+  usesResidentTransport:()=>residentTransport,
+  transportDiagnostics:()=>({mode:residentTransport?'room-websocket':'legacy-http',...(stream?.diagnostics()??{open:false}),speech:speechOutbox.diagnostics()}),
+  postWardSpeech({id,text}){flushMotion();return speechOutbox.post({id,text,...(queuedMotion?{motion:queuedMotion,motionSequence:queuedMotionSequence}:{})});},
   snapshotSpatial:()=>current?clone(current.spatial):null,
   lastAcknowledgedMotion(actorId){
    const receipts=current?.motionReceipts;
@@ -414,6 +438,7 @@ export function createDurableCooperativeReplica({
   isRecovering:()=>!!current?.recovering,
   dispose(){
    disposed=true;
+   speechOutbox.dispose();
    stream?.dispose();
    for(const controller of controllers)controller.abort(new DOMException('Replica disposed','AbortError'));
    for(const item of pending.values())item.resolve?.({status:'rejected',reason:'replica-disposed'});

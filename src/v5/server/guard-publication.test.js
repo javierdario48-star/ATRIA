@@ -3,6 +3,14 @@ import assert from 'node:assert/strict';
 import {createGuardPublication} from './guard-publication.js';
 import {createTrajectoryTrack,sampleTrajectory} from '../engine/trajectory.js';
 import {guardEventRevisions} from './guard-transaction.js';
+test('a validated destination starts remote walking before the first simulation quantum',()=>{
+ const p=createGuardPublication({now:()=>0}),actor={id:'a',x:0,y:0,path:[[0,0],[1,0]],pathIndex:1,target:[10,0],moving:false,speed:10};
+ const first=p.spatial({nurses:[],doctors:[actor],expert:null},1).value.doctors[0];
+ assert.equal(first.moving,true,'navigation.target has a valid path before navigation.move sets moving');
+ const track=createTrajectoryTrack(first,{center:(x,y)=>({x:x*10,y:y*10})},0);
+ assert.equal(sampleTrajectory(track,100).x,1,'the next remote frame must advance immediately');
+ assert.equal(actor.moving,false,'publication must not mutate native simulation');
+});
 test('the native end of a guard publishes before its final alarm stops, without publishing every clock tick',()=>{
  let at=0;const publication=createGuardPublication({now:()=>at});
  const checkpoint={session:{authority:{revision:7}},sessions:[],communication:{revision:0},

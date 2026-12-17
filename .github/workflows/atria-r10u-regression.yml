@@ -22,6 +22,9 @@ jobs:
       - run: npm run test:v5
         if: steps.scope.outputs.focused != 'true'
       - name: Reuse accepted clinical source; validate changed owners
-        if: steps.scope.outputs.focused == 'true'
+        if: steps.scope.outputs.focused == 'true' && steps.scope.outputs.propagation != 'true'
         run: node --test cloudflare/room-store.test.js cloudflare/room-store-efficiency.test.js src/v5/ui/diagnostic-impression.test.js src/v5/ui/clinical-hint-presenter.test.js src/v5/ui/bedside-guidance.test.js src/v5/core/clean-core-contract.test.js
+      - name: Changed propagation owners and native authorization contracts
+        if: steps.scope.outputs.propagation == 'true'
+        run: node qa/v5/propagation-tests.mjs
       - run: npm run build:v5

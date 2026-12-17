@@ -12,6 +12,8 @@ import {publicAccount} from '../src/v5/server/account-gateway.js';
 import {settleClinicalAccount} from '../src/v5/server/clinical-reward.js';
 import {createRoomProjection,applyAccountProjection} from './room-projection.js';
 import {createGuardPublication} from '../src/v5/server/guard-publication.js';
+import {createGuardSpeech} from '../src/v5/server/guard-speech.js';
+import {createNavigation} from '../src/v5/engine/navigation.js';
 import {verifyGuardBridge} from '../src/v5/server/guard-bridge.js';
 import {createGuardViewStream,parseGuardRequest,GUARD_MAX_BUFFERED_BYTES,GUARD_PROTOCOL_VERSION} from '../src/v5/core/guard-protocol.js';
 
@@ -33,6 +35,7 @@ export class AtriaGuardRoom extends DurableObject {
   if(!validRoom(id)||this.roomId&&this.roomId!==id)throw fail('forbidden','wrong room authority');
   if(this.roomId)return;
   this.roomId=id;this.store=createSqliteRoomStore(this.ctx.storage,{roomId:id});
+  this.speech=createGuardSpeech({store:this.store,roomId:id,navigation:createNavigation(clinicalContent.map)});
   this.ownerToken=this.store.getMeta('projection-owner');
   if(!this.ownerToken){this.ownerToken=randomBytes(32).toString('hex');this.store.setMeta('projection-owner',this.ownerToken);}
   this.remote=createPostgresGuardStore({url:this.env.SUPABASE_URL,secretKey:this.env.SUPABASE_SECRET_KEY});
@@ -107,7 +110,7 @@ export class AtriaGuardRoom extends DurableObject {
    origin,until:Date.now()+60000,profile:{name:identity.account.name,level:publicAccount(identity.account).level}};
   this.store.putTicket(token,{expires,attachment});
   const url=new URL('/api/guard-socket/'+this.roomId,this.origin);url.protocol=url.protocol==='https:'?'wss:':'ws:';url.searchParams.set('ticket',token);
-  return {transport:'room-websocket',protocolVersion:GUARD_PROTOCOL_VERSION,socket:{url:url.href,expires}};
+  return {transport:'room-websocket',protocolVersion:GUARD_PROTOCOL_VERSION,capabilities:['motion'],socket:{url:url.href,expires}};
  }
  async openSocket(request){
   const token=new URL(request.url).searchParams.get('ticket'),entry=typeof token==='string'&&this.store.getTicket(token);
@@ -125,22 +128,26 @@ export class AtriaGuardRoom extends DurableObject {
   const control=this.store.getMeta('controller:'+attachment.actorId);
   if(!control||control.locked||control.sessionId!==attachment.sessionId||control.generation!==attachment.generation||attachment.until<Date.now())throw fail('forbidden','guard controller changed or expired');
  }
- sendView(socket,view,requestId=null){
+ sendView(socket,view,requestId=null,channel=null){
   if(socket.bufferedAmount>GUARD_MAX_BUFFERED_BYTES){socket.close(1013,'Reconnect to resume confirmed state');this.forgetSocket(socket);return;}
   let stream=this.streams.get(socket);if(!stream){stream=createGuardViewStream(this.roomId);this.streams.set(socket,stream);}
   // No receipt/account field is ever sourced from another actor's view.
   const actor=socket.deserializeAttachment().actorId,projection=this.store.getMeta('account-projection:'+actor),account=projection?.account??this.accounts.get(actor)?.public;
   applyAccountProjection(view,projection);
-  const wardSpeech=this.store.getMeta('ward-speech')?.messages||[];
+  const wardSpeech=this.speech.read(actor);
   const next={...view,spatial:this.publication.spatial(view.spatial,view.epoch).value,...(account?{account}:{}),wardSpeech};
-  this.lastViews.set(socket,next);this.publication.clinicalSent(this.authority?.publicationRead()?.events);
-  socket.send(JSON.stringify(stream.encode(next,requestId)));
+  this.lastViews.set(socket,next);if(!channel)this.publication.clinicalSent(this.authority?.publicationRead()?.events);
+  socket.send(JSON.stringify(stream.encode(next,requestId,channel)));
  }
- async publishSpatial(metadata,spatial){
+ async publishSpatial(metadata,spatial,{requester=null,requestId=null,speech=false}={}){
   for(const socket of this.ctx.getWebSockets())try{
    const actor=socket.deserializeAttachment();this.assertController(actor);const prior=this.lastViews.get(socket),stream=this.streams.get(socket);
-   if(!prior||!stream){this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}));continue;}
-   const next={...prior,epoch:metadata.epoch,spatial};this.lastViews.set(socket,next);socket.send(JSON.stringify(stream.encode(next,null,'spatial')));
+   const id=socket===requester?requestId:null,channel=speech?'speech':'spatial';
+   if(!prior||!stream){this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}),id,channel);continue;}
+   if(socket.bufferedAmount>GUARD_MAX_BUFFERED_BYTES){socket.close(1013,'Reconnect to resume confirmed state');this.forgetSocket(socket);continue;}
+   const next={...prior,epoch:metadata.epoch,spatial,motionReceipts:metadata.motionReceipts??prior.motionReceipts,
+    ...(speech?{wardSpeech:this.speech.read(actor.actorId)}:{})};
+   this.lastViews.set(socket,next);socket.send(JSON.stringify(stream.encode(next,id,channel)));
   }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
  }
  async publish(except=null){
@@ -150,6 +157,24 @@ export class AtriaGuardRoom extends DurableObject {
     this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}));
    }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
   }
+ }
+ async spatialInput(socket,actor,m,speech=false){
+  const {motion,motionSequence}=m.body;
+  if(motion!==undefined&&(!Array.isArray(motion)||motion.length!==2||!motion.every(Number.isFinite)||
+    motionSequence!==null&&(!Number.isSafeInteger(motionSequence)||motionSequence<1||motionSequence>1e9)))throw fail('invalid','invalid room movement');
+  if(!speech&&!motion)throw fail('invalid','missing room destination');
+  const authority=this.resident();let result=speech?await authority.observeSpatial({roomId:this.roomId,actorId:actor.actorId}):null;
+  if(!result||motion&&(motionSequence===null||(result.motionReceipts.find(([id])=>id===actor.actorId)?.[1]??0)<motionSequence))
+   result=await authority.transact({roomId:this.roomId,actorId:actor.actorId,commands:[],
+    ...(motion?{motion,motionSequence}:{}),actorProfile:actor.profile,beforeCommit:()=>this.assertController(actor)},{spatialOnly:true});
+  this.assertController(actor);
+  if(speech){
+   if(result.recovering)throw fail('busy','room recovering; speech retained');
+   this.speech.append({actorId:actor.actorId,id:m.body.id,text:m.body.text,spatial:result.spatial,epoch:result.epoch,spatialElapsedMs:result.spatialElapsedMs});
+  }
+  await this.publishSpatial(result,this.publication.spatial(result.spatial,result.epoch).value,{requester:socket,requestId:m.id,speech});
+  if(result.commitNotice)await this.publish();
+  await this.schedule();
  }
  async webSocketMessage(socket,raw){
   await this.ready;
@@ -168,23 +193,20 @@ export class AtriaGuardRoom extends DurableObject {
     this.store.deleteTicket(token);socket.serializeAttachment({...actor,until:entry.attachment.until,profile:entry.attachment.profile});
     socket.send(JSON.stringify({v:1,kind:'renewed',roomId:this.roomId,requestId:m.id}));return;
    }
+   if(m.action==='motion'){await this.spatialInput(socket,actor,m);return;}
+   if(m.action==='speech'){
+    await this.speech.enqueue(actor.actorId,async()=>{
+     const allowed=await this.http.backend.rpc('atria_v5_can_control_guard',{p_actor_id:actor.actorId,p_room_id:this.roomId,p_session_id:actor.sessionId});
+     if(allowed!==true)throw fail('forbidden','guard session revoked');this.assertController(actor);
+     await this.spatialInput(socket,actor,m,true);
+    });return;
+   }
    // Session revocation is checked for new clinical effects and conversations.
    // Movement/pings and native simulation never wait on the remote database.
-   if(m.action==='observe'||m.action==='speech'||m.body.commands?.length||m.body.claim||m.body.hintRequest||m.body.shiftRequest){
+   if(m.action==='observe'||m.body.commands?.length||m.body.claim||m.body.hintRequest||m.body.shiftRequest){
     const allowed=await this.http.backend.rpc('atria_v5_can_control_guard',{p_actor_id:actor.actorId,p_room_id:this.roomId,p_session_id:actor.sessionId});
     if(allowed!==true)throw fail('forbidden','guard session revoked');
     this.assertController(actor);
-   }
-   if(m.action==='speech'){
-    const {id,text}=m.body;
-    if(typeof id!=='string'||!id||id.length>160||typeof text!=='string'||!text.trim()||text.length>280)throw fail('invalid','invalid ward speech');
-    const log=this.store.getMeta('ward-speech')??{messages:[],receipts:{},sequence:0},key=actor.actorId+':'+id;
-    if(log.receipts[key]&&log.receipts[key]!==text)throw fail('invalid','ward speech identity changed');
-    if(!log.receipts[key]){
-     if(Object.keys(log.receipts).length>=4096)throw fail('busy','ward speech capacity reached');
-     log.receipts[key]=text;log.messages.push({roomId:this.roomId,userId:actor.actorId,id,text,sequence:++log.sequence});log.messages=log.messages.slice(-90);this.store.setMeta('ward-speech',log);
-    }
-    this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}),m.id);await this.publish(socket);return;
    }
    const input={roomId:this.roomId,actorId:actor.actorId,...m.body,actorProfile:actor.profile};
    // Actor/room/profile are bound by the server after reading untrusted body.

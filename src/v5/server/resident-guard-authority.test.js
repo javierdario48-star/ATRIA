@@ -21,6 +21,23 @@ async function fixture(){
    await this.call('a',{motion:[p.x,p.y],motionSequence:1});await this.call('b',{motion:[p.x,p.y],motionSequence:1});clock+=20000;await this.call();},
   async close(){await a.dispose();store.close();}};
 }
+test('spatial-only input reuses native validation and commits a motion receipt without projecting a clinical chart',async()=>{
+ const f=await fixture();try{
+  const scene=f.a.publicationRead(),a=scene.spatial.doctors[0];
+  const result=await f.a.transact({roomId:'R',actorId:'a',motion:[a.x-32,a.y],motionSequence:1},{spatialOnly:true});
+  assert(!Object.hasOwn(result,'clinical'));assert.deepEqual(result.motionReceipts,[['a',1]]);
+  assert(result.spatial.doctors[0].target);await f.restart();
+  assert.deepEqual((await f.a.observe({roomId:'R',actorId:'a'})).motionReceipts,[['a',1]]);
+ }finally{await f.close();}
+});
+test('conversation spatial reads leave clinical effects, receipts and SQLite revision unchanged',async()=>{
+ const f=await fixture();try{
+  const before=await f.store.read('R');f.tick(250);
+  const read=await f.a.observeSpatial({roomId:'R',actorId:'b'});
+  assert.equal(read.spatialElapsedMs,250);assert(!Object.hasOwn(read,'clinical'));
+  assert.deepEqual(await f.store.read('R'),before);
+ }finally{await f.close();}
+});
 test('resident authority stays constructed once during normal reads, motion and commands',async()=>{
  runtimeMetrics.enable();runtimeMetrics.reset();const f=await fixture();try{
   for(let i=0;i<25;i++){f.tick(1000);await f.call();await f.a.observe({roomId:'R',actorId:'b'});}

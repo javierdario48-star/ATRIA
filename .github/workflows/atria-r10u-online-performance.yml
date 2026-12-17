@@ -7,7 +7,19 @@ on:
 permissions:
   contents: read
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    outputs: {propagation: '${{ steps.scope.outputs.propagation }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - id: scope
+        run: node qa/v5/final-acceptance-scope.mjs >> "$GITHUB_OUTPUT"
   full-guard:
+    needs: scope
+    if: needs.scope.outputs.propagation != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -34,6 +46,8 @@ jobs:
           path: qa/r10u-benchmark-results/
           retention-days: 7
   transport:
+    needs: scope
+    if: needs.scope.outputs.propagation != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -45,6 +59,8 @@ jobs:
           node-version: '22'
       - run: node --test src/v5/server/clinical-http.test.js src/v5/server/r10u-profile.test.js src/v5/social/durable-cooperative-replica.test.js src/v5/social/cooperative-link.test.js src/v5/social/room-membership.test.js src/v5/server/clinical-observation.test.js src/v5/server/account-gateway.test.js src/v5/server/clinical-reward.test.js
   real-time:
+    needs: scope
+    if: needs.scope.outputs.propagation != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

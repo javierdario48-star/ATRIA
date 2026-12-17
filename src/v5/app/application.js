@@ -672,12 +672,13 @@ export async function createApplication({document,window,content,signal,offline=
     spatial:{nurses:s.nurses,doctors:[{...s.player,id,kind:'doctor'},...s.others]}});
  }
  function line(name,text,system=false){transcript.append(name,text,system);}
- function showWardSpeech({roomId,userId,id,text}){
+ function showWardSpeech({roomId,userId,id,text,audience}){
   if(!durableClient||roomId!==coopRoomId||typeof id!=='string'||
      typeof text!=='string'||text.length>280||!social.isMember(userId))return;
   const key='player:'+userId+':'+id;
   if(seenGuardMessages.has(key)||
-    !canHearWardDoctor(world.readFrame(),userId,social.state().user?.id,world.navigation))return;
+    !(Array.isArray(audience)?audience.includes(social.state().user?.id):
+     canHearWardDoctor(world.readFrame(),userId,social.state().user?.id,world.navigation)))return;
   seenGuardMessages.add(key);
   // Audible room speech is presentation only, not a clinical receipt.
   const speaker=social.state().room?.members.find(m=>m.userId===userId);
@@ -1650,5 +1651,6 @@ export async function createApplication({document,window,content,signal,offline=
   diagnostics:()=>({destroyed,raf:raf===null?0:1,listeners:destroyed?0:listeners.length+atriaKeyboard.listenerCount()+renderer.metrics().listeners,timers:0,frames,
    frameErrors:{count:frameErrorCount,last:lastFrameError?{...lastFrameError}:null},
    renderer:renderer.metrics(),keyboard:{open:atriaKeyboard.isOpen()},audio:hospitalAudio.state(),generation:world.readFrame().generation,
-   cooperative:{roomId:coopRoomId,authority:!!coopRoomId&&!replica,replica:!!replica,durable:!!durableClient,connections:social.state().connections}}),destroy});
+   cooperative:{roomId:coopRoomId,authority:!!coopRoomId&&!replica,replica:!!replica,durable:!!durableClient,
+    transport:durableClient?.transportDiagnostics()??null,connections:social.state().connections}}),destroy});
 }

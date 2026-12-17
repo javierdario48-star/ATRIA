@@ -6,13 +6,29 @@ on:
   workflow_dispatch:
 permissions: {contents: read}
 jobs:
+  production-room:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/propagation-tools" --no-save wrangler@4.173.1 esbuild@0.28.2
+      - name: Motion, speech, hibernation, replay and unchanged controller protection
+        env:
+          ATRIA_MINIFLARE_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/miniflare'
+          ATRIA_ESBUILD_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/esbuild'
+        run: node qa/v5/room-workerd-smoke.mjs
   directed:
+    needs: production-room
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       max-parallel: 2
       fail-fast: false
-      matrix: {players: [2,4], browser: [chromium]}
+      matrix: {players: [2,4], browser: [chromium,webkit]}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,12 +36,13 @@ jobs:
       - run: npm ci
       - run: npm run build:v5
       - run: npm install --prefix "$RUNNER_TEMP/propagation-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - run: '"$RUNNER_TEMP/propagation-tools/node_modules/.bin/playwright" install --with-deps webkit'
+        if: matrix.browser == 'webkit'
       - name: Both directions of actual input to remote presentation
         env:
           ATRIA_PLAYERS: '${{ matrix.players }}'
           ATRIA_BROWSER: '${{ matrix.browser }}'
-          ATRIA_PROPAGATION_LABEL: baseline
-          ATRIA_PROPAGATION_BASELINE: '1'
+          ATRIA_PROPAGATION_LABEL: candidate
           ATRIA_MINIFLARE_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/miniflare'
           ATRIA_ESBUILD_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/esbuild'
           PLAYWRIGHT_MODULE_PATH: '${{ runner.temp }}/propagation-tools/node_modules/playwright'

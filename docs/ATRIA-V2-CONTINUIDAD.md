@@ -185,3 +185,13 @@ dashboard mantiene 14 errores agregados, cinco desconexiones clasificadas y
 nueve sin atribución histórica; logs/traces del Worker estaban desactivados.
 Admisión general permanece 0; la prueba física usa las cuentas habituales,
 una sala nueva y una ventana temporal coordinada, sin migrar guardias activas.
+
+### Beta privada normal y propagación — continuación de 5cb0463
+
+La autorización posterior del usuario sustituye la restricción anterior:
+la autoridad residente está habilitada para las nuevas guardias normales de
+la beta privada; no coordinar horarios ni identificar cuentas para admitirlas.
+Se preservan accesos, guardias existentes y reversión mediante bandera `0`.
+El trabajo actual corrige exclusivamente propagación (lobby, marcha y voces),
+sin cambios gráficos o clínicos. Ver [aceptación de propagación](v5/propagation-acceptance.md).
+Las métricas WebKit anteriores siguen sin ser certificación física.

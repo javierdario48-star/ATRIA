@@ -11,6 +11,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  if(!Number.isSafeInteger(requestTimeoutMs)||requestTimeoutMs<1)throw Error('invalid social request timeout');
  const peers=new Map(),recovery=createPeerRecoveryPolicy();let cookieIdentity=false,token=null,user=null,connecting=null,room=null,roster=[],wardPlayers=[],lobbyMessages=[],friends=[],requests={incoming:[],outgoing:[]},invites=[],busy=null,busyRoster=null,busyRoom=null,busySpeech=null,nextPoll=0,nextRosterPoll=0,nextRoomPoll=0,nextSpeechPoll=0,roomSpeechCursor=0,roomSpeechRoom=null,lastContactsAt=-Infinity,disposed=false,roomEpoch=0,desiredRoomId=null;
  const backgroundRequests=new Set(),identityRequests=new Set();let identityEpoch=0;
+ let busyContacts=null,directorySequence=0,lastDirectorySequence=0;
  const receivedCommitEpochs=new Set();
  let publishedCommitEpoch=-1,persistedCommitEpoch=-1,queuedCommitEpoch=-1,commitWrite=null;
  const temporary=new Map();let storage;try{storage=storageOverride||window.localStorage;storage.getItem(SESSION_KEY);}catch{storage={getItem:k=>temporary.get(k),setItem:(k,v)=>temporary.set(k,v),removeItem:k=>temporary.delete(k)};}
@@ -33,7 +34,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   roomEpoch++;
   wardPlayers=[];
   for(const controller of backgroundRequests)controller.abort();
-  backgroundRequests.clear();busy=busyRoster=busyRoom=busySpeech=null;
+  backgroundRequests.clear();busy=busyRoster=busyRoom=busySpeech=busyContacts=null;
   nextPoll=nextRosterPoll=nextRoomPoll=nextSpeechPoll=0;lastWardPageAt=lastWardRequestAt=-Infinity;
   lastPresencePose=null;
   return roomEpoch;
@@ -114,6 +115,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  }
  async function pollPresence(now,pose,cadence=260,combined=false){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
+  const directoryVersion=combined?++directorySequence:0;
   await connect();if(!active())return;
   const guard=pose.phase==='guard',scope=guard?'guard:'+String(pose.roomId||''):'';
   if(scope!==motionScope){
@@ -130,12 +132,14 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    phase:pose.phase,roomId:pose.roomId||'',seq:++presenceSequence}},true,{background:true});
   if(!active()||!combined)return;
   try{
-   if(reply.directory){applyDirectory(reply.directory);onSocial();}
+   if(reply.directory){applyDirectory(reply.directory,directoryVersion);onSocial();}
    else await pollRoster(now);
    if(active())markTransport('roster',true);
   }catch{if(active())markTransport('roster',false);}
  }
- function applyDirectory(social){
+ function applyDirectory(social,version=++directorySequence){
+  if(version<lastDirectorySequence)return;
+  lastDirectorySequence=version;
   roster=social.players||[];wardPlayers=social.wardPlayers||[];lobbyMessages=social.messages||[];
  }
  function applyContacts(me,now){
@@ -144,13 +148,13 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   invites=me.invites.filter(x=>['coop','competitive'].includes(x.mode)&&x.roomId!==room?.id&&x.roomId!==savedRoom);
   friends=me.friends||[];requests=me.requests||{incoming:[],outgoing:[]};
  }
- async function pollRoster(now){
+ async function pollRoster(now,contacts=false){
   const epoch=roomEpoch,active=()=>!disposed&&roomEpoch===epoch;
+  const directoryVersion=++directorySequence;
   await connect();if(!active())return;
   const roomId=room?.id||savedRoom;
-  const contacts=!room&&!savedRoom&&now-lastContactsAt>=780;
   const social=await api('lobby?after=0'+(roomId?'&roomId='+encodeURIComponent(roomId):'')+(contacts?'&contacts=1':''),undefined,false,{background:true});if(!active())return;
-  applyDirectory(social);
+  applyDirectory(social,directoryVersion);onSocial();
   if(contacts){
    const me=social.contacts??await api('me',undefined,false,{background:true});if(!active())return;
    applyContacts(me,now);
@@ -263,7 +267,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    lastWardRequestAt=now;return roomSpeechCursor;
   },
   acceptWardPage(value){if(applyWardPage(value))lastWardPageAt=window.performance.now();},
-  flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech].filter(Boolean)),
+  flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech,busyContacts].filter(Boolean)),
   setProfile(value){profile={...value};},
   useAccount(value,{restore=false}={}){
    if(room)throw Error('Volvé al lobby antes de cambiar de cuenta.');
@@ -280,7 +284,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    if(!room||!user||typeof id!=='string'||!id||typeof text!=='string'||!text.trim())return false;
    const activeRoom=room.id;
    if(text.length>280)return false;
-   if(streamingRoom()?.isStreaming())return streamingRoom().postWardSpeech({id,text});
+   if(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())return streamingRoom().postWardSpeech({id,text});
    // Fast social preview, never a clinical command or bedside receipt.
    for(const p of peers.values())p.link.send({kind:'physician.preview',roomId:activeRoom,id,text});
    try{
@@ -289,7 +293,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    }catch{return false;}
   },
   publishClinicalCommit(epoch){
-   if(streamingRoom()?.isStreaming())return Promise.resolve(true);
+   if(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())return Promise.resolve(true);
    if(disposed||!room||!user||!Number.isSafeInteger(epoch)||epoch<0||epoch<=persistedCommitEpoch)return Promise.resolve(false);
    if(epoch>publishedCommitEpoch){
     publishedCommitEpoch=epoch;rememberCommit(epoch);
@@ -343,14 +347,14 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
-   if(durable&&streamingRoom()?.isStreaming()){
+   if(durable&&(streamingRoom()?.usesResidentTransport?.()||streamingRoom()?.isStreaming())){
     if(peers.size){for(const peer of peers.values())peer.link.dispose();peers.clear();recovery.reset();}
     return;
    }
    const wardFresh=durable&&!!room&&pose.roomId===room.id&&now-lastWardPageAt<8000;
    const personal=durable&&!room&&!savedRoom;
    const authoritative=wardFresh||personal;
-   const combined=durable&&!authoritative&&!!room&&pose.roomId===room.id&&!pose.moving;
+   const combined=durable?!authoritative&&!!room&&pose.roomId===room.id&&!pose.moving:lastPresencePose===null;
    const presencePose=JSON.stringify([pose.x,pose.y,pose.dir,pose.moving,pose.walkPhase,pose.level,pose.phase,pose.roomId,profile.scrubColor,profile.sex]);
    const presenceCadence=authoritative?15000:durable?(pose.moving?1000:15000):pose.moving?260:15000;
    const rosterCadence=durable?(pose.moving?1000:15000):260;
@@ -366,10 +370,14 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     const pending=pollPresence(now,pose,presenceCadence,combined).then(()=>{if(epoch===roomEpoch)markTransport('presence',true);},
      ()=>{if(epoch===roomEpoch){lastPresencePose=null;nextPoll=Math.min(nextPoll,now+260);markTransport('presence',false);}}).finally(()=>{if(busy===pending)busy=null;});busy=pending;
    }
-   if(!authoritative&&!combined&&!busyRoster&&now>=nextRosterPoll){
+   if(!authoritative&&(!durable||!combined)&&!busyRoster&&now>=nextRosterPoll){
     nextRosterPoll=now+rosterCadence;
-    const pending=pollRoster(now).then(()=>{if(epoch===roomEpoch)markTransport('roster',true);},
-     ()=>{if(epoch===roomEpoch)markTransport('roster',false);}).finally(()=>{if(busyRoster===pending)busyRoster=null;});busyRoster=pending;
+    // Contact reads consume an existing directory slot, but never hold later
+    // presence reads. No faster polling and no extra retry/timer lane.
+    const contacts=!durable&&!room&&!savedRoom&&!busyContacts&&now-lastContactsAt>=780;
+    const pending=pollRoster(now,contacts).then(()=>{if(epoch===roomEpoch)markTransport('roster',true);},
+     ()=>{if(epoch===roomEpoch)markTransport('roster',false);}).finally(()=>{if(contacts){if(busyContacts===pending)busyContacts=null;}else if(busyRoster===pending)busyRoster=null;});
+    if(contacts)busyContacts=pending;else busyRoster=pending;
    }
    if(!wardFresh&&room&&!busySpeech&&now>=nextSpeechPoll){
     nextSpeechPoll=now+(durable?2500:320);
