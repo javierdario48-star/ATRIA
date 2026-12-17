@@ -99,3 +99,12 @@ proveedor como `invalid`, que podía descartar una voz válida. El protocolo
 distingue entrada inválida de indisponibilidad, y el outbox conserva la misma
 identidad con reintento acotado al RAF existente, sin martillar el servidor.
 El workerd prueba el fallo de autorización 503 y el reenvío de esa misma voz.
+
+`20f8d8e` eliminó toda construcción RTC provisional. La muestra Chromium de
+cuatro perdió seis voces del último médico hacia el primer invitado: éste
+conservaba el roster de la invitación, anterior a las aceptaciones siguientes.
+La UI descartaba a un miembro autorizado al aplicar su control de pertenencia.
+El propietario social ahora reconcilia ese roster con los miembros del estado
+nativo autenticado antes de presentar posiciones o voces; no retira el control
+de pertenencia ni restaura consultas HTTP. Estados idénticos no escriben ni
+notifican de nuevo. El fallo original queda conservado en la evidencia de CI.

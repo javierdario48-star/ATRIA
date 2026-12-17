@@ -269,6 +269,22 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    lastWardRequestAt=now;return roomSpeechCursor;
   },
   acceptWardPage(value){if(applyWardPage(value))lastWardPageAt=window.performance.now();},
+  // Authenticated native state owns the active guard roster. An invitation
+  // captured by an early guest can precede the last accepted colleagues;
+  // residents must not need the retired HTTP/RTC reader to discover them.
+  acceptGuardRoster({roomId,members,doctors}){
+   if(disposed||!room||room.id!==roomId||!user||!Array.isArray(members)||
+    members.length<1||members.length>4||new Set(members).size!==members.length||
+    members.some(id=>typeof id!=='string'||!id||id.length>160)||
+    !members.includes(user.id)||!members.includes(room.hostUserId)||!Array.isArray(doctors))return false;
+   const next=members.map(userId=>{
+    const previous=room.members.find(m=>m.userId===userId),doctor=doctors.find(d=>d.id===userId);
+    return {...previous,userId,name:doctor?.name||previous?.name||'Médico'};
+   });
+   if(room.allAccepted&&room.pending?.length===0&&next.length===room.members.length&&
+    next.every((m,i)=>m.userId===room.members[i].userId&&m.name===room.members[i].name))return false;
+   setRoom({...room,members:next,pending:[],allAccepted:true});return true;
+  },
   flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech,busyContacts].filter(Boolean)),
   setProfile(value){profile={...value};},
   useAccount(value,{restore=false}={}){

@@ -76,6 +76,26 @@ test('authority admission reads membership without constructing a provisional RT
  try{a.maintain(1000,{x:40,y:40,phase:'lobby'});await a.flush();assert.equal(a.state().room.members.length,2);assert.equal(a.state().connections.length,0);}
  finally{a.dispose();}
 });
+test('authenticated guard membership replaces an early invitation roster without polling or creating peers',async()=>{
+ const f=fixture(),changes=[],a=f.make({onRoom:r=>changes.push(r),peerTransportAllowed:()=>false});await a.connect();
+ const colleagues=[];
+ for(const name of ['Bruno','Celia','Diego'])colleagues.push((await f.backend.route({method:'POST',path:'register',body:{clientKey:crypto.randomUUID(),name}})).body.user);
+ const room=await a.invite(colleagues.map(x=>x.id)),members=[a.state().user.id,...colleagues.map(x=>x.id)];
+ const doctors=members.map((id,i)=>({id,name:['Ana','Bruno','Celia','Diego'][i]}));
+ const before=f.requests.length,notifications=changes.length;
+ try{
+  assert(!a.isMember(colleagues.at(-1).id),'the invitation predates accepted guests');
+  assert.equal(a.acceptGuardRoster({roomId:'another-room',members,doctors}),false);
+  assert.equal(a.acceptGuardRoster({roomId:room.id,members:members.slice(1),doctors}),false);
+  assert.equal(a.acceptGuardRoster({roomId:room.id,members:[...members,members[0]],doctors}),false);
+  assert.equal(a.acceptGuardRoster({roomId:room.id,members,doctors}),true);
+  assert(a.isMember(colleagues.at(-1).id));assert.equal(a.state().room.members.at(-1).name,'Diego');
+  assert.equal(a.state().room.members[0].peerId,room.members[0].peerId,'legacy metadata remains attached to its actor');
+  assert.equal(changes.length,notifications+1);
+  assert.equal(a.acceptGuardRoster({roomId:room.id,members,doctors}),false,'unchanged snapshots cause no storage/callback work');
+  assert.equal(changes.length,notifications+1);assert.deepEqual(f.requests.slice(before),[]);assert.equal(a.state().connections.length,0);
+ }finally{a.dispose();}
+});
 test('reloaded social identity renews authenticated presence without replaying a stale motion sequence',async()=>{
  const f=fixture(),a=f.make();await a.connect();for(let i=1;i<=8;i++){a.maintain(i*2000,{x:i,y:40});await a.flush();}
  const first=(await f.backend.roster())[0];const b=f.make();await b.connect();b.maintain(20000,{x:50,y:40});await b.flush();

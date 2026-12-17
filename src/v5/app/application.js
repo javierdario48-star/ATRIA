@@ -449,6 +449,7 @@ export async function createApplication({document,window,content,signal,offline=
     connectionNotice.succeeded();
     if(durableClient!==client||coopRoomId!==room.id||destroyed)return;
     if(value.account)account.accept(value.account);
+    social.acceptGuardRoster({roomId:room.id,members:value.clinical.room.members,doctors:value.spatial.doctors});
     world.reconcilePatients(value.clinical.shift?.patients||[]);
     world.applySharedSpatial(value.spatial,window.performance.now(),client.lastAcknowledgedMotion(social.state().user?.id));
     const patientUid=value.clinical.patient.uid;
@@ -522,6 +523,8 @@ export async function createApplication({document,window,content,signal,offline=
   if(!current?.patient?.uid||!playableIds.has(current.patient.caseId))
    throw Error('Invalid persistent clinical session');
   coopRoomId=room.id;cooperativeFlow.bind(room.id);announcedClosure=null;announcedDeathUid=null;
+  social.acceptGuardRoster({roomId:room.id,members:current.room.members,doctors:spatial?.doctors});
+  const socialRoom=social.state().room;if(socialRoom?.id===room.id)room=socialRoom;
   lastReceivedPatientCount=current.shift?.patients.length||1;lastSelectedPatientUid=current.patient.uid;shiftEndedAnnounced=false;
   world=createWorld(content,{...profile,id:social.state().user?.id||profile.id});
   world.enterGuard({mode:current.shift?.mode||current.competition?.mode||'coop',
