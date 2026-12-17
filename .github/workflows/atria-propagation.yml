@@ -1,0 +1,36 @@
+name: ATRIA directed propagation acceptance
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-propagation.yml','qa/v5/propagation-browser.mjs','src/v5/social/cooperative-link.js','src/v5/social/durable-cooperative-replica.js','src/v5/social/room-socket-transport.js','cloudflare/guard-room.js','src/v5/server/guard-publication.js','src/v5/server/guard-speech.js']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  directed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      max-parallel: 2
+      fail-fast: false
+      matrix: {players: [2,4], browser: [chromium]}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm ci
+      - run: npm run build:v5
+      - run: npm install --prefix "$RUNNER_TEMP/propagation-tools" --no-save playwright@1.58.2 wrangler@4.173.1 esbuild@0.28.2
+      - name: Both directions of actual input to remote presentation
+        env:
+          ATRIA_PLAYERS: '${{ matrix.players }}'
+          ATRIA_BROWSER: '${{ matrix.browser }}'
+          ATRIA_PROPAGATION_LABEL: baseline
+          ATRIA_PROPAGATION_BASELINE: '1'
+          ATRIA_MINIFLARE_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/miniflare'
+          ATRIA_ESBUILD_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/esbuild'
+          PLAYWRIGHT_MODULE_PATH: '${{ runner.temp }}/propagation-tools/node_modules/playwright'
+          CHROMIUM_EXECUTABLE_PATH: /usr/bin/google-chrome
+        run: node qa/v5/propagation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: 'propagation-${{ matrix.players }}-${{ matrix.browser }}',path: qa/propagation-results/,retention-days: 30}
