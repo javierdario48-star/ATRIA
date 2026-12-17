@@ -72,8 +72,33 @@ la repetición de guardias clínicas completas sólo mientras el diff de producc
 esté en la lista cerrada de `final-acceptance-scope.mjs`; otro cambio vuelve a
 las puertas completas. No se cambia motor, contenido, estilos ni mecánicas.
 
-Estado del candidato: pruebas de propietarios y workerd locales aprobadas;
-latencias y aceptación de navegadores del SHA corregido pendientes de CI.
+Aceptación de ejecución: `a3f68f4add6e6acf903890be75750b1283bae283`, run
+`49960648499`, cinco trabajos aprobados (workerd y las cuatro combinaciones).
+Propietarios: `49960648653`, 139/139, sin fallos ni omisiones. La consolidación
+posterior sólo incorpora evidencia y compara bytes de producción idénticos;
+el HTML se vuelve a empaquetar con su SHA final.
+
+| Clientes | Mensajes p50 / p95 / p99, ms | Movimiento p50 / p95 / p99, ms | Pérdidas |
+| --- | --- | --- | --- |
+| 2 Chromium | 13,1 / 36,8 / 36,8 | 20,4 / 72,1 / 72,1 | 0 |
+| 4 Chromium | 37,6 / 82,4 / 100,5 | 23,5 / 40,8 / 47,0 | 0 |
+| 2 WebKit | 95 / 213 / 213 | 58 / 259 / 259 | 0 |
+| 4 WebKit | 203 / 549 / 646 | 150 / 385 / 480 | 0 |
+
+Cada matriz comprende todos los sentidos, seis repeticiones: 168 entregas de
+voz y 168 representaciones de movimiento en total. Cada cliente confirmó
+`room-websocket` abierto, cero constructores RTC desde la admisión y cero sync
+clínicos HTTP al jugar. El primer desplazamiento basal p95, observado con el
+mismo criterio, fue 1.046,1 ms en Chromium de cuatro y 1.543 ms en WebKit de
+cuatro. No confundir esa medición con el antiguo observador sólo de marcha.
+
+La aparición bidireccional en lobby Chromium tardó 186–407 ms en cuatro; en
+WebKit de cuatro llegó hasta 5.763 ms. Diez recorridos cortos de WebKit ya habían
+terminado al representarse su primer cuadro; no se oculta este límite visual ni
+se certifican dispositivos físicos. No se atribuyen estas demoras a Internet:
+Auth/PostgREST son fixtures aislados y no hay red lenta inducida. La prueba causal
+de contactos bloqueados verifica por separado que ya no retienen el roster.
+Ver `qa/evidence/propagation-a3f68f4.json` para mediciones, artefactos y límites.
 
 La primera revisión `139de60`, run `49955021233`, pasó Chromium de 2/4 y
 WebKit de 2. WebKit de 4 entregó todas las voces, pero el observador basado

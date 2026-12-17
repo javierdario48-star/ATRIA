@@ -195,3 +195,13 @@ Se preservan accesos, guardias existentes y reversión mediante bandera `0`.
 El trabajo actual corrige exclusivamente propagación (lobby, marcha y voces),
 sin cambios gráficos o clínicos. Ver [aceptación de propagación](v5/propagation-acceptance.md).
 Las métricas WebKit anteriores siguen sin ser certificación física.
+
+Propagación aprobada en `a3f68f4add6e6acf903890be75750b1283bae283`:
+`49960648499` (workerd + 2/4 Chromium/WebKit) y `49960648653` (139/139
+propietarios). Cero entregas perdidas en 168 voces y 168 movimientos; todos los
+residentes usan un solo WebSocket, sin RTC provisional ni sync clínico HTTP.
+La consolidación de evidencia conserva producción idéntica a ese SHA y genera
+el HTML con el SHA final. No repetir guardias clínicas aprobadas ni retirar
+protecciones; admisión normal `1` autorizada, reversible a `0` para salas nuevas.
+WebKit mantiene demoras de presentación en CI; ver límites y datos crudos en
+`qa/evidence/propagation-a3f68f4.json` y `v5/propagation-acceptance.md`.

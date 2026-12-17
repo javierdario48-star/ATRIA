@@ -1,0 +1,36 @@
+name: ATRIA propagation source continuity
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-propagation-release.yml','qa/evidence/propagation-a3f68f4.json','docs/v5/propagation-acceptance.md']
+permissions: {contents: read, actions: read}
+jobs:
+  exact-source:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 30}
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - name: Reuse approved propagation only for identical production bytes
+        run: |
+          git diff --exit-code a3f68f4add6e6acf903890be75750b1283bae283 HEAD -- src api cloudflare supabase scripts package.json package-lock.json wrangler.jsonc vercel.json build.js
+          git diff --exit-code 5cb046300a5e9b212e636ae39b1f75c955aee01d HEAD -- src/v5/clinical src/v5/content src/v5/render src/v5/engine/navigation.js src/v5/web/game.css
+      - name: Require the approved exact-source owner and directed browser runs
+        env:
+          GH_TOKEN: '${{ github.token }}'
+        run: |
+          node --input-type=module <<'NODE'
+          import assert from 'node:assert/strict';
+          for(const [id,sha] of [[49960648499,'a3f68f4add6e6acf903890be75750b1283bae283'],[49960648653,'a3f68f4add6e6acf903890be75750b1283bae283'],[49956871810,'37b84808bfdef9266f432aa210ff4006b9da191b']]){
+            const r=await fetch('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/actions/runs/'+id,{headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'}});
+            assert.equal(r.status,200);const v=await r.json();
+            assert.equal(v.head_sha,sha);assert.equal(v.conclusion,'success');
+            console.log('Accepted exact-source evidence: '+id);
+          }
+          NODE
+      - name: Package the single HTML with this final SHA
+        run: ATRIA_SOURCE_SHA="$(git rev-parse HEAD)" node scripts/build-offline.mjs
+      - uses: actions/upload-artifact@v4
+        with: {name: ATRIA-single-html-propagation, path: dist-offline/ATRIA-5-OFFLINE.html, retention-days: 30}

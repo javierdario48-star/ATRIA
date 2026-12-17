@@ -1,0 +1,4644 @@
+{
+  "schema": "atria.propagation-acceptance.v1",
+  "acceptedRuntimeSha": "a3f68f4add6e6acf903890be75750b1283bae283",
+  "productionBaselineSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d",
+  "integrationBranch": "atria-5.0-r10u-online-integration",
+  "authority": "existing resident guard DO, SQLite, one JSON WebSocket",
+  "normalPrivateBetaAdmission": 1,
+  "rollback": "ATRIA_RESIDENT_GUARDS_ENABLED=0 stops new admissions; existing authority retained",
+  "methodology": {
+    "metric": "actual submit/keydown to receiving DOM/first remote pose or walking frame; not server acknowledgement",
+    "directedPairs": "each player to every other, six repeats; 12 samples with two / 72 with four for each action",
+    "browserProfiles": "desktop plus last client Pixel 5 emulation (Chromium) or iPhone 13 emulation (WebKit)",
+    "physicalDevices": false,
+    "networkThrottle": false,
+    "authAndPostgres": "isolated fixture; production Worker/DO/SQLite/WebSockets and public UI",
+    "clock": "performance.timeOrigin + performance.now per browser context",
+    "shortRoutes": "first pose change counts; already stopped at first representation is preserved separately"
+  },
+  "gates": {
+    "owners": {
+      "runId": 49960648653,
+      "jobId": 153994787634,
+      "passed": 139,
+      "failed": 0,
+      "skipped": 0
+    },
+    "directed": {
+      "runId": 49960648499,
+      "result": "success",
+      "jobs": {
+        "productionRoom": 153994786596,
+        "2Chromium": 153995015481,
+        "4Chromium": 153995015743,
+        "2Webkit": 153995015376,
+        "4Webkit": 153995015394
+      }
+    },
+    "baselineFirstPose": {
+      "runId": 49956871810,
+      "harnessSha": "37b84808bfdef9266f432aa210ff4006b9da191b",
+      "productionSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d"
+    },
+    "baselineOriginalVoices": {
+      "runId": 49952633832,
+      "harnessSha": "5c423b8eced699cfcc92ab677204b48c7febe5be",
+      "productionSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d"
+    }
+  },
+  "artifacts": {
+    "2Chromium": {
+      "id": 17074051111,
+      "digest": "sha256:7e6c62bae5a48846c82634260b40d0051b7639d766df46d1415589d81cf52b71"
+    },
+    "4Chromium": {
+      "id": 17074023172,
+      "digest": "sha256:2aea943a71a11d1a50227a154fee83f7ac1fb625131c9836573e787bec7a4e4d"
+    },
+    "2Webkit": {
+      "id": 17073152724,
+      "digest": "sha256:24594b7a3e4a7d32bdbe37489ad03558d4c838b68c65ee795f16ba41cacb9a48"
+    },
+    "4Webkit": {
+      "id": 17072319894,
+      "digest": "sha256:fcf73cec5eee134adc04902a6cfb2e7938f3d5b56583db032fbb8477b7897db3"
+    }
+  },
+  "candidate": [
+    {
+      "recordedSourceSha": "a3f68f4add6e6acf903890be75750b1283bae283",
+      "players": 2,
+      "browser": "chromium",
+      "rawJsonSha256": "30db015e824c50bcab906180575fa7434ba75b0ba6755019ecf875bc1ee3923b",
+      "summary": {
+        "messages": {
+          "p50": 13.10009765625,
+          "p95": 36.7998046875,
+          "p99": 36.7998046875
+        },
+        "movement": {
+          "p50": 20.400146484375,
+          "p95": 72.099853515625,
+          "p99": 72.099853515625
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 0,
+        "motionOnly": false
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 204.00169099999948
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 13.10009765625
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 18.2998046875
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 12.7001953125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 17.099853515625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 13
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 22.199951171875
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 9.60009765625
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 35.39990234375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 11.60009765625
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 12.39990234375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 20.600341796875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 36.7998046875
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 20.000244140625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 22.2998046875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 19.10009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 20.7998046875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 20.400146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 20.19970703125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 18.300048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 21.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 19.10009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 20.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 22.7001953125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 72.099853515625,
+          "animatedAtFirstRepresentation": true
+        }
+      ],
+      "residentClientModes": [
+        "room-websocket",
+        "room-websocket"
+      ],
+      "rtcConstructions": [
+        0,
+        0
+      ],
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    },
+    {
+      "recordedSourceSha": "a3f68f4add6e6acf903890be75750b1283bae283",
+      "players": 2,
+      "browser": "webkit",
+      "rawJsonSha256": "e730c10f6b677b2e6cd3ee1eeda301470b5ca5ebce1316346e2f2e9ae5b88baa",
+      "summary": {
+        "messages": {
+          "p50": 95,
+          "p95": 213,
+          "p99": 213
+        },
+        "movement": {
+          "p50": 58,
+          "p95": 259,
+          "p99": 259
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 1,
+        "motionOnly": false
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 2195.3745279999985
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 95
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 103
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 133
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 34
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 199
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 78
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 201
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 91
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 213
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 90
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 24
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 107
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 259,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 58,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 166,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 42,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 15,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 58,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 124,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 55,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 179,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 39,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 206,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 60,
+          "animatedAtFirstRepresentation": true
+        }
+      ],
+      "residentClientModes": [
+        "room-websocket",
+        "room-websocket"
+      ],
+      "rtcConstructions": [
+        0,
+        0
+      ],
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    },
+    {
+      "recordedSourceSha": "a3f68f4add6e6acf903890be75750b1283bae283",
+      "players": 4,
+      "browser": "chromium",
+      "rawJsonSha256": "43b9f432ca73d667ad888d5ea9ab169f7b81dc5a050da5deec3b5e614c4eeaac",
+      "summary": {
+        "messages": {
+          "p50": 37.60009765625,
+          "p95": 82.400146484375,
+          "p99": 100.499755859375
+        },
+        "movement": {
+          "p50": 23.5,
+          "p95": 40.7998046875,
+          "p99": 47
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 0,
+        "motionOnly": false
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 342.4841110000016
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "visibleBothDirectionsMs": 186.2204789999996
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "visibleBothDirectionsMs": 407.2431250000009
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "visibleBothDirectionsMs": 250.91184300000168
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "visibleBothDirectionsMs": 286.8688710000024
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "visibleBothDirectionsMs": 289.3409920000013
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 44.599853515625
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-0",
+          "ms": 34.5
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-0",
+          "ms": 34.7998046875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 92.89990234375
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-0",
+          "ms": 78.800048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-0",
+          "ms": 100.499755859375
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-0",
+          "ms": 19.699951171875
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-0",
+          "ms": 38.699951171875
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-0",
+          "ms": 23.199951171875
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-0",
+          "ms": 37.60009765625
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-0",
+          "ms": 22.900146484375
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-0",
+          "ms": 53.300048828125
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 32.300048828125
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-1",
+          "ms": 25
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-1",
+          "ms": 20.300048828125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 24.199951171875
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-1",
+          "ms": 39
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-1",
+          "ms": 64.099853515625
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-1",
+          "ms": 36.60009765625
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-1",
+          "ms": 27.400146484375
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-1",
+          "ms": 42.60009765625
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-1",
+          "ms": 32.800048828125
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-1",
+          "ms": 32.800048828125
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-1",
+          "ms": 50.5
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 28.599853515625
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-2",
+          "ms": 18.39990234375
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-2",
+          "ms": 35.599853515625
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 32.400146484375
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-2",
+          "ms": 48.2001953125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-2",
+          "ms": 43.60009765625
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-2",
+          "ms": 54.699951171875
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-2",
+          "ms": 46.60009765625
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-2",
+          "ms": 28.300048828125
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-2",
+          "ms": 35.7001953125
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-2",
+          "ms": 54.900146484375
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-2",
+          "ms": 49.10009765625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 24.60009765625
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-3",
+          "ms": 59.2001953125
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-3",
+          "ms": 42.800048828125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 58.2001953125
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-3",
+          "ms": 82.400146484375
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-3",
+          "ms": 39.400146484375
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-3",
+          "ms": 59.89990234375
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-3",
+          "ms": 54.89990234375
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-3",
+          "ms": 93.199951171875
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-3",
+          "ms": 41
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-3",
+          "ms": 36.5
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-3",
+          "ms": 61.10009765625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 43.400146484375
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-4",
+          "ms": 30.300048828125
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-4",
+          "ms": 65.300048828125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 57.10009765625
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-4",
+          "ms": 38.800048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-4",
+          "ms": 63.300048828125
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-4",
+          "ms": 42.39990234375
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-4",
+          "ms": 34.10009765625
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-4",
+          "ms": 15
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-4",
+          "ms": 38.400146484375
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-4",
+          "ms": 29.7001953125
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-4",
+          "ms": 24.7001953125
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 51.300048828125
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-5",
+          "ms": 35.400146484375
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-5",
+          "ms": 28.5
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 56.5
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-5",
+          "ms": 34.800048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-5",
+          "ms": 28.699951171875
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-5",
+          "ms": 29.599853515625
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-5",
+          "ms": 26.7998046875
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-5",
+          "ms": 11.39990234375
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-5",
+          "ms": 37.800048828125
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-5",
+          "ms": 30.5
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-5",
+          "ms": 23.60009765625
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 30.699951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 22.900146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 18.39990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 12.599853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 12.39990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 12.7998046875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 24.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 37.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 25.599853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 31.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 25,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 17.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 25.10009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 21.199951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 35.599853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 27.199951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 17,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 32.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 20,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 15.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 26.099853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 31.10009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 25.199951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 17.900146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 30.099853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 23.60009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 17,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 20.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 29.699951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 25.2998046875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 30.900146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 47,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 13.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 30.099853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 24.300048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 17.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 33.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 23.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 23.599853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 40.7998046875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 40.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 40.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 15.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 16,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 12.39990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 34.400146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 27.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 21.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 12.300048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 14.000244140625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 11.400146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 19.199951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 25.599853515625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 20.699951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 20.400146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 12.60009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 26,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 23,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 16.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 11.400146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 27.900146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 19.900146484375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 18.60009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 29.800048828125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 15,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 28.699951171875,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 9.5,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 25.10009765625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 14.89990234375,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 33.000244140625,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 27.7001953125,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 21.10009765625,
+          "animatedAtFirstRepresentation": true
+        }
+      ],
+      "residentClientModes": [
+        "room-websocket",
+        "room-websocket",
+        "room-websocket",
+        "room-websocket"
+      ],
+      "rtcConstructions": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    },
+    {
+      "recordedSourceSha": "a3f68f4add6e6acf903890be75750b1283bae283",
+      "players": 4,
+      "browser": "webkit",
+      "rawJsonSha256": "be589ec423fa23d1cd182019f4aca9e8019d5c6f935220cffeb298e53e887a0d",
+      "summary": {
+        "messages": {
+          "p50": 203,
+          "p95": 549,
+          "p99": 646
+        },
+        "movement": {
+          "p50": 150,
+          "p95": 385,
+          "p99": 480
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 10,
+        "motionOnly": false
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 679.307202
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "visibleBothDirectionsMs": 938.3107479999999
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "visibleBothDirectionsMs": 964.0030820000029
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "visibleBothDirectionsMs": 5632.091497000001
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "visibleBothDirectionsMs": 5738.414402000002
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "visibleBothDirectionsMs": 5763.073955
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 208
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-0",
+          "ms": 269
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-0",
+          "ms": 492
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 330
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-0",
+          "ms": 331
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-0",
+          "ms": 646
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-0",
+          "ms": 244
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-0",
+          "ms": 146
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-0",
+          "ms": 121
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-0",
+          "ms": 84
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-0",
+          "ms": 92
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-0",
+          "ms": 76
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 114
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-1",
+          "ms": 197
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-1",
+          "ms": 109
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 191
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-1",
+          "ms": 385
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-1",
+          "ms": 246
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-1",
+          "ms": 131
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-1",
+          "ms": 138
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-1",
+          "ms": 581
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-1",
+          "ms": 181
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-1",
+          "ms": 187
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-1",
+          "ms": 160
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 282
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-2",
+          "ms": 87
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-2",
+          "ms": 554
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 186
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-2",
+          "ms": 245
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-2",
+          "ms": 441
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-2",
+          "ms": 207
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-2",
+          "ms": 199
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-2",
+          "ms": 97
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-2",
+          "ms": 269
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-2",
+          "ms": 143
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-2",
+          "ms": 270
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 127
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-3",
+          "ms": 343
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-3",
+          "ms": 50
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 359
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-3",
+          "ms": 225
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-3",
+          "ms": 289
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-3",
+          "ms": 184
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-3",
+          "ms": 177
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-3",
+          "ms": 103
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-3",
+          "ms": 130
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-3",
+          "ms": 203
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-3",
+          "ms": 120
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 113
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-4",
+          "ms": 342
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-4",
+          "ms": 195
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 342
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-4",
+          "ms": 336
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-4",
+          "ms": 549
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-4",
+          "ms": 287
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-4",
+          "ms": 187
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-4",
+          "ms": 446
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-4",
+          "ms": 205
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-4",
+          "ms": 234
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-4",
+          "ms": 269
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 190
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-5",
+          "ms": 200
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-5",
+          "ms": 161
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 284
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-5",
+          "ms": 120
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-5",
+          "ms": 483
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-5",
+          "ms": 274
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-5",
+          "ms": 287
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-5",
+          "ms": 362
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-5",
+          "ms": 67
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-5",
+          "ms": 162
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-5",
+          "ms": 207
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 314,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 133,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 378,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 131,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 347,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 480,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 324,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 112,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 134,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 306,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 350,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 264,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 93,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 331,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 376,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 56,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 286,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 296,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 119,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 110,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 344,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 115,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 128,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 113,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 126,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 103,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 234,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 49,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 172,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 105,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 144,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 236,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 385,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 169,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 412,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 356,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 123,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 139,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 336,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 101,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 138,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 258,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 105,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 391,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 87,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 92,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 107,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 348,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 261,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 268,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 177,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 127,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 355,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 150,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 160,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 288,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 179,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 135,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 71,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 80,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 73,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 129,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 128,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 301,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 234,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 130,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 300,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 145,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 145,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 183,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 169,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 56,
+          "animatedAtFirstRepresentation": true
+        }
+      ],
+      "residentClientModes": [
+        "room-websocket",
+        "room-websocket",
+        "room-websocket",
+        "room-websocket"
+      ],
+      "rtcConstructions": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    }
+  ],
+  "baselineFirstPose": [
+    {
+      "recordedSourceSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d",
+      "players": 2,
+      "browser": "chromium",
+      "rawJsonSha256": "220a3edcfbd71c697df5b1e0d3775f0c2876e5ff192efdeace322b4ce88b07d9",
+      "summary": {
+        "messages": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "movement": {
+          "p50": 985.5,
+          "p95": 1018.89990234375,
+          "p99": 1018.89990234375
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 12,
+        "motionOnly": true
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 153.91809000000012
+        }
+      ],
+      "messageSamples": [],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 557.400146484375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 991.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 975,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1001.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 984.300048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1006.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 984.800048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1018.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 975.10009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1004.800048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 990.7001953125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 985.5,
+          "animatedAtFirstRepresentation": false
+        }
+      ],
+      "residentClientModes": [
+        null,
+        null
+      ],
+      "rtcConstructions": null,
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    },
+    {
+      "recordedSourceSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d",
+      "players": 4,
+      "browser": "chromium",
+      "rawJsonSha256": "c1e3098fe8d961eb7ffa8c0a3816e91be0053787a72ae948eb5eed48d557dbe7",
+      "summary": {
+        "messages": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "movement": {
+          "p50": 927.89990234375,
+          "p95": 1046.099853515625,
+          "p99": 1064.199951171875
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 72,
+        "motionOnly": true
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 355.4241370000018
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "visibleBothDirectionsMs": 552.6611960000009
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "visibleBothDirectionsMs": 561.6101430000017
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "visibleBothDirectionsMs": 259.23073099999965
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "visibleBothDirectionsMs": 303.52817199999845
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "visibleBothDirectionsMs": 324.94660600000134
+        }
+      ],
+      "messageSamples": [],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 734.400146484375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 757.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 757.7998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 940.300048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 973.800048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 924.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 889.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 911.60009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 905.5,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 801.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 792.2001953125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 810.10009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 931.400146484375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 948.5,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 959.099853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 927.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 935.5,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 906.2998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 755.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 773.099853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 742.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 928.800048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 947.100341796875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 957.30029296875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 939.10009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 952.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 989.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 922.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 951.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 912,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 945.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 919.60009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 913.300048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 942,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 910.800048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 950.5,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 976.7001953125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 972.10009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 972.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 916.2998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 896.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 902.7998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 961.7998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 953.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 948.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 907.2001953125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 898.30029296875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 939.000244140625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 969.000244140625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 928.500244140625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 961.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 906.19970703125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 938.39990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 899.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 901.499755859375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 893.60009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 888.999755859375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 1031.699951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 1064.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 1056.300048828125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 820.10009765625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 787.400146484375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 797.5,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 950.599853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 931.999755859375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 939.7998046875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 828.89990234375,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 820.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 839.19970703125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 1046.099853515625,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 1039.199951171875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 1046.60009765625,
+          "animatedAtFirstRepresentation": false
+        }
+      ],
+      "residentClientModes": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "rtcConstructions": null,
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    },
+    {
+      "recordedSourceSha": "5cb046300a5e9b212e636ae39b1f75c955aee01d",
+      "players": 4,
+      "browser": "webkit",
+      "rawJsonSha256": "66c3347e262ff84128c97af689e78ddbddfdf6c8435068f3cbdec7ebe276bb16",
+      "summary": {
+        "messages": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "movement": {
+          "p50": 960,
+          "p95": 1543,
+          "p99": 1694
+        },
+        "missingMessages": 0,
+        "missingMovement": 0,
+        "firstRepresentationAlreadyStopped": 68,
+        "motionOnly": true
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 802.0410940000002
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "visibleBothDirectionsMs": 826.4925739999999
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "visibleBothDirectionsMs": 927.0719640000025
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "visibleBothDirectionsMs": 6326.523632000004
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "visibleBothDirectionsMs": 6501.214663999999
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "visibleBothDirectionsMs": 6622.312944000005
+        }
+      ],
+      "messageSamples": [],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 1271,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 1382,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 1492,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1128,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 1129,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 1362,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 522,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 518,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 295,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 557,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 899,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 564,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 1362,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 1183,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 1543,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1272,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 1348,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 1542,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 736,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 672,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 1125,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 1194,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 1395,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 1136,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 1168,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 1104,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 1122,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1361,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 1316,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 1271,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 503,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 505,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 875,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 1678,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 1689,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 1694,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 482,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 517,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 1119,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 1281,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 1328,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 1451,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 1262,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 1304,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 1336,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 520,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 498,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 200,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 960,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 931,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 952,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 960,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 851,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 946,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 492,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 452,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 385,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 1234,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 1261,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 1179,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "ms": 535,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "ms": 385,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "ms": 633,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "ms": 489,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "ms": 476,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "ms": 295,
+          "animatedAtFirstRepresentation": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "ms": 596,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "ms": 477,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "ms": 745,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 644,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 378,
+          "animatedAtFirstRepresentation": false
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 520,
+          "animatedAtFirstRepresentation": false
+        }
+      ],
+      "residentClientModes": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "rtcConstructions": null,
+      "clinicalHttpSyncsDuringStreaming": 0,
+      "passed": true
+    }
+  ],
+  "baselineOriginalVoices": [
+    {
+      "recordedSourceSha": "5c423b8eced699cfcc92ab677204b48c7febe5be",
+      "players": 2,
+      "browser": "chromium",
+      "rawJsonSha256": "921c9cc10dda4ce75f5e3e00d00f62e20a3458aeb511df73f9f5bfd421463411",
+      "summary": {
+        "messages": {
+          "p50": 18.60009765625,
+          "p95": 50.2998046875,
+          "p99": 50.2998046875
+        },
+        "movement": {
+          "p50": null,
+          "p95": null,
+          "p99": null
+        },
+        "missingMessages": 0,
+        "missingMovement": 12
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 183.12267299999985
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 28.699951171875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 27.900146484375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 19.300048828125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 28.39990234375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 17.89990234375
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 18.7001953125
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 17.699951171875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 18.60009765625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 18.599853515625
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 11.60009765625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 50.2998046875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 17.500244140625
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        }
+      ],
+      "residentClientModes": [
+        null,
+        null
+      ],
+      "rtcConstructions": null,
+      "clinicalHttpSyncsDuringStreaming": null,
+      "passed": false
+    },
+    {
+      "recordedSourceSha": "5c423b8eced699cfcc92ab677204b48c7febe5be",
+      "players": 4,
+      "browser": "chromium",
+      "rawJsonSha256": "e2cbef3635e7f5c4d847306b2f01439ff7edca2966cb84fb6320c67e256e795d",
+      "summary": {
+        "messages": {
+          "p50": 38.89990234375,
+          "p95": 361.60009765625,
+          "p99": 418.300048828125
+        },
+        "movement": {
+          "p50": 191.099853515625,
+          "p95": 192.89990234375,
+          "p99": 192.89990234375
+        },
+        "missingMessages": 0,
+        "missingMovement": 69
+      },
+      "lobby": [
+        {
+          "from": 1,
+          "to": 0,
+          "visibleBothDirectionsMs": 173.59951300000102
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "visibleBothDirectionsMs": 314.55307399999947
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "visibleBothDirectionsMs": 318.59973999999784
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "visibleBothDirectionsMs": 395.41023100000166
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "visibleBothDirectionsMs": 403.42481000000043
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "visibleBothDirectionsMs": 405.11047999999937
+        }
+      ],
+      "messageSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-0",
+          "ms": 39.60009765625
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-0",
+          "ms": 25.39990234375
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-0",
+          "ms": 53.300048828125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-0",
+          "ms": 43.2998046875
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-0",
+          "ms": 37.300048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-0",
+          "ms": 39.7998046875
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-0",
+          "ms": 44.099853515625
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-0",
+          "ms": 54.300048828125
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-0",
+          "ms": 39.599853515625
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-0",
+          "ms": 31.199951171875
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-0",
+          "ms": 34.5
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-0",
+          "ms": 35.300048828125
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-1",
+          "ms": 32.199951171875
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-1",
+          "ms": 35.599853515625
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-1",
+          "ms": 22.89990234375
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-1",
+          "ms": 29
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-1",
+          "ms": 43.800048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-1",
+          "ms": 29.5
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-1",
+          "ms": 54.099853515625
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-1",
+          "ms": 43.39990234375
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-1",
+          "ms": 49.2998046875
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-1",
+          "ms": 38.89990234375
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-1",
+          "ms": 41.699951171875
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-1",
+          "ms": 25.599853515625
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-2",
+          "ms": 30.39990234375
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-2",
+          "ms": 39.699951171875
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-2",
+          "ms": 21.5
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-2",
+          "ms": 29.099853515625
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-2",
+          "ms": 43.10009765625
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-2",
+          "ms": 49.599853515625
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-2",
+          "ms": 27.300048828125
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-2",
+          "ms": 29.400146484375
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-2",
+          "ms": 19.89990234375
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-2",
+          "ms": 103.800048828125
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-2",
+          "ms": 94.300048828125
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-2",
+          "ms": 116.900146484375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-3",
+          "ms": 412.199951171875
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-3",
+          "ms": 418.300048828125
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-3",
+          "ms": 405.199951171875
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-3",
+          "ms": 361.5
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-3",
+          "ms": 360.60009765625
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-3",
+          "ms": 361.60009765625
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-3",
+          "ms": 36.699951171875
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-3",
+          "ms": 42.60009765625
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-3",
+          "ms": 29.39990234375
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-3",
+          "ms": 23.39990234375
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-3",
+          "ms": 20.900146484375
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-3",
+          "ms": 20.699951171875
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-4",
+          "ms": 52.800048828125
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-4",
+          "ms": 44.5
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-4",
+          "ms": 30
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-4",
+          "ms": 51.39990234375
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-4",
+          "ms": 40.499755859375
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-4",
+          "ms": 47.19970703125
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-4",
+          "ms": 21.39990234375
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-4",
+          "ms": 32.5
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-4",
+          "ms": 21.39990234375
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-4",
+          "ms": 29.800048828125
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-4",
+          "ms": 37.30029296875
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-4",
+          "ms": 45.400146484375
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "text": "prop-0-5",
+          "ms": 23.10009765625
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "text": "prop-0-5",
+          "ms": 30.500244140625
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "text": "prop-0-5",
+          "ms": 34.7001953125
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "text": "prop-1-5",
+          "ms": 54.800048828125
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "text": "prop-1-5",
+          "ms": 42.800048828125
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "text": "prop-1-5",
+          "ms": 49.099853515625
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "text": "prop-2-5",
+          "ms": 41.89990234375
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "text": "prop-2-5",
+          "ms": 25.800048828125
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "text": "prop-2-5",
+          "ms": 27.599853515625
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "text": "prop-3-5",
+          "ms": 34.099853515625
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "text": "prop-3-5",
+          "ms": 36
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "text": "prop-3-5",
+          "ms": 44.300048828125
+        }
+      ],
+      "movementSamples": [
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "ms": 191.099853515625
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "ms": 192.89990234375
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "ms": 190.800048828125
+        },
+        {
+          "from": 0,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 0,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 2,
+          "missing": true
+        },
+        {
+          "from": 1,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 2,
+          "to": 3,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 0,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 1,
+          "missing": true
+        },
+        {
+          "from": 3,
+          "to": 2,
+          "missing": true
+        }
+      ],
+      "residentClientModes": [
+        null,
+        null,
+        null,
+        null
+      ],
+      "rtcConstructions": null,
+      "clinicalHttpSyncsDuringStreaming": null,
+      "passed": false
+    }
+  ],
+  "preservedFailedCandidate": {
+    "runId": 49959241574,
+    "cause": "stale early invitation roster rejected the authorized last guest; authenticated native roster now reconciles before presentation",
+    "results": [
+      {
+        "sourceSha": "20f8d8e846d18356419e0bab55e39405a1aeb014",
+        "players": 4,
+        "browser": "chromium",
+        "summary": {
+          "messages": {
+            "p50": 45.099853515625,
+            "p95": 77,
+            "p99": 83.800048828125
+          },
+          "movement": {
+            "p50": 32.10009765625,
+            "p95": 50.5,
+            "p99": 64.300048828125
+          },
+          "missingMessages": 6,
+          "missingMovement": 0,
+          "firstRepresentationAlreadyStopped": 0,
+          "motionOnly": false
+        },
+        "missingMessages": [
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-0",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-1",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-2",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-3",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-4",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-5",
+            "missing": true
+          }
+        ],
+        "rtcConstructions": [
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "sourceSha": "20f8d8e846d18356419e0bab55e39405a1aeb014",
+        "players": 4,
+        "browser": "webkit",
+        "summary": {
+          "messages": {
+            "p50": 344,
+            "p95": 631,
+            "p99": 679
+          },
+          "movement": {
+            "p50": 178,
+            "p95": 680,
+            "p99": 749
+          },
+          "missingMessages": 12,
+          "missingMovement": 0,
+          "firstRepresentationAlreadyStopped": 19,
+          "motionOnly": false
+        },
+        "missingMessages": [
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-0",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-0",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-1",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-1",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-2",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-2",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-3",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-3",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-4",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-4",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 1,
+            "text": "prop-3-5",
+            "missing": true
+          },
+          {
+            "from": 3,
+            "to": 2,
+            "text": "prop-3-5",
+            "missing": true
+          }
+        ],
+        "rtcConstructions": [
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    ]
+  },
+  "unchangedByExactDiff": [
+    "clinical engine",
+    "content including ten V2 diseases",
+    "renderer",
+    "navigation",
+    "CSS/filters/effects"
+  ],
+  "limits": [
+    "These latency values exclude real Internet and remote provider latency, not physical Android/iPhone certification.",
+    "WebKit four-context CI lobby visibility reached 5763.1 ms and ten of 72 short routes had ended by their first visible frame; graphical limits remain outside this propagation change.",
+    "Each speech still requires remote revocation authorization; its real-provider cost has not been removed or reclassified as a graphics issue.",
+    "Friends should use the same Cloudflare origin; mixed-origin lobby discovery was not certified."
+  ],
+  "reproduction": [
+    "node qa/v5/propagation-tests.mjs",
+    "workflow ATRIA directed propagation acceptance (.github/workflows/atria-propagation.yml)",
+    "ATRIA_PLAYERS=2 or 4 ATRIA_BROWSER=chromium or webkit node qa/v5/propagation-browser.mjs",
+    "Final source-continuity gate compares identical production bytes, then packages final SHA without rerunning approved clinical guards."
+  ]
+}
