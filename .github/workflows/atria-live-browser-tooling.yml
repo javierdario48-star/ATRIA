@@ -1,0 +1,21 @@
+name: ATRIA live browser tooling
+on:
+  push:
+    branches: [atria-5.0-r10u-online-integration]
+    paths: ['.github/workflows/atria-live-browser-tooling.yml']
+  workflow_dispatch:
+permissions: {contents: read}
+jobs:
+  browser-runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Package the runner browser for live-provider acceptance
+        run: |
+          test -x /opt/google/chrome/chrome
+          tar -C /opt/google -czf "$RUNNER_TEMP/atria-chrome.tar.gz" chrome
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atria-chrome-runtime
+          path: '${{ runner.temp }}/atria-chrome.tar.gz'
+          retention-days: 3
