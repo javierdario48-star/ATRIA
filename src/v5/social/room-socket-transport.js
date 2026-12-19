@@ -1,7 +1,7 @@
 import {createGuardViewReceiver,guardRequest,GUARD_MAX_BUFFERED_BYTES} from '../core/guard-protocol.js';
 // Socket lifecycle and bounded request correlation only. Retry deadlines and
 // heartbeats are driven by the application's existing RAF, without timers.
-export function createRoomSocketTransport({window,roomId,ticket,onPush=()=>{},onSpatial=()=>{},onSpeech=()=>{}}){
+export function createRoomSocketTransport({window,roomId,ticket,onPush=()=>{},onSpatial=()=>{},onSpeech=()=>{},onConversation=null}){
  let enabled=false,disposed=false,socket=null,connecting=null,nextConnect=0,renewAt=Infinity,renewing=null,serial=0;
  const waiting=new Map(),opening=new Set(),receiver=createGuardViewReceiver(roomId);
  const diagnostics={opens:0,closes:0,lastError:null};
@@ -49,6 +49,7 @@ export function createRoomSocketTransport({window,roomId,ticket,onPush=()=>{},on
       const view=receiver.accept(frame),job=waiting.get(frame.requestId);
       if(frame.channel==='spatial')onSpatial(view);
       else if(frame.channel==='speech')onSpeech(view);
+      else if(frame.channel==='conversation')(onConversation??onPush)(view);
       else if(!job)onPush(view);
       if(job){waiting.delete(frame.requestId);job.resolve(view);}
      }catch(error){close(error);}

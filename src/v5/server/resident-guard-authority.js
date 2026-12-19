@@ -64,6 +64,20 @@ export function createResidentGuardAuthority({roomId,store,content,now=()=>Date.
    }catch(error){created.dispose();throw error;}
   });},
   observe({roomId:id,actorId,targetPatientUid=null}){return ordered(async()=>{if(id!==roomId)throw fail('forbidden','wrong room');await load();return view(actorId,{patientUid:targetPatientUid});});},
+  authorize({roomId:id,actorId}){return ordered(async()=>{if(id!==roomId)throw fail('forbidden','wrong room');await load();validate(actorId);return true;});},
+  converse({roomId:id,actorId,message,beforeCommit}){return ordered(async()=>{
+   if(id!==roomId||message?.channel!=='team')throw fail('invalid','invalid team envelope');
+   await load();validate(actorId);
+   try{
+    // The existing runtime owns team authorization, participation, ordering,
+    // receipts and checkpoint format. Conversation does not advance care.
+    const prior=record.runtime.communication.revision,ack=await runtime.post(actorId,message);
+    if(ack.status==='received'&&ack.revision>prior)await commit(actorId,record.runtime.lastWallMs,beforeCommit);
+    else beforeCommit?.();
+    return {epoch:record.epoch,acknowledgements:[ack],conversation:{
+     teamRevision:record.runtime.communication.revision,team:structuredClone(record.runtime.communication.team)}};
+   }catch(error){discard();throw error;}
+  });},
   observeSpatial({roomId:id,actorId}){return ordered(async()=>{
    if(id!==roomId)throw fail('forbidden','wrong room');await load();validate(actorId);
    // Conversation uses the same validated route at the current wall time.

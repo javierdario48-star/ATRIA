@@ -43,3 +43,16 @@ test('remote projection completion coalesces newer durable clock work through th
   await projection.flush();assert.equal(projections,1,'a due alarm must not immediately re-export ordinary clock progress');
  }finally{storage.db.close();}
 });
+test('a forced departure export ignores passive deadlines and does not require colleagues to stop the clock',async()=>{
+ const storage=fixture();let now=0;try{
+  const store=createSqliteRoomStore(storage,{roomId:'R',now:()=>now,projectionMs:30000});
+  let tag=await store.compareAndSwap('R',null,{...state(0),runtime:{...state(0).runtime,members:[]}}),calls=0;
+  const projection=createRoomProjection({store,roomId:'R',ownerToken:'synthetic',now:()=>now,authority:()=>null,backend:{},remote:{
+   async readResident(){return {etag:'remote',value:{epoch:-1,authority:{kind:'room-do',id:'R'}}};},
+   async projectResident(){calls++;tag=await store.compareAndSwap('R',tag,{...state(calls),runtime:{...state(calls).runtime,members:[]}});return 'projected';}
+  }});
+  const projected=await projection.flush({force:true,through:0});assert.equal(projected,0);
+  assert(store.pendingProjection(),'ongoing colleague progress remains in its durable outbox');
+  assert.equal(await projection.flush({force:true,through:0}),0);assert.equal(calls,1,'confirmed departure does not wait for global inactivity');
+ }finally{storage.db.close();}
+});

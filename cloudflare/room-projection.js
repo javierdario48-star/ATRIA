@@ -16,11 +16,12 @@ export function applyAccountProjection(view,projection){
 }
 /** Remote projection is an outbox consumer, never a simulation writer. */
 export function createRoomProjection({store,remote,backend,roomId,ownerToken,authority,now=()=>Date.now()}){
- let inflight=null;
- return Object.freeze({async flush(){
-  if(inflight)return inflight;
+ let inflight=null,completedEpoch=-1;
+ async function flush({force=false,through=Infinity}={}){
+  if(inflight){await inflight;if(!force||completedEpoch>=through)return completedEpoch;}
+  if(force&&completedEpoch>=through)return completedEpoch;
   const job=(async()=>{
-   const pending=store.pendingProjection();if(!pending||pending.due>now())return;
+   const pending=store.pendingProjection();if(!pending||!force&&pending.due>now())return completedEpoch;
    try{
     const {value}=await store.read(roomId);let projected=false;
     for(let i=0;i<4&&!projected;i++){
@@ -39,7 +40,9 @@ export function createRoomProjection({store,remote,backend,roomId,ownerToken,aut
      if(receipts.some(r=>r?.creditStatus==='pending'))throw Error('account receipts remain pending');
     }
     store.projected(value.epoch,value);
+    completedEpoch=Math.max(completedEpoch,value.epoch);return completedEpoch;
    }catch{store.retryProjection();}
-  })();inflight=job;try{await job;}finally{inflight=null;}
- }});
+  })();inflight=job;try{return await job;}finally{inflight=null;}
+ }
+ return Object.freeze({flush});
 }

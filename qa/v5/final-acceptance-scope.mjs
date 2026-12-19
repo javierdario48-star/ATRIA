@@ -16,7 +16,8 @@ try{
 // This separate, explicit transport scope has a directed 2/4-player browser
 // gate and actual workerd recovery; it does not reuse graphical acceptance.
 try{
- const transportOwners=new Set(['cloudflare/guard-room.js','wrangler.jsonc',
+ const transportOwners=new Set(['cloudflare/guard-room.js','cloudflare/room-projection.js','cloudflare/room-store-efficiency.test.js','wrangler.jsonc',
+  'src/v5/core/room-conversation.js',
   'src/v5/app/application.js','src/v5/app/world.js','src/v5/app/world.test.js','src/v5/core/guard-protocol.js','src/v5/core/guard-protocol.test.js','src/v5/engine/trajectory.js','src/v5/engine/ward-acoustics.js',
   'src/v5/server/guard-publication.js','src/v5/server/guard-publication.test.js','src/v5/server/guard-speech.js','src/v5/server/guard-speech.test.js',
   'src/v5/server/resident-guard-authority.js','src/v5/server/resident-guard-authority.test.js',

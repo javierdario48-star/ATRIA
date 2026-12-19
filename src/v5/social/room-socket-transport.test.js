@@ -13,7 +13,7 @@ async function fixture(options={}){
   close(){this.readyState=3;}
  }
  const client=createDurableCooperativeReplica({roomId:'R',clientKey:'a'.repeat(40),window:{WebSocket:Socket,performance,location:{href:'https://game.test'},fetch:async(_,o)=>{
-  const body=JSON.parse(o.body);http.push(body.action);return {ok:true,json:async()=>body.action==='socket'?{transport:'room-websocket',capabilities:['motion'],socket:{url:'wss://game.test/api/guard-socket/R?ticket=one'}}:view()};
+  const body=JSON.parse(o.body);http.push(body.action);return {ok:true,json:async()=>body.action==='socket'?{transport:'room-websocket',capabilities:['motion','team'],socket:{url:'wss://game.test/api/guard-socket/R?ticket=one'}}:view()};
  }},...options});
  await client.start('RESP-01');await turn();
  return {client,sent,http,socket:sockets[0],view,advance:()=>++epoch};
@@ -31,4 +31,17 @@ test('speech in a state frame sees that frame spatial state before acoustic pres
  let painted=null,heard=null;const f=await fixture({onSnapshot:v=>painted=v.spatial.doctors[0].x,onWardSpeech:()=>heard=painted});
  try{f.advance();f.socket.receive(f.view({spatial:{nurses:[],doctors:[{id:'other',x:80,y:1}]},wardSpeech:[{id:'hello',text:'Hola'}]}));assert.equal(heard,80);}
  finally{f.client.dispose();}
+});
+test('team chat bypasses a held clinical request and a late clinical view cannot erase the conversation',async()=>{
+ let presented=0;const f=await fixture({onConversation:()=>presented++});try{
+  const clinical=f.client.post({id:'care',text:'Enfermera hemograma'});await turn();
+  const team=f.client.post({id:'conversation',channel:'team',text:'Estoy en recepción'});await turn();
+  const request=f.sent.find(m=>m.action==='team');assert(request,'team input cannot wait for the care receipt');
+  assert(f.client.pendingCommands().some(m=>m.id==='conversation'));
+  const communication={teamRevision:1,activityRevision:0,revision:1,team:[{id:'received',commandId:'conversation',actorId:'a',text:'Estoy en recepción'}]};
+  f.socket.receive(f.view({clinical:{room:{roomId:'R'},patient:{uid:'P'},communication},acknowledgements:[{commandId:'conversation',channel:'team',status:'received'}]}),request.id,'conversation');
+  assert.equal((await team).status,'received');assert.equal(presented,1);
+  const care=f.sent.find(m=>m.action==='sync');f.advance();f.socket.receive(f.view({clinical:{room:{roomId:'R'},patient:{uid:'P'},communication:{teamRevision:0,activityRevision:2,revision:2,team:[]}},acknowledgements:[{commandId:'care',status:'executed'}]}),care.id);await clinical;
+  assert.equal(f.client.read().communication.team.length,1);assert.equal(f.client.read().communication.activityRevision,2);
+ }finally{f.client.dispose();}
 });

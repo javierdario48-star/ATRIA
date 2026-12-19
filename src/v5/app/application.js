@@ -435,6 +435,7 @@ export async function createApplication({document,window,content,signal,offline=
    authorization:()=>social.credentials().authorization,storage:sessionStorage,
    wardCursor:()=>social.wardCursor(),onWardPage:value=>social.acceptWardPage(value),
    onWardSpeech:showWardSpeech,
+   onConversation:()=>{if(durableClient===client&&!destroyed)renderGuardCommunication();},
    onSpatial:spatial=>{if(durableClient===client&&!destroyed)world.applySharedSpatial(spatial,window.performance.now(),client.lastAcknowledgedMotion(actorId));},
    onCommitted:epoch=>{
     if(durableClient===client&&coopRoomId===room.id&&!destroyed)

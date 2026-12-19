@@ -2,6 +2,7 @@ import {treatmentProgress} from '../clinical/treatment-progress.js';
 import {awaitAbortable} from '../core/abortable-operation.js';
 import {immutableReadModel} from '../core/immutable-read-model.js';
 import {runtimeMetrics} from '../core/runtime-metrics.js';
+import {withRoomConversation} from '../core/room-conversation.js';
 import {createRoomSocketTransport} from './room-socket-transport.js';
 import {createRoomSpeechOutbox} from './room-speech-outbox.js';
 
@@ -50,7 +51,7 @@ function retainConfirmedRewards(next,previous){
  */
 export function createDurableCooperativeReplica({
  window,roomId,clientKey,storage,actorId=null,authorization=()=>null,onSnapshot=()=>{},onError=()=>{},onCommitted=()=>{},
- wardCursor=()=>null,onWardPage=()=>{},onWardSpeech=()=>{},onSpatial=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
+ wardCursor=()=>null,onWardPage=()=>{},onWardSpeech=()=>{},onSpatial=()=>{},onConversation=()=>{},requestTimeoutMs=CLINICAL_REQUEST_TIMEOUT_MS
 }){
  if(!/^[A-Za-z0-9_-]{1,100}$/.test(roomId)||!/^[-a-zA-Z0-9]{32,120}$/.test(clientKey))
   throw Error('invalid durable cooperative credentials');
@@ -112,6 +113,8 @@ export function createDurableCooperativeReplica({
   const previous=current?.clinical;
   if(response.wardPage)try{onWardPage(response.wardPage);}catch{/* social presentation cannot invalidate clinical ACKs */}
   const next={...response,clinical:retainConfirmedRewards(response.clinical,previous)};delete next.wardPage;
+  const communication=withRoomConversation(next.clinical.communication,current?.clinical.communication);
+  if(communication!==next.clinical.communication)next.clinical={...next.clinical,communication};
   if(response.epoch<spatialEpoch&&current){next.spatial=current.spatial;next.motionReceipts=current.motionReceipts;}
   else spatialEpoch=response.epoch;
   current=immutableReadModel(next,current);
@@ -122,6 +125,13 @@ export function createDurableCooperativeReplica({
   return true;
  }
  function presentSpeech(response){for(const speech of response.wardSpeech||[])try{onWardSpeech(speech);}catch{}}
+ function acceptConversation(response){
+  if(disposed||!current||response?.clinical?.room?.roomId!==roomId)return;
+  const communication=withRoomConversation(current.clinical.communication,response.clinical.communication);
+  if(communication===current.clinical.communication)return;
+  current=immutableReadModel({...current,clinical:{...current.clinical,communication}},current);
+  onConversation();
+ }
  function acceptSpatial(response){
   if(disposed||!current||response.epoch<spatialEpoch)return;
   spatialEpoch=response.epoch;
@@ -192,9 +202,16 @@ export function createDurableCooperativeReplica({
  }
  const stream=typeof window.WebSocket==='function'?createRoomSocketTransport({window,roomId,
   ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);},onSpatial:acceptSpatial,
-  onSpeech:response=>{acceptSpatial(response);if(!disposed)presentSpeech(response);}}):null;
+  onSpeech:response=>{acceptSpatial(response);if(!disposed)presentSpeech(response);},onConversation:acceptConversation}):null;
  const speechOutbox=createRoomSpeechOutbox({storage,key:key+':speech:'+actorId,
-  send:payload=>stream?.request('speech',payload),onError});
+  textLimit:payload=>payload.channel==='team'?500:280,
+  receipt:value=>value?.teamReceipt??true,
+  send:payload=>{
+   if(payload.channel!=='team')return stream?.request('speech',payload);
+   return stream?.request('team',{message:payload})?.then(response=>({teamReceipt:
+    response.acknowledgements?.find(ack=>ack.commandId===payload.id&&ack.channel==='team')??
+    {roomId,commandId:payload.id,channel:'team',status:'rejected',reason:'invalid-team-message'}}));
+  },onError});
  function observe(patientUid=desiredFocus){
   if(disposed)return Promise.reject(Error('replica-disposed'));
   const target=current?.clinical.shift?.mode==='competitive'?null:patientUid;
@@ -300,7 +317,7 @@ export function createDurableCooperativeReplica({
   sync:synchronize,
   recoverTurn,
   observe,invalidate,
-  pendingCommands:()=>[...pending.values()].map(x=>clone(x.envelope)),
+  pendingCommands:()=>[...[...pending.values()].map(x=>clone(x.envelope)),...speechOutbox.pending().filter(row=>row.channel==='team')],
   maintain(now,{moving=false}={}){
    stream?.maintain(now);
    speechOutbox.maintain();
@@ -346,6 +363,9 @@ export function createDurableCooperativeReplica({
    if(disposed)return Promise.reject(Error('replica-disposed'));
    if(typeof envelope?.id!=='string'||!envelope.id||typeof envelope.text!=='string')
     return Promise.reject(Error('invalid clinical command'));
+   if(envelope.channel==='team'&&residentTransport&&stream.supports('team'))
+    return speechOutbox.post({id:envelope.id,text:envelope.text,channel:'team'}).then(ack=>ack===false?
+     {roomId,commandId:envelope.id,channel:'team',status:'rejected',reason:'invalid-team-message'}:ack);
    if(envelope.targetPatientUid===undefined&&envelope.channel!=='team'&&desiredFocus)
     envelope={...envelope,targetPatientUid:desiredFocus};
    const old=pending.get(envelope.id);

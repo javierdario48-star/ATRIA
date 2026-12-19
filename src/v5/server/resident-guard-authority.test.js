@@ -38,6 +38,23 @@ test('conversation spatial reads leave clinical effects, receipts and SQLite rev
   assert.deepEqual(await f.store.read('R'),before);
  }finally{await f.close();}
 });
+test('team conversation commits its native receipt without advancing physiology, and survives replay/restart',async()=>{
+ const f=await fixture();try{
+  const before=(await f.store.read('R')).value;f.tick(10000);
+  const input={roomId:'R',actorId:'a',message:{id:'team-independent',text:'Vamos a recepción',channel:'team'}};
+  const sent=await f.a.converse(input);assert.equal(sent.acknowledgements[0].status,'received');
+  const after=await f.store.read('R');
+  assert.equal(after.value.runtime.lastWallMs,before.runtime.lastWallMs);
+  assert.deepEqual(after.value.runtime.shift,before.runtime.shift);
+  assert.deepEqual(after.value.runtime.session,before.runtime.session);
+  assert.equal(sent.conversation.team.length,1);
+  await f.restart();assert.deepEqual((await f.a.converse(input)).acknowledgements,sent.acknowledgements);
+  assert.equal((await f.store.read('R')).etag,after.etag,'replayed conversation does not write SQLite again');
+  await assert.rejects(f.a.converse({...input,actorId:'intruder'}),/not a clinical member/);
+  f.fail();await assert.rejects(f.a.converse({...input,message:{...input.message,id:'not-committed'}}),/disk unavailable/);
+  assert.equal((await f.a.observe({roomId:'R',actorId:'b'})).clinical.communication.team.length,1);
+ }finally{await f.close();}
+});
 test('resident authority stays constructed once during normal reads, motion and commands',async()=>{
  runtimeMetrics.enable();runtimeMetrics.reset();const f=await fixture();try{
   for(let i=0;i<25;i++){f.tick(1000);await f.call();await f.a.observe({roomId:'R',actorId:'b'});}

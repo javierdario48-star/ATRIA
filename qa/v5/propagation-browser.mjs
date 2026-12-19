@@ -6,25 +6,13 @@ import {mkdir,writeFile} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {roomWorkerdHarness} from './room-workerd-harness.mjs';
 import {clickHudAction} from './hud-actions.mjs';
+import {q,observe} from './propagation-observer.mjs';
 const count=Number(process.env.ATRIA_PLAYERS||2),browserName=process.env.ATRIA_BROWSER||'chromium',samples=Number(process.env.ATRIA_PROPAGATION_SAMPLES||6),motionOnly=process.env.ATRIA_PROPAGATION_STAGE==='motion';
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 const h=await roomWorkerdHarness({https:true}),browser=await pw[browserName].launch({headless:true,...(browserName==='chromium'?{args:['--no-sandbox','--disable-dev-shm-usage','--disable-background-timer-throttling'],...(process.env.CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.CHROMIUM_EXECUTABLE_PATH}:{})}:{})});
 const pages=[],contexts=[],errors=[],sockets=[],requests=[],report={sourceSha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),label:process.env.ATRIA_PROPAGATION_LABEL||'candidate',players:count,browser:browserName,physicalDevice:false,networkThrottle:false,authAndPostgres:'isolated fixture',lobby:[],messages:[],movement:[]};
 let stage='entry';
-const q=values=>{const s=values.slice().sort((a,b)=>a-b);return Object.fromEntries([50,95,99].map(p=>['p'+p,s[Math.max(0,Math.ceil(s.length*p/100)-1)]??null]));};
-async function observe(page){await page.evaluate(()=>{
- window.__propagation={at:0,motion:[],messages:[],known:new Set(),last:new Map()};
- for(const p of atriaV5.snapshot().others)window.__propagation.last.set(p.id,{x:p.x,y:p.y,moving:p.moving});
- const stamp=()=>performance.timeOrigin+performance.now();
- addEventListener('keydown',e=>{if(e.key.startsWith('Arrow')&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))window.__propagation.at=stamp();},{capture:true});
- document.getElementById('chatForm').addEventListener('submit',()=>window.__propagation.at=stamp(),{capture:true});
- const step=()=>{const o=window.__propagation,s=atriaV5.snapshot();
-  for(const p of s.others){const before=o.last.get(p.id);if(before&&Math.hypot(p.x-before.x,p.y-before.y)>1||p.moving&&!before?.moving)o.motion.push({actorId:p.id,x:p.x,y:p.y,animated:p.moving,at:stamp()});o.last.set(p.id,{x:p.x,y:p.y,moving:p.moving});}
-  const visible=document.getElementById('chatHistory').innerText;
-  for(const text of visible.match(/prop-[a-z0-9-]+/g)||[])if(!o.known.has(text)){o.known.add(text);o.messages.push({text,at:stamp()});}
-  requestAnimationFrame(step);
- };requestAnimationFrame(step);
-});}
+
 try{
  for(let i=0;i<count;i++){
   const context=await browser.newContext({ignoreHTTPSErrors:true,...(i===count-1?pw.devices[browserName==='webkit'?'iPhone 13':'Pixel 5']:{viewport:{width:1280,height:960}})});contexts.push(context);
