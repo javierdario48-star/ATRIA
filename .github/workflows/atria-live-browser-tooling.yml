@@ -10,12 +10,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - name: Package the runner browser for live-provider acceptance
+      - uses: actions/setup-node@v4
+        with: {node-version: '24'}
+      - run: npm install --prefix "$RUNNER_TEMP/browser-tools" --no-save playwright@1.58.2
+      - name: Prepare the official headless runtime without desktop profile sockets
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: '${{ runner.temp }}/atria-headless'
         run: |
-          test -x /opt/google/chrome/chrome
-          tar -C /opt/google -czf "$RUNNER_TEMP/atria-chrome.tar.gz" chrome
+          node "$RUNNER_TEMP/browser-tools/node_modules/playwright/cli.js" install chromium-headless-shell
+          tar -C "$RUNNER_TEMP/atria-headless" -czf "$RUNNER_TEMP/atria-headless.tar.gz" .
       - uses: actions/upload-artifact@v4
         with:
-          name: atria-chrome-runtime
-          path: '${{ runner.temp }}/atria-chrome.tar.gz'
+          name: atria-headless-runtime
+          path: '${{ runner.temp }}/atria-headless.tar.gz'
           retention-days: 3
