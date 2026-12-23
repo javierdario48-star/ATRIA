@@ -297,5 +297,39 @@ export function createAccountGateway({backend,legacy,storage,guardControl=null})
   const result=await legacy.route({method:'GET',path:'rooms/'+roomId+'/messages',headers,query:{after:0}});
   return result.status===200?result.body.room:null;
  }
- return Object.freeze({route,signalRoute,authenticate,socialHeaders,readWardPage,verifiedInvitation});
+ async function realtimeIdentity(headers){
+  const identity=await authenticate(headers);if(!identity)return null;
+  await socialHeaders(identity);const publisher=await publishingSession(identity,{claim:true}),a=identity.account;
+  const claims=JSON.parse(Buffer.from(identity.tokens.access_token.split('.')[1],'base64url').toString());
+  return {cookies:identity.cookies,actor:{actorId:identity.actorId,authUserId:a.auth_user_id,sessionId:identity.sessionId,
+   socialToken:a.social_token,publisherNonce:publisher?.nonce??null,
+   user:{id:identity.actorId,name:a.name,handle:publicAccount(a).username},
+   appearance:{level:publicAccount(a).level,color:socialAppearance(a.scrub_color,a.sex)},
+   until:Math.min(Date.now()+60000,claims.exp*1000)}};
+ }
+ const realtimeLegacy=actor=>legacy.forVerifiedUser?.(actor.user)??legacy;
+ const realtimeHeaders=actor=>({authorization:'Bearer '+actor.socialToken});
+ async function realtimeActive(actor){
+  return await backend.rpc('atria_v5_session_active',{p_auth_user_id:actor.authUserId,p_session_id:actor.sessionId})===true;
+ }
+ async function realtimePublisher(actor){
+  const current=await storage.get(presencePublisherKey(actor.actorId));
+  return !!actor.publisherNonce&&current?.sessionId===actor.sessionId&&current.nonce===actor.publisherNonce&&
+   !await revoked(actor.actorId,actor.sessionId);
+ }
+ async function realtimeRoute(actor,path,{body={},query={},method='GET'}={}){
+  return realtimeLegacy(actor).route({method,path,body,query,headers:realtimeHeaders(actor)});
+ }
+ async function realtimePresence(actor,pose){
+  if(!await realtimePublisher(actor))return false;
+  return realtimeLegacy(actor).signalRoute({method:'POST',body:{presence:pose},headers:realtimeHeaders(actor)},
+   {publisher:{sessionId:actor.sessionId,nonce:actor.publisherNonce},phase:pose.phase==='guard'?'guard':'lobby',wardId:pose.roomId||null,pageEpoch:pose.pageEpoch});
+ }
+ async function realtimeLeave(actor){
+  if(!await realtimePublisher(actor))return;
+  return realtimeLegacy(actor).route({method:'POST',path:'lobby/leave',headers:realtimeHeaders(actor),body:{}},
+   {publisher:{sessionId:actor.sessionId,nonce:actor.publisherNonce},pageEpoch:actor.pageEpoch});
+ }
+ return Object.freeze({route,signalRoute,authenticate,socialHeaders,readWardPage,verifiedInvitation,
+  realtimeIdentity,realtimeActive,realtimePublisher,realtimeRoute,realtimePresence,realtimeLeave});
 }

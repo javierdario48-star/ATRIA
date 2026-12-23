@@ -32,6 +32,16 @@ test('speech in a state frame sees that frame spatial state before acoustic pres
  try{f.advance();f.socket.receive(f.view({spatial:{nurses:[],doctors:[{id:'other',x:80,y:1}]},wardSpeech:[{id:'hello',text:'Hola'}]}));assert.equal(heard,80);}
  finally{f.client.dispose();}
 });
+test('a delayed clinical receipt cannot rewind a newer spatial frame at the same durable epoch',async()=>{
+ const f=await fixture();try{
+  const command=f.client.post({id:'care-delayed',text:'Enfermera hemograma'});await turn();
+  const request=f.sent.find(m=>m.action==='sync');
+  f.socket.receive(f.view({acknowledgements:[{commandId:'care-delayed',status:'executed'}]}),request.id);
+  f.socket.receive(f.view({spatial:{nurses:[],doctors:[{id:'other',x:80,y:1}]}}),null,'spatial');
+  await command;await turn();
+  assert.equal(f.client.snapshotSpatial().doctors[0].x,80);
+ }finally{f.client.dispose();}
+});
 test('team chat bypasses a held clinical request and a late clinical view cannot erase the conversation',async()=>{
  let presented=0;const f=await fixture({onConversation:()=>presented++});try{
   const clinical=f.client.post({id:'care',text:'Enfermera hemograma'});await turn();

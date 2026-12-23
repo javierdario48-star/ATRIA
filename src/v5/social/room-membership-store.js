@@ -132,7 +132,13 @@ export function createV5QaSocialServer(storage,options){
   }
   return response;
  }
- return {...legacy,readPlayerProfile,currentPresence,signalRoute,async route(request,scope){
+ return {...legacy,readPlayerProfile,currentPresence,signalRoute,
+  forVerifiedUser(user){
+   // Identity was already verified by the account/socket owner. Reuse the
+   // existing social rules without re-reading its visual profile remotely.
+   const key='qa-v1:user:'+user.id;
+   return createV5QaSocialServer({...storage,get:k=>k===key?Promise.resolve(user):storage.get(k)},options);
+  },async route(request,scope){
   const path=String(request.path||'').replace(/^\/?(?:api\/)?/,'').split('?')[0].replace(/^\//,''),method=String(request.method||'GET').toUpperCase();
   if(path==='lobby/state'&&method==='POST')return signalRoute({...request,method,body:{presence:request.body}});
   if(path==='lobby/leave'&&method==='POST')return publishPresenceSerially(storage,request,

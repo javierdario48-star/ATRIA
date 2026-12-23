@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 // certified at 5cb0463 are reused only by the fail-closed scope gate.
 execFileSync(process.execPath,['--test',
  'src/v5/app/world.test.js',
+ 'src/v5/social/lobby-socket-client.test.js','src/v5/server/social-bridge.test.js','src/v5/server/account-gateway.test.js',
  'src/v5/core/guard-protocol.test.js','src/v5/server/guard-publication.test.js','src/v5/server/guard-speech.test.js',
  'src/v5/server/resident-guard-authority.test.js','src/v5/social/cooperative-link.test.js',
  'src/v5/social/durable-cooperative-replica.test.js','src/v5/social/room-socket-transport.test.js',

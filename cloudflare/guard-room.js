@@ -12,6 +12,7 @@ import {publicAccount} from '../src/v5/server/account-gateway.js';
 import {settleClinicalAccount} from '../src/v5/server/clinical-reward.js';
 import {createRoomProjection,applyAccountProjection} from './room-projection.js';
 import {createGuardPublication} from '../src/v5/server/guard-publication.js';
+import {createGuardPresence} from './guard-presence.js';
 import {createGuardSpeech} from '../src/v5/server/guard-speech.js';
 import {withRoomConversation} from '../src/v5/core/room-conversation.js';
 import {createNavigation} from '../src/v5/engine/navigation.js';
@@ -36,6 +37,8 @@ export class AtriaGuardRoom extends DurableObject {
   if(!validRoom(id)||this.roomId&&this.roomId!==id)throw fail('forbidden','wrong room authority');
   if(this.roomId)return;
   this.roomId=id;this.store=createSqliteRoomStore(this.ctx.storage,{roomId:id});
+  this.presence=createGuardPresence({ctx:this.ctx,env:this.env,roomId:id,controller:actor=>this.store.getMeta('controller:'+actor),
+   profile:actor=>this.accounts.get(actor)?.public??this.ctx.getWebSockets().find(s=>s.deserializeAttachment()?.actorId===actor)?.deserializeAttachment()?.profile});
   this.speech=createGuardSpeech({store:this.store,roomId:id,navigation:createNavigation(clinicalContent.map)});
   this.ownerToken=this.store.getMeta('projection-owner');
   if(!this.ownerToken){this.ownerToken=randomBytes(32).toString('hex');this.store.setMeta('projection-owner',this.ownerToken);}
@@ -84,6 +87,7 @@ export class AtriaGuardRoom extends DurableObject {
    this.store.setMeta(key,{sessionId:identity.sessionId,generation:1,locked:null});
   }
   this.accounts.set(identity.actorId,{identity,public:publicAccount(identity.account)});
+  this.presence.publish({actorId:identity.actorId,sessionId:identity.sessionId},'guard');
  }
  async dispatch(identity,scoped,op,input){
   if(await this.resolveLane()==='legacy')return createDurableGuardAuthority({store:scoped,content:clinicalContent,pauseWhenDisconnected:true})[op](input);
@@ -205,6 +209,7 @@ export class AtriaGuardRoom extends DurableObject {
    const m=parseGuardRequest(raw,this.roomId),at=Date.now(),rate=actor.rate??{at,n:0};requestId=m.id;
    actor.rate=at-rate.at>=1000?{at,n:1}:{at:rate.at,n:rate.n+1};if(actor.rate.n>32)throw fail('busy','room input quota exceeded');socket.serializeAttachment(actor);
    if(m.action==='ping'){
+    this.presence.publish(actor,'guard');
     await this.resident().contact(actor.actorId);await this.schedule();
     socket.send(JSON.stringify({v:1,kind:'pong',roomId:this.roomId,requestId:m.id}));return;
    }
@@ -294,6 +299,7 @@ export class AtriaGuardRoom extends DurableObject {
   await this.remote.controlResident(this.roomId,this.ownerToken,message.identity,message.control,message.token,true);
   this.store.setMeta(key,{sessionId:message.phase==='abort'?known.prior:message.control==='take-control'?message.identity.sessionId:null,
    generation:known.generation+1,locked:null});
+  if(message.phase==='commit')this.presence.publish({actorId:message.identity.actorId},'gone');
   for(const socket of this.ctx.getWebSockets())if(socket.deserializeAttachment()?.actorId===message.identity.actorId){socket.close(1008,'Guard controller changed');this.forgetSocket(socket);}
   return {token:message.token};
  }

@@ -2,6 +2,7 @@ import {createWardPeer} from './ward-peer.js';
 import {socialAppearance} from '../app/avatar-appearance.js';
 import {privateRoomMotionPrefix} from './room-motion-scope.js';
 import {createPeerRecoveryPolicy} from './peer-recovery-policy.js';
+import {createLobbySocketClient} from './lobby-socket-client.js';
 const SESSION_KEY='atria.v5.social.client',ROOM_KEY='atria.v5.coop.room',ROOM_ACTOR_KEY='atria.v5.coop.actor';
 /** Existing authenticated social registration/invitations and V4 SDP relay.
  * Clinical commands/snapshots travel on one reliable ordered ward channel.
@@ -24,6 +25,23 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
  let savedRoom=storage.getItem(ROOM_KEY),presenceSequence=0;
  let presenceFailures=0,rosterFailures=0,connectionIssue=false,lastWardPageAt=-Infinity,lastWardRequestAt=-Infinity;
  let lastPresencePose=null,lastPresenceAttempt=-Infinity;
+ let lobbySocket=null;
+ function closeLobby(){lobbySocket?.dispose();lobbySocket=null;}
+ function nativeLobby(now,pose){
+  if(!cookieIdentity||!user||typeof window.WebSocket!=='function')return false;
+  lobbySocket??=createLobbySocketClient({window,storage,actorId:user.id,pageEpoch,api,
+   onState:ok=>{markTransport('presence',ok);markTransport('roster',ok);},
+   onView:value=>{
+    if(disposed||!lobbySocket)return;
+    applyDirectory(value);if(value.contacts)applyContacts(value.contacts,window.performance.now());
+    if(value.room&&value.room!==room&&value.room.id===(room?.id||savedRoom))setRoom(value.room);
+    else if(value.roomUnavailable&&value.selectedRoomId===(room?.id||savedRoom))retireUnavailableRoom({status:value.roomUnavailable},()=>!!room||!!savedRoom);
+    onSocial();
+   }});
+  lobbySocket.selectRoom(room?.id||savedRoom||null);
+  return lobbySocket.maintain(now,{peerId,motionSession,motionEpoch,pageEpoch,motionAt:now,sentAt:Date.now(),
+   motionCadence:100,x:pose.x,y:pose.y,dir:pose.dir,moving:pose.moving,walkPhase:pose.walkPhase,seq:++presenceSequence});
+ }
  function markTransport(kind,ok){
   const before=connectionIssue;
   if(kind==='presence')presenceFailures=ok?0:Math.min(10,presenceFailures+1);
@@ -88,6 +106,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   if(room?.id&&room.id!==value.id){for(const peer of peers.values())peer.link.dispose();peers.clear();recovery.reset();}
   if(roomSpeechRoom!==value.id){roomSpeechCursor=0;roomSpeechRoom=value.id;resetCommitDelivery();}
   room=value;desiredRoomId=room.id;savedRoom=room.id;invites=invites.filter(x=>x.roomId!==room.id);
+  lobbySocket?.selectRoom(room.id);
   try{storage.setItem(ROOM_KEY,room.id);storage.setItem(ROOM_ACTOR_KEY,user.id);}catch{}onRoom(structuredClone(room),user);
  }
  function remoteMotionSession(userId){return (wardPlayers.find(x=>x.userId===userId)||roster.find(x=>x.userId===userId))?.motionSession||null;}
@@ -285,10 +304,11 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
     next.every((m,i)=>m.userId===room.members[i].userId&&m.name===room.members[i].name))return false;
    setRoom({...room,members:next,pending:[],allAccepted:true});return true;
   },
-  flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech,busyContacts].filter(Boolean)),
+  flush:()=>Promise.all([busy,busyRoster,busyRoom,busySpeech,busyContacts,lobbySocket?.flush()].filter(Boolean)),
   setProfile(value){profile={...value};},
   useAccount(value,{restore=false}={}){
    if(room)throw Error('Volvé al lobby antes de cambiar de cuenta.');
+   closeLobby();
    const sameActor=restore&&value&&storage.getItem(ROOM_ACTOR_KEY)===value.actorId;
    if(!sameActor){savedRoom=null;desiredRoomId=null;try{storage.removeItem(ROOM_KEY);storage.removeItem(ROOM_ACTOR_KEY);}catch{}}
    identityEpoch++;for(const controller of identityRequests)controller.abort();identityRequests.clear();connecting=null;
@@ -334,7 +354,11 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    })();
    commitWrite=pending;return pending;
   },
-  async postLobbyMessage(text,messageId){await connect();const result=await api('lobby/chat',{text,messageId});
+  async postLobbyMessage(text,messageId){await connect();
+   if(lobbySocket&&lobbySocket.diagnostics().mode!=='legacy'){
+    const message=await lobbySocket.post(text.slice(0,180),messageId);if(!message)throw Error('lobby message unavailable');return message;
+   }
+   const result=await api('lobby/chat',{text,messageId});
    lobbyMessages=[...lobbyMessages.filter(x=>x.messageId!==result.message.messageId),result.message].slice(-90);
    onSocial();return result.message;},
   async addFriend(userId){await connect();await api('friends',{userId});const me=await api('me');
@@ -358,6 +382,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
    setRoom(result.room);return structuredClone(room);},
   async leave({preserveRoom=false}={}){
    nextRoomEpoch();resetCommitDelivery();desiredRoomId=null;const previous=room;room=null;savedRoom=null;roomSpeechCursor=0;roomSpeechRoom=null;try{storage.removeItem(ROOM_KEY);}catch{}
+   lobbySocket?.selectRoom(null);
    for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();
    // Saving a durable guard detaches this browser. The server-owned roster
    // and room must remain recoverable for this doctor and their colleagues.
@@ -365,10 +390,14 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   },
   maintain(now,pose){
    const durable=pose.durable===true&&pose.phase==='guard';
+   if(disposed)return;
    if(durable&&residentRoom()){
+    closeLobby();
     if(peers.size){for(const peer of peers.values())peer.link.dispose();peers.clear();recovery.reset();}
     return;
    }
+   if(pose.phase==='lobby'&&nativeLobby(now,pose))return;
+   if(pose.phase!=='lobby')closeLobby();
    const wardFresh=durable&&!!room&&pose.roomId===room.id&&now-lastWardPageAt<8000;
    const personal=durable&&!room&&!savedRoom;
    const authoritative=wardFresh||personal;
@@ -411,7 +440,7 @@ export function createCooperativeLink({window,profile,storageOverride=null,onAcc
   isMember:id=>!!room?.members.some(x=>x.userId===id),
   isHost:()=>!!user&&room?.hostUserId===user.id,
   credentials:()=>({clientKey,authorization:token?'Bearer '+token:null}),
-  state:()=>structuredClone({user,room,roster,wardPlayers,lobbyMessages,friends,requests,invites,connectionIssue,recovering:!!savedRoom,connections:[...peers.values()].map(p=>({id:p.id,state:p.link.state()}))}),
-  dispose(){disposed=true;identityEpoch++;nextRoomEpoch();for(const controller of identityRequests)controller.abort();identityRequests.clear();resetCommitDelivery();desiredRoomId=null;for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();}
+  state:()=>structuredClone({user,room,roster,wardPlayers,lobbyMessages,friends,requests,invites,connectionIssue,recovering:!!savedRoom,lobbyTransport:lobbySocket?.diagnostics()??null,connections:[...peers.values()].map(p=>({id:p.id,state:p.link.state()}))}),
+  dispose(){disposed=true;closeLobby();identityEpoch++;nextRoomEpoch();for(const controller of identityRequests)controller.abort();identityRequests.clear();resetCommitDelivery();desiredRoomId=null;for(const p of peers.values())p.link.dispose();peers.clear();recovery.reset();}
  });
 }

@@ -16,11 +16,13 @@ jobs:
       - run: npm ci
       - run: npm run build:v5
       - run: npm install --prefix "$RUNNER_TEMP/propagation-tools" --no-save wrangler@4.173.1 esbuild@0.28.2
-      - name: Motion, speech, hibernation, replay and unchanged controller protection
+      - name: Lobby, shared origin, hibernation, replay and unchanged controller protection
         env:
           ATRIA_MINIFLARE_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/miniflare'
           ATRIA_ESBUILD_MODULE: '${{ runner.temp }}/propagation-tools/node_modules/esbuild'
-        run: node qa/v5/room-workerd-smoke.mjs
+        run: |
+          node qa/v5/lobby-workerd-smoke.mjs
+          node qa/v5/room-workerd-smoke.mjs
   directed:
     needs: production-room
     runs-on: ubuntu-24.04

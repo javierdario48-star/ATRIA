@@ -17,6 +17,9 @@ try{
 // gate and actual workerd recovery; it does not reuse graphical acceptance.
 try{
  const transportOwners=new Set(['cloudflare/guard-room.js','cloudflare/room-projection.js','cloudflare/room-store-efficiency.test.js','wrangler.jsonc',
+  'api/_accounts.js','api/_core.js','cloudflare/worker.js','cloudflare/social-room.js','cloudflare/lobby-socket.js','cloudflare/guard-presence.js','cloudflare/cache.js','cloudflare/adapter.test.js',
+  'src/v5/core/lobby-presence.js','src/v5/server/account-gateway.js','src/v5/server/social-bridge.js','src/v5/server/social-bridge.test.js',
+  'src/v5/social/lobby-socket-client.js','src/v5/social/lobby-socket-client.test.js',
   'src/v5/core/room-conversation.js',
   'src/v5/app/application.js','src/v5/app/world.js','src/v5/app/world.test.js','src/v5/core/guard-protocol.js','src/v5/core/guard-protocol.test.js','src/v5/engine/trajectory.js','src/v5/engine/ward-acoustics.js',
   'src/v5/server/guard-publication.js','src/v5/server/guard-publication.test.js','src/v5/server/guard-speech.js','src/v5/server/guard-speech.test.js',

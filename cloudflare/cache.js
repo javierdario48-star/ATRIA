@@ -30,6 +30,20 @@ export function createSqlCache(sql, now = Date.now) {
       sql.exec('INSERT INTO social_cache(key,value,expires) VALUES(?,?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value, expires=excluded.expires',
         key, encoded, ttl === undefined ? null : now() + ttl * 1000);
     },
-    async delete(key) { sql.exec('DELETE FROM social_cache WHERE key = ?', key); }
+    async delete(key) { sql.exec('DELETE FROM social_cache WHERE key = ?', key); },
+    take(key){
+      sweep();const row=Array.from(sql.exec('SELECT value, expires FROM social_cache WHERE key = ?',key))[0];
+      sql.exec('DELETE FROM social_cache WHERE key = ?',key);
+      return row&&(row.expires===null||row.expires>now())?JSON.parse(row.value):undefined;
+    },
+    entries(prefix){
+      sweep();return Array.from(sql.exec('SELECT key,value,expires FROM social_cache WHERE key LIKE ?',prefix+'%'))
+        .filter(row=>row.expires===null||row.expires>now()).map(row=>[row.key,JSON.parse(row.value)]);
+    },
+    consumeNonce(nonce,expires){
+      sweep();const key='bridge-nonce:'+nonce;
+      sql.exec('INSERT OR IGNORE INTO social_cache(key,value,expires) VALUES(?,?,?)',key,'true',expires);
+      return Array.from(sql.exec('SELECT changes() AS n'))[0].n===1;
+    }
   });
 }

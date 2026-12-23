@@ -47,7 +47,7 @@ function retainConfirmedRewards(next,previous){
  * C5.b.3 client transport. It does not create a GuardSession, progress clock,
  * dispense a drug, or make a second clinical authority in the browser.
  * The server is the only writer. A caller drives maintain() from the existing
- * animation frame; no timers or new scheduling loops are added.
+ * animation frame. Socket lease/recovery maintenance belongs to the transport.
  */
 export function createDurableCooperativeReplica({
  window,roomId,clientKey,storage,actorId=null,authorization=()=>null,onSnapshot=()=>{},onError=()=>{},onCommitted=()=>{},
@@ -60,6 +60,9 @@ export function createDurableCooperativeReplica({
  let observing=null,observationVersion=0,pendingAdvisoryEpoch=-1,desiredFocus=null;
  let lastSuccessfulSync=-Infinity;
  let residentTransport=false,motionFlight=null,spatialEpoch=-1;
+ // Durable epochs can be equal across independent motion/chat publications.
+ // Preserve wire order even when Promise receipt handlers run after a push.
+ const frameOrder=new WeakMap();let wireOrder=0,clinicalOrder=0,spatialOrder=0;
  const patientViews=new Map(),controllers=new Set(),pending=new Map(),pendingHints=new Map(),pendingShifts=new Map();
  const shiftStorageKey=key+':shift-controls';
  const saveShifts=()=>{try{storage?.setItem(shiftStorageKey,JSON.stringify([...pendingShifts.values()].map(x=>x.request)));}catch{}};
@@ -108,15 +111,17 @@ export function createDurableCooperativeReplica({
   if(response.shiftAcknowledgement&&waitingShift){pendingShifts.delete(shiftId);waitingShift.resolve?.(clone(response.shiftAcknowledgement));saveShifts();}
   if(pendingChanged)save();
   if(response.readOnly!==true&&response.commitNotice===true)try{onCommitted(response.epoch);}catch{/* a notification cannot undo a confirmed receipt */}
-  if(response.epoch<epoch)return false;
+  const order=frameOrder.get(response);
+  if(response.epoch<epoch||order!==undefined&&order<clinicalOrder)return false;
+  if(order!==undefined)clinicalOrder=order;
   epoch=response.epoch;
   const previous=current?.clinical;
   if(response.wardPage)try{onWardPage(response.wardPage);}catch{/* social presentation cannot invalidate clinical ACKs */}
   const next={...response,clinical:retainConfirmedRewards(response.clinical,previous)};delete next.wardPage;
   const communication=withRoomConversation(next.clinical.communication,current?.clinical.communication);
   if(communication!==next.clinical.communication)next.clinical={...next.clinical,communication};
-  if(response.epoch<spatialEpoch&&current){next.spatial=current.spatial;next.motionReceipts=current.motionReceipts;}
-  else spatialEpoch=response.epoch;
+  if(current&&(response.epoch<spatialEpoch||order!==undefined&&order<spatialOrder)){next.spatial=current.spatial;next.motionReceipts=current.motionReceipts;}
+  else {spatialEpoch=response.epoch;if(order!==undefined)spatialOrder=order;}
   current=immutableReadModel(next,current);
   if(current.clinical.patient?.uid)patientViews.set(current.clinical.patient.uid,{clinical:current.clinical,catalog:current.catalog||[]});
   if(patientViews.size>24)patientViews.delete(patientViews.keys().next().value);
@@ -133,7 +138,9 @@ export function createDurableCooperativeReplica({
   onConversation();
  }
  function acceptSpatial(response){
-  if(disposed||!current||response.epoch<spatialEpoch)return;
+  const order=frameOrder.get(response);
+  if(disposed||!current||response.epoch<spatialEpoch||order!==undefined&&order<spatialOrder)return;
+  if(order!==undefined)spatialOrder=order;
   spatialEpoch=response.epoch;
   current=immutableReadModel({...current,spatial:response.spatial,motionReceipts:response.motionReceipts??current.motionReceipts},current);
   onSpatial(response.spatial);
@@ -201,6 +208,9 @@ export function createDurableCooperativeReplica({
   }finally{controllers.delete(controller);}
  }
  const stream=typeof window.WebSocket==='function'?createRoomSocketTransport({window,roomId,
+  onFrame:response=>frameOrder.set(response,++wireOrder),
+  onOpen:()=>{flushMotion();speechOutbox.maintain();if(pending.size||pendingHints.size||pendingShifts.size)synchronize().catch(()=>{});},
+  onMaintain:()=>{flushMotion();speechOutbox.maintain();},
   ticket:()=>request('socket'),onPush:response=>{if(!disposed)accept(response);},onSpatial:acceptSpatial,
   onSpeech:response=>{acceptSpatial(response);if(!disposed)presentSpeech(response);},onConversation:acceptConversation}):null;
  const speechOutbox=createRoomSpeechOutbox({storage,key:key+':speech:'+actorId,

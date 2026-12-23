@@ -1,4 +1,4 @@
-import {socialService as core} from './_accounts.js';
+import {socialService as core,sharedSocialBridge,guardBridgeConfig} from './_accounts.js';
 import {isSignalingEndpoint} from '../src/v5/social/social-route-policy.js';
 const maxBytes=16000;
 export async function handler(req,res,{signaling=false}={}){
@@ -16,7 +16,10 @@ export async function handler(req,res,{signaling=false}={}){
   // Vercel's catch-all rewrite may send /api/lobby-sync through
   // /api/social?route=lobby-sync. Both must publish the SAME shared presence.
   const signal=signaling||isSignalingEndpoint({path:url.pathname,route:query.route});
-  const result=await (signal?core.signalRoute({method:req.method,query,headers:req.headers,body:data}):core.route({method:req.method,path:query.route||url.pathname,query,headers:req.headers,body:data}));
+  const input={method:req.method,path:query.route||url.pathname,query,headers:req.headers,body:data};
+  const bridge=sharedSocialBridge&&!/^\/?(?:api\/)?health$/.test(input.path);
+  if(bridge&&'https://'+host!==guardBridgeConfig.origin)throw Error('Vercel social origin is not configured');
+  const result=bridge?await sharedSocialBridge(input):await(signal?core.signalRoute(input):core.route(input));
   if(result.cookies?.length)res.setHeader('Set-Cookie',result.cookies);
   res.statusCode=result.status;res.end(JSON.stringify(result.body));
  }catch(e){
