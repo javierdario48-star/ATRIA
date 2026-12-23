@@ -445,6 +445,7 @@ export function createDurableCooperativeReplica({
   setTyping(value){if(lastTyping!==!!value){typing=!!value;lastTyping=!!value;}},
   confirm(revision,outcomeId){const key=JSON.stringify([revision,outcomeId]);if(key!==confirmationKey){confirmationKey=key;confirmation={revision,outcomeId};}},
   read:presented,
+  presentationRead:selectedClinical,
   isStreaming:()=>stream?.isOpen()??false,
   usesResidentTransport:()=>residentTransport,
   transportDiagnostics:()=>({mode:residentTransport?'room-websocket':'legacy-http',...(stream?.diagnostics()??{open:false}),speech:speechOutbox.diagnostics()}),

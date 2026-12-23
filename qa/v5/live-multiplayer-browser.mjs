@@ -15,6 +15,7 @@ const state=JSON.parse(await readFile(directory+'/participants.json','utf8'));
 const live=await openLiveQaSession(directory,process.env.ATRIA_VERCEL_ACCESS_FILE);
 assert.equal(state.bots.length,4);assert(state.bots.every(b=>b.username.startsWith('qa_rt_')));
 const count=Number(process.env.ATRIA_PLAYERS||4),samples=Number(process.env.ATRIA_PROPAGATION_SAMPLES||3),label=process.env.ATRIA_PROPAGATION_LABEL||'live-baseline';
+const runNonce=Date.now();
 assert([2,4].includes(count));
 const pw=createRequire(import.meta.url)(process.env.PLAYWRIGHT_MODULE_PATH||'playwright');
 const proxyURL=process.env.HTTPS_PROXY?new URL(process.env.HTTPS_PROXY):null;
@@ -26,10 +27,10 @@ const safeError=e=>String(e?.message||e).split('\n')[0].replace(/([?&]ticket=)[^
 async function api(index,path,body){return live.api(live.state.bots[index],path,body);}
 async function exchange(rows,prefix,iterations){
  for(let n=0;n<iterations;n++)for(let i=0;i<count;i++){
-  const p=pages[i],text=prefix+'-'+i+'-'+n;await p.locator('#dieInput').fill(text);await p.locator('#chatForm [type="submit"]').click();await p.locator('#dieInput').blur();const at=await p.evaluate(()=>window.__propagation.at);
+  const p=pages[i],text=prefix+'-'+runNonce+'-'+i+'-'+n;await p.locator('#dieInput').fill(text);await p.locator('#chatForm [type="submit"]').click();await p.locator('#dieInput').blur();const at=await p.evaluate(()=>window.__propagation.at);
   for(let j=0;j<count;j++)if(j!==i){try{
    await pages[j].waitForFunction(t=>window.__propagation.messages.some(r=>r.text===t),text,{timeout:12000});
-   const r=await pages[j].evaluate(t=>window.__propagation.messages.find(r=>r.text===t),text),frame=sockets.filter(s=>s.player===j).flatMap(s=>s.received).find(f=>f.messages.includes(text));
+   const r=await pages[j].evaluate(t=>window.__propagation.messages.find(r=>r.text===t),text),frame=await pages[j].evaluate(t=>window.__liveNetwork.frames.find(f=>f.messages?.includes(t)),text);
    rows.push({from:i,to:j,text,ms:r.at-at,...(frame?{inputToFrameMs:frame.at-at,frameToPresentationMs:r.at-frame.at}:{})});
   }catch{rows.push({from:i,to:j,text,missing:true});}}
  }
@@ -41,13 +42,18 @@ try{
   await context.addCookies(Object.entries({...protection,...bots[i].cookies}).map(([name,value])=>({name,value,url:state.origin+'/',secure:true,httpOnly:true,sameSite:'Lax'})));
   const p=await context.newPage();pages.push(p);p.setDefaultTimeout(60000);p.on('pageerror',e=>errors.push({player:i,message:e.message}));
   await p.addInitScript(key=>{localStorage.setItem('atria.v5.social.client',key);window.__liveRtc=0;const Peer=window.RTCPeerConnection;if(Peer)window.RTCPeerConnection=new Proxy(Peer,{construct(t,a,n){window.__liveRtc++;return Reflect.construct(t,a,n);}});},bots[i].key);
-  p.on('response',async r=>{if(!new URL(r.url()).pathname.startsWith('/api/'))return;await r.finished().catch(()=>{});network.push({player:i,path:new URL(r.url()).pathname,status:r.status(),timing:r.request().timing()});});
-  p.on('websocket',ws=>{const row={player:i,path:new URL(ws.url()).pathname,sent:[],received:[]};sockets.push(row);ws.on('framesent',f=>{try{const m=JSON.parse(String(f.payload));row.sent.push({id:m.id,action:m.action,clinical:!!m.body?.commands?.length,at:Date.now()});}catch{}});ws.on('framereceived',f=>{try{const raw=String(f.payload),m=JSON.parse(raw);row.received.push({requestId:m.requestId,kind:m.kind,channel:m.channel,at:Date.now(),messages:raw.match(/prop-(?:live|lobby|team)-[0-9-]+/g)||[]});}catch{}});});
+  await p.addInitScript(()=>{
+   window.__liveNetwork={sockets:[],frames:[],longTasks:[]};const Socket=window.WebSocket;
+   window.WebSocket=new Proxy(Socket,{construct(t,a,n){const row={path:new URL(a[0],location.href).pathname,createdAt:performance.timeOrigin+performance.now()};window.__liveNetwork.sockets.push(row);const socket=Reflect.construct(t,a,n);socket.addEventListener('open',()=>row.openedAt=performance.timeOrigin+performance.now());socket.addEventListener('message',e=>{if(typeof e.data==='string'){const markers=e.data.match(/prop-(?:live|lobby|team)-[0-9-]+/g);if(markers)window.__liveNetwork.frames.push({at:performance.timeOrigin+performance.now(),messages:markers});}});return socket;}});
+   try{new PerformanceObserver(list=>{for(const e of list.getEntries())window.__liveNetwork.longTasks.push({at:performance.timeOrigin+e.startTime,ms:e.duration});}).observe({type:'longtask',buffered:true});}catch{}
+  });
+  p.on('response',async r=>{const path=new URL(r.url()).pathname;if(!path.startsWith('/api/'))return;await r.finished().catch(()=>{});const row={player:i,path,status:r.status(),timing:r.request().timing()};if(path==='/api/clinical'){try{row.action=r.request().postDataJSON().action;if(r.status()>=400){const body=await r.json();row.error={code:body.code,message:body.error};}}catch{}}network.push(row);});
+  p.on('websocket',ws=>{const row={player:i,path:new URL(ws.url()).pathname,createdAt:Date.now(),sent:[],received:[]};sockets.push(row);ws.on('framesent',f=>{try{const m=JSON.parse(String(f.payload));row.sent.push({id:m.id,action:m.action,clinical:!!m.body?.commands?.length,at:Date.now()});}catch{}});ws.on('framereceived',f=>{try{const raw=String(f.payload),m=JSON.parse(raw);row.received.push({requestId:m.requestId,kind:m.kind,channel:m.channel,at:Date.now(),messages:raw.match(/prop-(?:live|lobby|team)-[0-9-]+/g)||[]});}catch{}});});
   await p.goto(state.origin,{waitUntil:'domcontentloaded',timeout:90000});await p.waitForFunction(()=>document.body.dataset.boot==='ready');
   await p.locator('#welcomeContinue').click();const joined=performance.now();
-  await p.waitForFunction(()=>atriaV5.snapshot().phase==='lobby'&&document.getElementById('splash').hidden);
+  await p.waitForFunction(()=>atriaV5.snapshot({sceneOnly:true}).phase==='lobby'&&document.getElementById('splash').hidden);
   if(i)for(let j=0;j<i;j++){
-   await Promise.all([pages[j].waitForFunction(name=>atriaV5.snapshot().others.some(p=>p.name===name),bots[i].account.name),p.waitForFunction(name=>atriaV5.snapshot().others.some(p=>p.name===name),bots[j].account.name)]);
+   await Promise.all([pages[j].waitForFunction(name=>atriaV5.snapshot({sceneOnly:true}).others.some(p=>p.name===name),bots[i].account.name),p.waitForFunction(name=>atriaV5.snapshot({sceneOnly:true}).others.some(p=>p.name===name),bots[j].account.name)]);
    report.lobby.push({from:i,to:j,visibleBothDirectionsMs:performance.now()-joined});
   }
   console.log('ATRIA_LIVE_ENTRY '+JSON.stringify({player:i,phase:'lobby'}));
@@ -62,7 +68,7 @@ try{
   for(let i=1;i<count;i++)await host.locator('#coopDoctors label').filter({hasText:bots[i].account.name}).locator('input').check();
   await host.locator('[data-action="start-guard"]').click();await host.getByRole('heading',{name:'Invitación enviada',exact:true}).waitFor();
   for(const p of pages.slice(1)){await clickHudAction(p,'peopleButton');await p.locator('[data-action="join-coop"]').click();}
-  await Promise.all(pages.map(p=>p.waitForFunction(()=>atriaV5.snapshot().phase==='guard'&&atriaV5.diagnostics().cooperative.durable)));
+  await Promise.all(pages.map(p=>p.waitForFunction(()=>atriaV5.snapshot({sceneOnly:true}).phase==='guard'&&atriaV5.diagnostics().cooperative.durable)));
   const clients=await Promise.all(pages.map(p=>p.evaluate(()=>atriaV5.diagnostics().cooperative)));roomId=clients[0].roomId;assert(clients.every(c=>c.roomId===roomId));
   report.roomId=roomId;console.log('ATRIA_LIVE_GUARD '+JSON.stringify({players:count,roomId}));
   await Promise.all(pages.map(p=>p.waitForFunction(()=>atriaV5.diagnostics().cooperative.transport?.open)));
@@ -74,21 +80,23 @@ try{
   await Promise.all(pages.map(p=>p.locator('[data-guard-channel="clinical"]').click()));
   stage='motion';
   for(let n=0;n<samples;n++)for(let i=0;i<count;i++){
-   await pages[i].waitForFunction(()=>!atriaV5.snapshot().player.moving);await pages[i].locator('#dieInput').blur();
-   await Promise.all(pages.map(p=>p.waitForFunction(id=>!atriaV5.snapshot().others.find(p=>p.id===id)?.moving,actors[i])));
+   await pages[i].waitForFunction(()=>!atriaV5.snapshot({sceneOnly:true}).player.moving);await pages[i].locator('#dieInput').blur();
+   await Promise.all(pages.map(p=>p.waitForFunction(id=>!atriaV5.snapshot({sceneOnly:true}).others.find(p=>p.id===id)?.moving,actors[i])));
    await Promise.all(pages.map(p=>p.evaluate(()=>window.__propagation.motion=[])));
    await pages[i].keyboard.press(n%2?'ArrowRight':'ArrowLeft');const at=await pages[i].evaluate(()=>window.__propagation.at);
    for(let j=0;j<count;j++)if(j!==i){try{await pages[j].waitForFunction(({id,at})=>window.__propagation.motion.some(r=>r.actorId===id&&r.at>=at),{id:actors[i],at},{timeout:12000});const r=await pages[j].evaluate(({id,at})=>window.__propagation.motion.find(r=>r.actorId===id&&r.at>=at),{id:actors[i],at});report.movement.push({from:i,to:j,ms:r.at-at,animatedAtFirstRepresentation:r.animated});}catch{report.movement.push({from:i,to:j,missing:true});}}
   }
   report.clients=await Promise.all(pages.map(p=>p.evaluate(()=>atriaV5.diagnostics().cooperative)));report.rtcConstructions=await Promise.all(pages.map(p=>p.evaluate(()=>window.__liveRtc)));
   report.summary={messages:q(report.messages.filter(x=>!x.missing).map(x=>x.ms)),teamMessages:q(report.teamMessages.filter(x=>!x.missing).map(x=>x.ms)),lobbyMessages:q(report.lobbyMessages.filter(x=>!x.missing).map(x=>x.ms)),movement:q(report.movement.filter(x=>!x.missing).map(x=>x.ms)),missingMessages:[...report.messages,...report.lobbyMessages,...report.teamMessages].filter(x=>x.missing).length,missingMovement:report.movement.filter(x=>x.missing).length};
-  report.passed=report.summary.missingMessages===0&&report.summary.missingMovement===0&&errors.length===0;
+  report.measurement={observer:'scene-only, one RAF',uniqueMarkersPerRun:true,receiveTimestamp:'browser WebSocket event',physicalDevice:false};
+  report.passed=report.summary.missingMessages===0&&report.summary.missingMovement===0&&errors.length===0&&[...report.messages,...report.lobbyMessages,...report.teamMessages].every(r=>r.ms>=0);
   console.log('ATRIA_LIVE_PROPAGATION '+JSON.stringify(report.summary));
  }
 }catch(error){report.error=safeError(error);report.stage=stage;throw Error(report.error);}
 finally{
  for(let i=0;i<contexts.length;i++){
   const context=contexts[i];try{
+   report.browserTiming??=[];report.browserTiming.push({player:i,...await pages[i].evaluate(()=>window.__liveNetwork)});
    const current=pages[i]&&!pages[i].isClosed()?await pages[i].evaluate(()=>({cooperative:atriaV5.diagnostics().cooperative,turn:atriaV5.snapshot().clinical?.shift?.turn})).catch(()=>null):null;
    const jar=await context.cookies(state.origin);for(const cookie of jar)if(cookie.name==='__Host-atria_v5')live.state.bots[i].cookies[cookie.name]=cookie.value;
    await pages[i]?.close();const id=current?.cooperative?.roomId??roomId;

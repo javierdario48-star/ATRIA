@@ -61,7 +61,7 @@ export function applyReadModelDelta(base,changes){
 /** Per-connection revisions, separate from the clinical receipt revision. */
 export function createGuardViewStream(roomId){
  let base=null,sequence=0;
- return {reset(){base=null;},encode(view,requestId=null,channel=null){
+ return {read:()=>base,reset(){base=null;},encode(view,requestId=null,channel=null){
   const next=immutableReadModel(view,base),frame={v:GUARD_PROTOCOL_VERSION,roomId,seq:++sequence,requestId,...(channel?{channel}:{})};
   // JSON tuples retain exact paths/values without repeating property names
   // thousands of times. [path] deletes; [path,value] replaces/appends.

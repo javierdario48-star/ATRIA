@@ -29,9 +29,9 @@ try{
   await p.goto(h.url);await p.waitForFunction(()=>document.body.dataset.boot==='ready');
   await p.locator('#doctorName').fill('Doctor Propagation '+String.fromCharCode(65+i));await p.locator('#welcomeNameForm button').click();await p.locator('#enterButton').click();
   await p.locator('#newDoctorPassword').fill('safe-test-password-123');await p.locator('#welcomePasswordForm button').click();
-  const joined=performance.now();await p.waitForFunction(()=>atriaV5.snapshot().phase==='lobby'&&document.getElementById('splash').hidden);
+  const joined=performance.now();await p.waitForFunction(()=>atriaV5.snapshot({sceneOnly:true}).phase==='lobby'&&document.getElementById('splash').hidden);
   if(i)for(let j=0;j<i;j++){
-   await Promise.all([pages[j].waitForFunction(name=>atriaV5.snapshot().others.some(p=>p.name===name),'Doctor Propagation '+String.fromCharCode(65+i)),p.waitForFunction(name=>atriaV5.snapshot().others.some(p=>p.name===name),'Doctor Propagation '+String.fromCharCode(65+j))]);
+   await Promise.all([pages[j].waitForFunction(name=>atriaV5.snapshot({sceneOnly:true}).others.some(p=>p.name===name),'Doctor Propagation '+String.fromCharCode(65+i)),p.waitForFunction(name=>atriaV5.snapshot({sceneOnly:true}).others.some(p=>p.name===name),'Doctor Propagation '+String.fromCharCode(65+j))]);
    report.lobby.push({from:i,to:j,visibleBothDirectionsMs:performance.now()-joined});
   }
  }
@@ -40,7 +40,7 @@ try{
  for(let i=1;i<count;i++)await host.locator('#coopDoctors label').filter({hasText:'Doctor Propagation '+String.fromCharCode(65+i)}).locator('input').check();
  await host.locator('[data-action="start-guard"]').click();await host.getByRole('heading',{name:'Invitación enviada',exact:true}).waitFor();
  for(const p of pages.slice(1)){await clickHudAction(p,'peopleButton');await p.locator('[data-action="join-coop"]').click();}
- await Promise.all(pages.map(p=>p.waitForFunction(()=>atriaV5.snapshot().phase==='guard'&&atriaV5.diagnostics().cooperative.durable)));
+ await Promise.all(pages.map(p=>p.waitForFunction(()=>atriaV5.snapshot({sceneOnly:true}).phase==='guard'&&atriaV5.diagnostics().cooperative.durable)));
  const socketDeadline=Date.now()+10000;
  while(!pages.every((_,i)=>sockets.some(s=>s.player===i&&s.path.startsWith('/api/guard-socket/')&&s.received.some(f=>f.kind==='state')))){
   assert(Date.now()<socketDeadline,'each client must receive actual resident WebSocket state');await new Promise(r=>setTimeout(r,20));
@@ -60,8 +60,8 @@ try{
  }
  stage='motion';
  for(let n=0;n<samples;n++)for(let i=0;i<count;i++){
-  const p=pages[i];await p.waitForFunction(()=>!atriaV5.snapshot().player.moving);await p.locator('#dieInput').blur();
-  await Promise.all(pages.map(remote=>remote.waitForFunction(actor=>!atriaV5.snapshot().others.find(p=>p.id===actor)?.moving,actors[i])));
+  const p=pages[i];await p.waitForFunction(()=>!atriaV5.snapshot({sceneOnly:true}).player.moving);await p.locator('#dieInput').blur();
+  await Promise.all(pages.map(remote=>remote.waitForFunction(actor=>!atriaV5.snapshot({sceneOnly:true}).others.find(p=>p.id===actor)?.moving,actors[i])));
   await Promise.all(pages.map(p=>p.evaluate(()=>window.__propagation.motion=[])));
   await p.keyboard.press(n%2?'ArrowRight':'ArrowLeft');const at=await p.evaluate(()=>window.__propagation.at);
   for(let j=0;j<count;j++)if(j!==i){

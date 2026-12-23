@@ -361,7 +361,7 @@ export async function createApplication({document,window,content,signal,offline=
    if(eligible.length){coopCaseId=eligible[0].id;coopGuardSelection=p;cooperativeFlow.begin('host');}
   }
   if(!room||role==='host'&&!coopCaseId||
-   !cooperativeFlow.mayEnter(role,{phase:world.readFrame().phase,hasSession:!!guardSession,recovering:state.recovering}))return;
+   !cooperativeFlow.mayEnter(role,{phase:world.readFrame().phase,hasSession:!!guardSession,recovering:state.recovering,room}))return;
   nextCooperativeAdmission=now+1000;
   beginCooperativeRoom(room);
  }
@@ -435,7 +435,7 @@ export async function createApplication({document,window,content,signal,offline=
    authorization:()=>social.credentials().authorization,storage:sessionStorage,
    wardCursor:()=>social.wardCursor(),onWardPage:value=>social.acceptWardPage(value),
    onWardSpeech:showWardSpeech,
-   onConversation:()=>{if(durableClient===client&&!destroyed)renderGuardCommunication();},
+   onConversation:()=>{if(durableClient===client&&!destroyed)renderRoomCommunication();},
    onSpatial:spatial=>{if(durableClient===client&&!destroyed)world.applySharedSpatial(spatial,window.performance.now(),client.lastAcknowledgedMotion(actorId));},
    onCommitted:epoch=>{
     if(durableClient===client&&coopRoomId===room.id&&!destroyed)
@@ -694,14 +694,19 @@ export async function createApplication({document,window,content,signal,offline=
   const speaker=social.state().room?.members.find(m=>m.userId===userId);
   freeWardSpeech.record({id:key,name:speaker?.name||'Médico',text});
   world.showGuardMessage(userId,text,window.performance.now());
-  renderGuardCommunication();
+  renderRoomCommunication();
+ }
+ function presentConversation(clinicalState){
+  return presentGuardConversation({clinicalState,world,social,coopRoomId,guardChannels,ui,window,
+   guardSpeech,seenGuardMessages,seenNpcMessages,seenNurseCues,nurseCueRows,speechTiming,hospitalAudio,
+   wardChatHistory,durableClient,transcript,freeWardSpeech});
+ }
+ function renderRoomCommunication(){
+  if(guardSession)presentConversation(guardSession.presentationRead?.()??guardSession.read());
  }
  function renderGuardCommunication(){
   if(!guardSession)return;
-  const clinicalState=guardSession.read();
-  const patientId=presentGuardConversation({clinicalState,world,social,coopRoomId,guardChannels,ui,window,
-   guardSpeech,seenGuardMessages,seenNpcMessages,seenNurseCues,nurseCueRows,speechTiming,hospitalAudio,
-   wardChatHistory,durableClient,transcript,freeWardSpeech});
+  const clinicalState=guardSession.presentationRead?.()??guardSession.read(),patientId=presentConversation(clinicalState);
   clinicalUI.render();
   const closure=clinicalState.caseReward||clinicalState.patient.closure;
   const doctor=clinicalState.hintBinding?.actorId;
@@ -1060,7 +1065,7 @@ export async function createApplication({document,window,content,signal,offline=
   if(guardSession&&guardChannels.state().active==='team'&&!clinical&&!patientUid){
    const session=guardSession,id='team-'+messageEpoch+'-'+(++messageNumber);
    try{
-    const pending=session.post({id,text,channel:'team'});renderGuardCommunication();
+    const pending=session.post({id,text,channel:'team'});renderRoomCommunication();
     const receipt=await pending;if(guardSession===session)notifyClinicalRejection(receipt);return receipt;
    }catch{toast('El mensaje de equipo sigue pendiente. Se enviará al reconectar.');return;}
   }
@@ -1656,7 +1661,7 @@ export async function createApplication({document,window,content,signal,offline=
  if(signal)listen(signal,'abort',destroy,{once:true});
  drawWorld();resume();
  await welcome.restore();
- return Object.freeze({snapshot:()=>({...world.readFrame(),history:structuredClone(history),clinical:guardSession?.read()||null}),
+ return Object.freeze({snapshot:({sceneOnly=false}={})=>sceneOnly?world.readFrame():({...world.readFrame(),history:structuredClone(history),clinical:guardSession?.read()||null}),
   diagnostics:()=>({destroyed,raf:raf===null?0:1,listeners:destroyed?0:listeners.length+atriaKeyboard.listenerCount()+renderer.metrics().listeners,timers:0,frames,
    frameErrors:{count:frameErrorCount,last:lastFrameError?{...lastFrameError}:null},
    renderer:renderer.metrics(),keyboard:{open:atriaKeyboard.isOpen()},audio:hospitalAudio.state(),generation:world.readFrame().generation,

@@ -25,7 +25,7 @@ export class AtriaSocial extends DurableObject {
  constructor(ctx,env){
   super(ctx,env);this.ctx=ctx;this.env=env;this.cache=createSqlCache(ctx.storage.sql);this.budget=createBudget(ctx.storage);
   this.handle=ready(env)?createBetaServer(env,this.cache,{guardControl:guardControl(env)}):unavailable;
-  if(ready(env))this.lobby=createLobbySocket({ctx,cache:this.cache,gateway:this.handle.social,
+  if(ready(env))this.lobby=createLobbySocket({ctx,cache:this.cache,gateway:this.handle.social,residentEnabled:()=>env.ATRIA_RESIDENT_GUARDS_ENABLED==='1',
    originAllowed:origin=>origin===env.ATRIA_PUBLIC_ORIGIN||origins(env).includes(origin)||origin===this.serviceOrigin});
  }
  async route(request,clientOrigin){
@@ -36,7 +36,19 @@ export class AtriaSocial extends DurableObject {
    const identity=await this.handle.social.realtimeIdentity(Object.fromEntries(request.headers));
    if(identity){const result=await this.lobby.chat(identity.actor,await readBody(request),{verified:true});return json(result.status,result.body,identity.cookies);}
   }
-  const result=await this.handle(request);
+  let result=await this.handle(request);
+  if(result.ok&&url.pathname.startsWith('/api/rooms')){
+   const body=await result.clone().json();
+   if(body.room){
+    if(url.pathname==='/api/rooms'&&request.method==='POST'&&this.env.ATRIA_RESIDENT_GUARDS_ENABLED==='1')
+     await this.cache.set('lobby-native-admission:'+body.room.id,true,{ttl:21600});
+    body.room=await this.lobby.projectRoom(body.room);result=json(result.status,body,result.headers.getSetCookie());
+   }
+  }
+  if(result.ok&&url.pathname.startsWith('/api/profiles/')){
+   const body=await result.clone().json();if(body.profile)body.profile.status=this.lobby.status(body.profile.actorId)??body.profile.status;
+   result=json(result.status,body,result.headers.getSetCookie());
+  }
   if(result.ok&&url.pathname==='/api/account/profile')this.lobby.profile((await result.clone().json()).account);
   if(result.ok&&request.method!=='GET'&&mutatesSocial(url.pathname))this.lobby.changed();
   return result;

@@ -18,6 +18,14 @@ test('state stream appends clinical events and receipts without retransmitting t
  const before=receiver.read(),value=receiver.accept(frame);assert.deepEqual(value,next);
  assert.equal(value.clinical.patient,before.clinical.patient);assert(Object.isFrozen(value));
 });
+test('spatial publication reuses its normalized clinical projection without traversing the source again',()=>{
+ let reads=0;const clinical={};Object.defineProperty(clinical,'patient',{enumerable:true,get(){reads++;return {uid:'P',history:Array.from({length:2000},(_,id)=>({id,text:'Prior clinical history'}))};}});
+ const stream=createGuardViewStream('R');stream.encode({epoch:1,clinical,spatial:{doctors:[{id:'D',x:1}]}});
+ const prior=stream.read();reads=0;
+ const packet=stream.encode({...prior,spatial:{doctors:[{id:'D',x:2}]}});
+ assert.equal(reads,0);assert.equal(stream.read().clinical,prior.clinical);assert.equal(packet.kind,'delta');
+ assert(!JSON.stringify(packet).includes('Prior clinical history'));
+});
 test('missing delta bases require resynchronization and fresh state replaces a prior connection sequence',()=>{
  const receiver=createGuardViewReceiver('R'),stream=createGuardViewStream('R');receiver.accept(stream.encode({a:1}));
  const stale=stream.encode({a:2});stale.base=0;assert.throws(()=>receiver.accept(stale),/base/);

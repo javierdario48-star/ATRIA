@@ -6,7 +6,10 @@ export function createCooperativeLifecycle(){
   begin(role){intent={role,generation:++generation};roomId=null;receipts.clear();return intent.generation;},
   cancel(){generation++;intent=null;roomId=null;receipts.clear();},
   current:token=>token===intent?.generation,
-  mayEnter(role,{phase,hasSession,recovering=false}){return phase==='lobby'&&!hasSession&&(intent?.role===role||role==='guest'&&recovering&&!intent);},
+  mayEnter(role,{phase,hasSession,recovering=false,room=null}){
+   return phase==='lobby'&&!hasSession&&(!room||room.allAccepted===true)&&
+    (role!=='guest'||room?.authorityReady!==false)&&(intent?.role===role||role==='guest'&&recovering&&!intent);
+  },
   bind(id){roomId=id;},
   confirm(room,eventId,actor,p,members){if(room!==roomId||eventId!==outcomeId(p)||!eventId||!members.some(x=>x.userId===actor))return false;receipts.set(actor,eventId);return true;},
   delivered(p,hostId,members){const id=outcomeId(p);return !!id&&members.every(x=>x.userId===hostId||receipts.get(x.userId)===id);}

@@ -2,6 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {createGuardViewStream,parseGuardRequest,guardFailureFrame,GUARD_PROTOCOL_VERSION,GUARD_MAX_BUFFERED_BYTES} from '../src/v5/core/guard-protocol.js';
 import {lobbyPresence} from '../src/v5/core/lobby-presence.js';
 import {socialAppearance} from '../src/v5/app/avatar-appearance.js';
+import {immutableReadModel} from '../src/v5/core/immutable-read-model.js';
 import {json} from './http.js';
 const fail=(code)=>Object.assign(Error(code),{code});
 const attachment=socket=>socket.deserializeAttachment();
@@ -10,7 +11,7 @@ const attachment=socket=>socket.deserializeAttachment();
  * Spatial frames are ephemeral. Chat uses the original durable/idempotent
  * history. Contacts/membership refresh on mutations, never on a spatial tick.
  */
-export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}){
+export function createLobbySocket({ctx,cache,gateway,originAllowed,residentEnabled=()=>false,now=Date.now}){
  const streams=new Map(),poses=new Map(),metadata=new Map(),refreshing=new Map(),persisting=new Map(),rates=new Map();
  const guards=new Map((cache.entries?.('guard-presence:')??[]).map(([key,value])=>[key,value]));
  let messages=[],historyFlight=null,historyLoaded=false,chatTail=Promise.resolve(),pendingChats=0;
@@ -48,7 +49,7 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}
    const result=await gateway.realtimeRoute(actor,'lobby/chat',{method:'POST',body});
    if(result.status!==200)throw Object.assign(fail(result.status===400?'invalid':'unavailable'),{status:result.status});
    const entry=result.body.message;
-   messages=[...messages.filter(m=>m.sequence!==entry.sequence),entry].sort((a,b)=>a.sequence-b.sequence).slice(-90);
+   messages=immutableReadModel([...messages.filter(m=>m.sequence!==entry.sequence),entry].sort((a,b)=>a.sequence-b.sequence).slice(-90),messages);
    broadcast();return result;
   });
  }
@@ -67,9 +68,9 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}
    const next={...metadata.get(socket)};
    if(contacts.status===200)next.contacts=contacts.body;
    delete next.room;delete next.roomUnavailable;next.selectedRoomId=a.selectedRoomId??null;
-   if(selected?.status===200)next.room=selected.body.room;
+   if(selected?.status===200)next.room=await projectRoom(selected.body.room);
    else if(selected)next.roomUnavailable=selected.status;
-   metadata.set(socket,next);send(socket);
+   metadata.set(socket,immutableReadModel(next,metadata.get(socket)));send(socket);
    }while(slot.dirty);
   })().finally(()=>refreshing.delete(socket));slot.task=task;refreshing.set(socket,slot);return task;
  }
@@ -85,7 +86,7 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}
     // A chat can commit while this read is in flight. Never replace a newer
     // message with the page captured before that commit.
     const all=new Map([...result.body.messages,...messages].map(m=>[m.sequence,m]));
-    messages=[...all.values()].sort((a,b)=>a.sequence-b.sequence).slice(-90);historyLoaded=true;broadcast();
+    messages=immutableReadModel([...all.values()].sort((a,b)=>a.sequence-b.sequence).slice(-90),messages);historyLoaded=true;broadcast();
    }
   })().finally(()=>historyFlight=null);historyFlight=task;return task;
  }
@@ -178,6 +179,18 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}
   const key='guard-presence:'+value.roomId+':'+value.actorId,prior=guards.get(key);
   if(prior&&(value.generation<prior.generation||value.generation===prior.generation&&value.sentAt<=prior.sentAt))return;
   const next={...value,lastSeen:now()};guards.set(key,next);await cache.set(key,next,{ttl:21600});broadcast();
+  // The existing admission notification releases waiting guests through the
+  // lobby stream. They never need to probe an authority that does not exist.
+  for(const socket of sockets()){
+   const meta=metadata.get(socket);if(meta?.room?.id!==value.roomId||meta.room.hostUserId!==value.actorId)continue;
+   metadata.set(socket,immutableReadModel({...meta,room:await projectRoom(meta.room)},meta));send(socket);
+  }
+ }
+ async function projectRoom(room){
+  const {authorityReady,...original}=room;
+  if(!residentEnabled()||!await cache.get('lobby-native-admission:'+room.id))return original;
+  const host=guards.get('guard-presence:'+room.id+':'+room.hostUserId);
+  return {...original,authorityReady:host?.phase==='guard'};
  }
  function profile(account){
   const appearance={level:account.level,color:socialAppearance(account.scrubColor,account.sex)};
@@ -189,5 +202,6 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,now=Date.now}
   broadcast();
  }
  const restoring=sockets().find(s=>attachment(s).until>now());if(restoring)wait(history(attachment(restoring)));
- return Object.freeze({ticket,open,message,close,changed,chat,guardPresence,profile});
+ return Object.freeze({ticket,open,message,close,changed,chat,guardPresence,profile,projectRoom,
+  status:actorId=>roster().find(p=>p.userId===actorId)?.status});
 }

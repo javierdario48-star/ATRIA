@@ -30,7 +30,7 @@ const errorResponse=e=>json(({forbidden:403,fenced:409,busy:409,missing:404,exis
  */
 export class AtriaGuardRoom extends DurableObject {
  constructor(ctx,env){
-  super(ctx,env);this.ctx=ctx;this.env=env;this.streams=new Map();this.accounts=new Map();this.lastViews=new Map();this.publication=createGuardPublication();
+  super(ctx,env);this.ctx=ctx;this.env=env;this.streams=new Map();this.accounts=new Map();this.publication=createGuardPublication();
   this.ready=ctx.blockConcurrencyWhile(async()=>{const id=await ctx.storage.get('atriaRoomId');if(id)this.configure(id);});
  }
  configure(id){
@@ -145,18 +145,18 @@ export class AtriaGuardRoom extends DurableObject {
   applyAccountProjection(view,projection);
   const wardSpeech=this.speech.read(actor);
   const next={...view,spatial:this.publication.spatial(view.spatial,view.epoch).value,...(account?{account}:{}),wardSpeech};
-  this.lastViews.set(socket,next);if(!channel)this.publication.clinicalSent(this.authority?.publicationRead()?.events);
+  if(!channel)this.publication.clinicalSent(this.authority?.publicationRead()?.events);
   socket.send(JSON.stringify(stream.encode(next,requestId,channel)));
  }
  async publishSpatial(metadata,spatial,{requester=null,requestId=null,speech=false}={}){
   for(const socket of this.ctx.getWebSockets())try{
-   const actor=socket.deserializeAttachment();this.assertController(actor);const prior=this.lastViews.get(socket),stream=this.streams.get(socket);
+   const actor=socket.deserializeAttachment();this.assertController(actor);const stream=this.streams.get(socket),prior=stream?.read();
    const id=socket===requester?requestId:null,channel=speech?'speech':'spatial';
    if(!prior||!stream){this.sendView(socket,await this.resident().observe({roomId:this.roomId,actorId:actor.actorId}),id,channel);continue;}
    if(socket.bufferedAmount>GUARD_MAX_BUFFERED_BYTES){socket.close(1013,'Reconnect to resume confirmed state');this.forgetSocket(socket);continue;}
    const next={...prior,epoch:metadata.epoch,spatial,motionReceipts:metadata.motionReceipts??prior.motionReceipts,
     ...(speech?{wardSpeech:this.speech.read(actor.actorId)}:{})};
-   this.lastViews.set(socket,next);socket.send(JSON.stringify(stream.encode(next,id,channel)));
+   socket.send(JSON.stringify(stream.encode(next,id,channel)));
   }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
  }
  async publish(except=null){
@@ -170,7 +170,7 @@ export class AtriaGuardRoom extends DurableObject {
  async publishConversation(result,requester,requestId){
   for(const socket of this.ctx.getWebSockets())try{
    const actor=socket.deserializeAttachment();this.assertController(actor);
-   const prior=this.lastViews.get(socket),stream=this.streams.get(socket);
+   const stream=this.streams.get(socket),prior=stream?.read();
    if(!prior||!stream){
     const view=await this.resident().observe({roomId:this.roomId,actorId:actor.actorId});
     if(socket===requester)view.acknowledgements=result.acknowledgements;
@@ -180,7 +180,7 @@ export class AtriaGuardRoom extends DurableObject {
    const next={...prior,epoch:result.epoch,clinical:{...prior.clinical,
     communication:withRoomConversation(prior.clinical.communication,result.conversation)},
     acknowledgements:socket===requester?result.acknowledgements:[]};
-   this.lastViews.set(socket,next);socket.send(JSON.stringify(stream.encode(next,socket===requester?requestId:null,'conversation')));
+   socket.send(JSON.stringify(stream.encode(next,socket===requester?requestId:null,'conversation')));
   }catch{try{socket.close(1008,'Guard authentication required');}catch{}this.forgetSocket(socket);}
  }
  async spatialInput(socket,actor,m,speech=false){
@@ -250,7 +250,7 @@ export class AtriaGuardRoom extends DurableObject {
    socket.send(JSON.stringify(guardFailureFrame(this.roomId,requestId,error)));
   }
  }
- forgetSocket(socket){this.streams.delete(socket);this.lastViews.delete(socket);}
+ forgetSocket(socket){this.streams.delete(socket);}
  webSocketClose(socket,code,reason){this.forgetSocket(socket);if(code>=1000&&code<5000&&![1004,1005,1006,1015].includes(code))socket.close(code,reason);else socket.close();}
  webSocketError(socket){this.forgetSocket(socket);try{socket.close(1011,'Reconnect to resume guard');}catch{}}
  async project(options){
