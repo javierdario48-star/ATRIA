@@ -140,8 +140,11 @@ export function createWorld(content,profile,checkpoint=null){
    navigation.move(expert,dt);
   }
  }
- let frameCache=null;
- const readFrame=()=>frameCache??=runtimeMetrics.sync('world.readFrame',()=>immutableReadModel({phase,mode,caseId,generation,player,nurses,patients,expert,others,entities:entities()}));
+ let frameCache=null,previousFrame=null;
+ const readFrame=()=>frameCache??=runtimeMetrics.sync('world.readFrame',()=>{
+  previousFrame=immutableReadModel({phase,mode,caseId,generation,player,nurses,patients,expert,others,entities:entities()},previousFrame);
+  return previousFrame;
+ });
  const snapshot=()=>runtimeMetrics.sync('world.snapshot',()=>structuredClone(readFrame()));
  if(checkpoint){
   if(checkpoint.schemaVersion!==1||checkpoint.profile.id!==profile.id||checkpoint.state.phase!=='guard')throw Error('incompatible world checkpoint');

@@ -4,6 +4,23 @@ import fs from 'node:fs';
 import {privateRoomMotionPrefix} from '../social/room-motion-scope.js';
 
 const read=name=>JSON.parse(fs.readFileSync(new URL('../content/'+name,import.meta.url)));
+test('immutable world frames reuse unaffected branches across input and message updates',async()=>{
+ const {createWorld}=await import('./world.js'),content={map:read('hospital.json'),beds:read('beds.json'),cases:read('cases.json')};
+ const world=createWorld(content,{id:'A',name:'Ana'});
+ world.enterGuard({mode:'coop',caseId:'PERI-PBE-001',authoritative:false});
+ const first=world.readFrame();
+ world.showGuardMessage('local-player','Hola',100);
+ const spoken=world.readFrame();
+ assert.equal(spoken.patients,first.patients,'conversation cannot recreate the unchanged patient projection');
+ assert.equal(spoken.nurses,first.nurses,'conversation cannot recreate unrelated nurse projections');
+ assert.notEqual(spoken.player,first.player);assert.equal(first.player.speechBubble,undefined);
+ world.target(spoken.player.x-32,spoken.player.y);world.step(1/60,120);
+ const moving=world.readFrame();
+ assert.equal(moving.patients,first.patients);assert.notEqual(moving.player,spoken.player);
+ assert(Object.isFrozen(moving.player));assert(Object.isFrozen(moving.patients));
+ const external=world.snapshot();external.patients[0].name='Changed by caller';
+ assert.notEqual(world.readFrame().patients[0].name,'Changed by caller');
+});
 test('movement input publishes a destination and stop before simulation or rendering, with detachable ownership',async()=>{
  const {createWorld}=await import('./world.js'),content={map:read('hospital.json'),beds:read('beds.json'),cases:read('cases.json')};
  const world=createWorld(content,{id:'A',name:'Ana'}),sent=[];
