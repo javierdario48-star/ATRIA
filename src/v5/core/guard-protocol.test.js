@@ -36,6 +36,42 @@ test('deltas handle deletions, shorter arrays, null and newly admitted patients 
  assert.deepEqual(applyReadModelDelta(old,readModelDelta(old,next)),next);assert.equal(old.a.length,2);
  assert.throws(()=>applyReadModelDelta(old,[{path:['__proto__','polluted'],value:1}]));
 });
+test('a differential frame bounds immutable allocations by changed containers, not changed fields',()=>{
+ const catalog=immutableReadModel(Array.from({length:1000},(_,id)=>({id,text:'Unchanged catalogue'})));
+ const doctors=immutableReadModel(Array.from({length:32},(_,id)=>({id,x:0,y:0})));
+ const old=immutableReadModel({catalog,spatial:{doctors}});
+ const changes=doctors.flatMap((d,i)=>[[['spatial','doctors',String(i),'x'],i+1],[['spatial','doctors',String(i),'y'],i+2]]);
+ // Count completed immutable nodes through the real platform primitive.
+ // The budget is the 32 changed doctors plus their three shared ancestors.
+ const freeze=Object.freeze;let frozenNodes=0,next;
+ try{Object.freeze=value=>{frozenNodes++;return freeze(value);};next=applyReadModelDelta(old,changes);}
+ finally{Object.freeze=freeze;}
+ assert(frozenNodes<=doctors.length+3,'one frame must not allocate the same immutable ancestors for every field');
+ assert.equal(next.catalog,catalog);assert.equal(old.spatial.doctors[0].x,0);
+ assert.deepEqual(next.spatial.doctors[31],{id:31,x:32,y:33});
+ assert(Object.isFrozen(next.spatial.doctors[31]));
+});
+test('overlapping delta paths preserve causal order, inserted values and earlier snapshots',()=>{
+ const original=immutableReadModel({roster:[{id:'A',position:{x:0,y:0}},{id:'B'}],clinical:{uid:'P'}});
+ const replacement={id:'C',position:{x:1,y:2}};
+ const next=applyReadModelDelta(original,[
+  [['roster','0','position','x'],99],
+  [['roster','0'],replacement],
+  [['roster','0','position','x'],7],
+  [['roster','1']],
+  [['roster','length'],1],
+  [['roster','0','id']]
+ ]);
+ assert.deepEqual(next,{roster:[{position:{x:7,y:2}}],clinical:{uid:'P'}});
+ assert.equal(next.clinical,original.clinical);
+ assert.equal(original.roster[0].position.x,0);assert.equal(original.roster.length,2);
+ assert.deepEqual(replacement,{id:'C',position:{x:1,y:2}});
+ assert(Object.isFrozen(next));assert(Object.isFrozen(next.roster));assert(Object.isFrozen(next.roster[0].position));
+ const root=applyReadModelDelta(original,[[[],{one:{value:1}}],[['one','value'],2]]);
+ assert.deepEqual(root,{one:{value:2}});assert(Object.isFrozen(root.one));
+ assert.throws(()=>applyReadModelDelta(original,[[['roster','0','position','x'],4],[['__proto__','polluted'],true]]));
+ assert.equal(original.roster[0].position.x,0);
+});
 test('version, room identity, input size and command action are validated before dispatch',()=>{
  const raw=JSON.stringify(guardRequest({roomId:'R',id:'one',action:'sync',body:{commands:[]}}));assert.equal(parseGuardRequest(raw,'R').id,'one');
  assert.throws(()=>parseGuardRequest(raw,'other'));assert.throws(()=>parseGuardRequest(raw.replace('"v":1','"v":2'),'R'));

@@ -126,9 +126,8 @@ export function createLobbySocket({ctx,cache,gateway,originAllowed,residentEnabl
   try{
    const a=attachment(socket);if(!a||a.until<=now())throw fail('forbidden');
    const m=parseGuardRequest(raw,'lobby');id=m.id;
-   // Restore the original local chat buckets once after hibernation. This
-   // read uses the verified profile projection and performs no remote RPC.
-   if(!historyLoaded)await history(a);
+   // History restores in the background on open/wake. Only chat() needs its
+   // completion; presence and lease renewal must not queue behind that read.
    const second=Math.floor(now()/1000),rate=rates.get(socket);
    if(rate?.second===second){if(++rate.count>32)throw fail('busy');}else rates.set(socket,{second,count:1});
    if(m.action==='renew'){

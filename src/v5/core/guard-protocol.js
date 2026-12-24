@@ -43,20 +43,30 @@ export function readModelDelta(before,after,path=[],out=[]){
 }
 export function applyReadModelDelta(base,changes){
  if(!Array.isArray(changes)||changes.length>50000)throw Error('invalid guard delta');
+ // A frame is one immutable publication. Copy each changed container once,
+ // apply its ordered edits privately, then seal the completed frame. Cloning
+ // and freezing every ancestor for every leaf made a clinical delta block
+ // later movement/conversation on the same browser event loop.
+ const drafts=new WeakSet(),changed=[];
  function set(node,path,value,remove){
   if(!path.length){if(remove)throw Error('cannot remove guard root');return immutableReadModel(value);}
   const [key,...rest]=path;
   if(typeof key!=='string'||forbidden.has(key)||path.length>64||!node||typeof node!=='object')throw Error('invalid guard delta path');
-  const next=Array.isArray(node)?node.slice():{...node};
+  let next=node;
+  if(!drafts.has(next)){
+   next=Array.isArray(node)?node.slice():{...node};drafts.add(next);changed.push(next);
+  }
   if(rest.length)next[key]=set(node[key],rest,value,remove);
   else if(remove)delete next[key];else next[key]=immutableReadModel(value);
-  return freezeReadModelNode(next);
+  return next;
  }
  let next=base;for(const entry of changes){
   const change=Array.isArray(entry)?{path:entry[0],value:entry[1],remove:entry.length===1}:entry;
   if(Array.isArray(entry)&&(entry.length<1||entry.length>2)||!Array.isArray(change.path))throw Error('invalid guard delta path');
   next=set(next,change.path,change.value,change.remove===true);
- }return next;
+ }
+ for(const node of changed)freezeReadModelNode(node);
+ return next;
 }
 /** Per-connection revisions, separate from the clinical receipt revision. */
 export function createGuardViewStream(roomId){
